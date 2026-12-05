@@ -206,6 +206,14 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
 .dchip{font-size:.56em;padding:calc(var(--u)*1.2) calc(var(--u)*2.6)}
 @media (orientation:landscape){.dex .dexgrid{grid-template-columns:repeat(8,1fr)}} .dex .dexinfo{flex:0 0 auto}
 
+.sailp{display:flex;align-items:center;justify-content:center}
+.sail{position:relative;width:100%;height:100%;min-height:200px;border-radius:12px;overflow:hidden;background:linear-gradient(#bfe6ff,#e8f6ff 45%,#2a7ac0 46%,#0e3a6a)}
+.sail .sea{position:absolute;left:-50%;right:-50%;top:46%;height:10px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.7) 0 20px,transparent 20px 44px);animation:sailw 1.2s linear infinite}
+.sail .boat{position:absolute;top:30%;left:10%;font-size:56px;animation:sailb 2.2s ease-in-out forwards}
+.sail .sailtxt{position:absolute;bottom:14%;width:100%;text-align:center;color:#fff;font-weight:700;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+@keyframes sailw{to{transform:translateX(44px)}}
+@keyframes sailb{0%{left:5%;transform:rotate(-4deg)}50%{transform:rotate(4deg)}100%{left:75%;transform:rotate(-2deg)}}
+
 </style>
 </head>
 <body>
@@ -738,7 +746,8 @@ const BIOME_PAL = {
   desert:  {g:[204,176,120, 30,26,18], p:[176,146,100]},
   snow:    {g:[222,230,242, 22,18,10], p:[188,196,210]},
   marsh:   {g:[58,94,50, 30,32,16], p:[118,96,66]},
-  volcano: {g:[76,70,68, 28,24,22], p:[112,92,78]}
+  volcano: {g:[76,70,68, 28,24,22], p:[112,92,78]},
+  tropical:{g:[60,150,58, 40,50,20], p:[232,212,160]}
 };
 function makePrep(m){
   if (m._prep && m._prep.season === currentSeason()) return m._prep;
@@ -755,7 +764,7 @@ function groundColor(P, cl, px, py, n1, n2, gn, out){
   const biome = cl===9 ? 'desert' : cl===10 ? 'snow' : P.biome;
   const pal = BIOME_PAL[biome] || BIOME_PAL.grass;
   r = pal.g[0] + n1*pal.g[3] + n2*14; g = pal.g[1] + n1*pal.g[4] + n2*14; b = pal.g[2] + n1*pal.g[5] + n2*6;
-  if (biome==='grass' || biome==='marsh'){
+  if (biome==='grass' || biome==='marsh' || biome==='tropical'){
     const blade = gr(px*1.7, py*0.45); if (blade>0.7){ r+=18; g+=22; b+=8; } else if (blade<0.12){ r-=20; g-=24; b-=10; }
     r+=gn*16; g+=gn*18; b+=gn*8;
     if (P.season==='automne' && biome==='grass'){ r += 30 + n2*20; g += 4; b -= 6; }
@@ -963,7 +972,7 @@ function decorateChunk(m, c, cx, cy){
     const ch = m.rows[y][x], X = x*TP, Y = y*TP, rnd2 = srand(Math.floor(hash(x+m.w*3, y+m.id.length*17)*4294967295));
     if (m.interior){ drawFurniture(c, ch, X, Y, m, x, y); continue; }
     if (m.cave){ if (ch===':' && rnd2()<0.25) stone(c, X+rnd2()*50+7, Y+rnd2()*50+7, 3+rnd2()*5, '#7a6a58'); continue; }
-    if (ch==='.' && rnd2()<0.5){ if (P.biome==='grass' && !P.snowy || P.biome==='marsh') tuft(c, X+rnd2()*56+4, Y+rnd2()*56+8, rnd2);
+    if (ch==='.' && rnd2()<0.5){ if (P.biome==='grass' && !P.snowy || P.biome==='marsh' || P.biome==='tropical') tuft(c, X+rnd2()*56+4, Y+rnd2()*56+8, rnd2);
       else if (P.biome==='desert' && rnd2()<0.3) stone(c, X+rnd2()*54+5, Y+rnd2()*54+5, 2+rnd2()*3, '#b8986a');
       else if (P.biome==='volcano' && rnd2()<0.4) stone(c, X+rnd2()*54+5, Y+rnd2()*54+5, 2+rnd2()*4, '#4a4440');
       else if (P.snowy && rnd2()<0.25) tuft(c, X+rnd2()*56+4, Y+rnd2()*56+8, rnd2); }
@@ -991,7 +1000,7 @@ function decorateChunk(m, c, cx, cy){
     c.beginPath(); c.moveTo(x0+w, y0+30); c.lineTo(x0+w+34, y0+60); c.lineTo(x0+w+34, y0+h+14); c.lineTo(x0+18, y0+h+14); c.lineTo(x0+4, y0+h); c.lineTo(x0+w, y0+h); c.closePath(); c.fill();
   });
 }
-function grassStyle(P){ if (P.biome==='desert') return 'dry'; if (P.biome==='volcano') return 'ash'; if (P.biome==='marsh') return 'marsh'; if (P.snowy) return 'frost'; if (P.season==='automne') return 'autumn'; return 'green'; }
+function grassStyle(P){ if (P.biome==='tropical') return 'green'; if (P.biome==='desert') return 'dry'; if (P.biome==='volcano') return 'ash'; if (P.biome==='marsh') return 'marsh'; if (P.snowy) return 'frost'; if (P.season==='automne') return 'autumn'; return 'green'; }
 function tuft(c, x, y, r){
   for (let i=0;i<5;i++){ const a = -Math.PI/2 + (r()-0.5)*1.2, l = 6+r()*7;
     c.strokeStyle = r()<0.5 ? 'rgba(50,100,30,0.8)' : 'rgba(150,200,90,0.7)'; c.lineWidth = 1.4;
@@ -1168,6 +1177,7 @@ function treeImg(v, style){
   style = style || (v >= 3 ? 'pine' : 'normal');
   const key='tree'+v+style; if (OBJ_CACHE[key]) return OBJ_CACHE[key];
   if (style==='cactus' || style==='dead' || style==='bare') return OBJ_CACHE[key] = specialTree(v, style);
+  if (style==='palm') return OBJ_CACHE[key] = palmTree(v);
   const W=120, H=150, cv = mkCanvas(W,H), c = cv.getContext('2d'), r = srand(v*131+7);
   const pine = style==='pine' || style==='pinesnow';
   // tronc
@@ -1252,6 +1262,26 @@ function drawGymDeco(c, X, Y, type, x, y){
   if (type==='PLA'){ c.drawImage(treeImg((x+y)%3, 'normal'), X+2, Y-28, 60, 75); return; }
   if (type==='LUM'){ c.save(); c.shadowColor='#ffd0f0'; c.shadowBlur=18; const cg = c.createLinearGradient(X+20, Y, X+44, Y+56); cg.addColorStop(0,'#ffffff'); cg.addColorStop(0.5, tc); cg.addColorStop(1, shade(tc,-0.3)); c.fillStyle=cg; c.beginPath(); c.moveTo(X+32, Y-10); c.lineTo(X+44, Y+20); c.lineTo(X+38, Y+56); c.lineTo(X+26, Y+56); c.lineTo(X+20, Y+20); c.closePath(); c.fill(); c.restore(); c.fillStyle='rgba(255,255,255,0.5)'; c.beginPath(); c.moveTo(X+32, Y-10); c.lineTo(X+26, Y+20); c.lineTo(X+20, Y+20); c.closePath(); c.fill(); return; }
   c.fillStyle = tc; c.fillRect(X+20, Y+10, 24, 46);
+}
+function palmTree(v){
+  const W=120, H=150, cv = mkCanvas(W,H), c = cv.getContext('2d'), r = srand(v*977+5), lean = (v%2 ? 1 : -1) * (6 + v*3);
+  // tronc annelé, légèrement penché
+  const tx = 60 + lean, ty = 34;
+  for (let i=0;i<14;i++){ const t = i/13, x = 60 + lean*t*t, y = 146 - t*(146-ty), w = 9 - t*3.2;
+    const g = c.createLinearGradient(x-w, 0, x+w, 0); g.addColorStop(0,'#b08a5a'); g.addColorStop(0.5,'#8a6438'); g.addColorStop(1,'#4a3218');
+    c.fillStyle = g; c.beginPath(); c.ellipse(x, y, w, 6.5, 0, 0, 7); c.fill(); c.strokeStyle='rgba(50,30,10,0.45)'; c.lineWidth=1; c.beginPath(); c.ellipse(x, y+2, w, 3, 0, 0, Math.PI); c.stroke(); }
+  // noix de coco
+  [[-5,6],[4,8],[0,3]].forEach(([dx,dy]) => { const g = c.createRadialGradient(tx+dx-1.5, ty+dy-1.5, 0.5, tx+dx, ty+dy, 5); g.addColorStop(0,'#8a6a3a'); g.addColorStop(1,'#3a2610'); c.fillStyle=g; c.beginPath(); c.arc(tx+dx, ty+dy, 4.6, 0, 7); c.fill(); });
+  // palmes
+  const n = 9;
+  for (let i=0;i<n;i++){ const a = -Math.PI + i/(n-1)*Math.PI + (r()-0.5)*0.25, len = 44 + r()*12, droop = 18 + r()*10;
+    const ex = tx + Math.cos(a)*len, ey = ty + Math.sin(a)*len*0.45 + droop, mx = tx + Math.cos(a)*len*0.5, my = ty + Math.sin(a)*len*0.35 - 6;
+    const g = c.createLinearGradient(tx, ty, ex, ey); g.addColorStop(0,'#2e7a2e'); g.addColorStop(1,'#7ad04a');
+    c.strokeStyle = '#1e5a22'; c.lineWidth = 2; c.beginPath(); c.moveTo(tx, ty); c.quadraticCurveTo(mx, my, ex, ey); c.stroke();
+    for (let k=1;k<11;k++){ const t = k/11, qx = (1-t)*(1-t)*tx + 2*(1-t)*t*mx + t*t*ex, qy = (1-t)*(1-t)*ty + 2*(1-t)*t*my + t*t*ey;
+      const dxn = 2*(1-t)*(mx-tx) + 2*t*(ex-mx), dyn = 2*(1-t)*(my-ty) + 2*t*(ey-my), L = Math.hypot(dxn,dyn)||1, nx = -dyn/L, ny = dxn/L, fl = 11*(1-t*0.6);
+      c.strokeStyle = k%2 ? '#3a9a36' : '#5ab840'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(qx, qy); c.lineTo(qx + nx*fl + dxn/L*3, qy + ny*fl + 5); c.moveTo(qx, qy); c.lineTo(qx - nx*fl + dxn/L*3, qy - ny*fl + 5); c.stroke(); } }
+  return cv;
 }
 function rockImg(v){
   const key='rock'+v; if (OBJ_CACHE[key]) return OBJ_CACHE[key];
@@ -2322,6 +2352,26 @@ TRADE_EVOS.forEach(([from, nm, t, t2, sh, c, c2, x, d]) => {
   SPECIES.push({ n:nm, t, t2, b: f.b.map(v => Math.round(v*1.18)), cr:45, s:{sh, c, c2, x}, d, stage:(f.stage||2)+1, tradeOnly:true });
   f.evoTrade = id; PREVO[id] = fi;
 });
+// Archipel des Brumes : espèces régionales et trio légendaire
+const ARCH_FAMILIES = [
+  [['Perruchon','Aracolor'],'AIR','PLA','bird','#3ac06a','#ff5a3a',[['crest'],['longtail']],30,'Un perroquet bavard qui imite le chant des vagues.'],
+  [['Tortulin','Tortanuk'],'EAU','ROC','turtle','#3a8a8a','#e8d8a0',[[],['spikes']],32,'Il pond ses œufs sur les plages de l\'Archipel les nuits de pleine lune.'],
+  [['Coconoix','Palmyre'],'PLA','NOR','treant','#8a5a3a','#5ac040',[[],['crown']],34,'Il se cache parmi les noix de coco et tombe sur la tête des curieux.']
+];
+const ARCH_SPECIES = [];
+ARCH_FAMILIES.forEach(([names, t, t2, sh, c, c2, xs, lv, d]) => {
+  const prof = SHAPE_PROFILE[sh] || [1,1.1,1.2,0.8], ps = prof.reduce((a,b)=>a+b,0);
+  const ids = names.map((_,k) => SPECIES.length + k); let acc = [];
+  names.forEach((nm, k) => { acc = acc.concat(xs[k]||[]); const tot = [320, 470][k];
+    const sp = { n:nm, t, t2, b: prof.map(p => Math.round(tot*p/ps)), cr: k ? 45 : 120, s:{sh, c: k ? shade(c,-0.08) : c, c2, x:acc.slice()}, d: k ? d + ' Sa forme évoluée règne sur les îles.' : d, stage:k+1, arch:true };
+    if (k === 0){ sp.evo = [lv, ids[1]]; PREVO[ids[1]] = ids[0]; }
+    SPECIES.push(sp); ARCH_SPECIES.push(ids[k]); });
+});
+const ARCH_TRIO = [
+  ['Corallys','EAU','LUM','seahorse','#ff7aa8','#fff0f6',['crown','halo'],[100,95,115,105],'Gardienne des récifs. Son chant apaise les tempêtes.'],
+  ['Tempestar','AIR','FOU','bird','#4a5aa8','#ffe040',['crest','longtail','bolt'],[95,115,90,125],'Il naît au cœur des cyclones et file plus vite que l\'éclair.'],
+  ['Abyssor','OMB','EAU','dragon','#1a2a4a','#5af0d8',['horns','crest'],[110,120,105,95],'Il dort au fond des fosses marines. Son réveil fait monter les eaux.']
+].map(([n, t, t2, sh, c, c2, x, b, d]) => { const id = SPECIES.length; SPECIES.push({n, t, t2, b, cr:3, leg:true, stage:3, s:{sh, c, c2, x}, d, arch:true}); return id; });
 const DEX_N = SPECIES.length - 1;
 function baseForm(id){ let g = 0; while (PREVO[id] && g++ < 5) id = PREVO[id]; return id; }
 
@@ -3420,6 +3470,7 @@ function treeStyle(def, x, y){
   const biome = def.biome || 'grass', season = currentSeason(), h = hash(x*7+1, y*13+3);
   if (biome==='desert') return 'cactus';
   if (biome==='volcano') return 'dead';
+  if (biome==='tropical') return h < 0.7 ? 'palm' : 'normal';
   if (biome==='snow') return 'pinesnow';
   if (biome==='marsh') return h < 0.3 ? 'pine' : 'swamp';
   if (def.id==='mont' || def.pines) return season==='hiver' ? 'pinesnow' : (h<0.5 ? 'pine' : 'normal');
@@ -4316,7 +4367,7 @@ function worldMapScreen(pickMode){
     let W, H;
     const here = currentWorldNode();
     let sel = here in WORLD_NODES ? here : 'bourg';
-    const order = Object.keys(WORLD_NODES);
+    const order = Object.keys(WORLD_NODES).filter(k => !(typeof ARCH_NODES !== 'undefined' && ARCH_NODES.has(k)) || S.flags.archipel);
     const legendSpots = [];
     if (S.badges >= 4){ if (!S.flags.leg50) legendSpots.push('grotte'); if (!S.flags.leg51) legendSpots.push('ville2'); if (!S.flags.leg52) legendSpots.push('route4'); }
     if (S.flags.champion && !S.flags.astralis) legendSpots.push('mont');
@@ -4339,7 +4390,7 @@ function worldMapScreen(pickMode){
       // montagnes
       [[0.62,0.80],[0.66,0.76],[0.78,0.78],[0.58,0.84]].forEach(([x,y]) => { c.fillStyle='#9a8a78'; c.beginPath(); c.moveTo(x*W-16, y*H+16); c.lineTo(x*W, y*H-10); c.lineTo(x*W+16, y*H+16); c.fill(); c.fillStyle='#fff'; c.beginPath(); c.moveTo(x*W-5, y*H-2); c.lineTo(x*W, y*H-10); c.lineTo(x*W+5, y*H-2); c.fill(); });
       // routes
-      WORLD_LINKS.forEach(([a,b]) => { const A = WORLD_NODES[a], Bn = WORLD_NODES[b];
+      WORLD_LINKS.forEach(([a,b]) => { if (!order.includes(a) || !order.includes(b)) return; const A = WORLD_NODES[a], Bn = WORLD_NODES[b];
         c.strokeStyle='#8a6a3a'; c.lineWidth=7; c.lineCap='round'; c.beginPath(); c.moveTo(A[0]*W, A[1]*H); c.lineTo(Bn[0]*W, Bn[1]*H); c.stroke();
         c.strokeStyle='#e8d29a'; c.lineWidth=4; c.stroke(); });
       // lieux
@@ -5827,8 +5878,9 @@ runBattle = async function(cfg){
 async function adminStory(){
   ensureMeta();
   while (true){
-    const v = await menu([`Étape de l'histoire : ${S.story}/${STORY.length}`, 'Terminer toutes les quêtes', 'Débloquer tous les trophées', 'Points Combat +100', 'Réinitialiser la série de la Tour', 'Revanches disponibles aujourd\'hui', 'Retour'], {cls:'side', title:'Histoire, quêtes, Tour'});
-    if (v < 0 || v === 6) return;
+    const v = await menu([`Étape de l'histoire : ${S.story}/${STORY.length}`, 'Terminer toutes les quêtes', 'Débloquer tous les trophées', 'Points Combat +100', 'Réinitialiser la série de la Tour', 'Revanches disponibles aujourd\'hui', `Archipel : étape ${S.arch||0}/4${S.flags.archipel ? '' : ' (verrouillé)'}`, 'Retour'], {cls:'side', title:'Histoire, quêtes, Tour'});
+    if (v < 0 || v === 7) return;
+    if (v === 6){ S.flags.archipel = 1; const n = await numberInput('Étape de l\'Archipel (0 à 4)', S.arch||0, 0, 4); if (n !== null){ S.arch = n; S.visited = S.visited || {}; S.visited.archipel = 1; await say('Archipel débloqué : tu peux t\'y rendre avec Vol ou via la Capitaine Morgane à Port-Écume.'); } }
     if (v === 0){ const n = await numberInput('Étape de l\'histoire (0 à 7)', S.story, 0, STORY.length); if (n !== null){ S.story = n; await say('Étape mise à jour. Change de carte pour voir l\'effet.'); } }
     if (v === 1){ QUESTS.forEach(q => S.quests[q.id] = 'done'); await say('Toutes les quêtes sont terminées.'); }
     if (v === 2){ TROPHIES.forEach(t => S.trophies[t[0]] = S.trophies[t[0]] || Date.now()); await say('Tous les trophées sont débloqués.'); }
@@ -5968,6 +6020,155 @@ TROPHIES.push(
   ['trade','Évolution partagée','Obtenir une créature qui n\'évolue que par échange.', ()=>SPECIES.some((sp,i) => sp && sp.tradeOnly && S.caught[i])]
 );
 TROPHIES.forEach(t => { if (t[0]==='dex154'){ t[1] = 'Lumidex complet'; t[2] = `Capturer les ${DEX_N} espèces.`; } });
+
+// ====================== LUMITERRA — L'ARCHIPEL DES BRUMES ======================
+const ARCH_GUARDIANS = [50, 51, 52, 53];
+const archGuardiansCaught = () => ARCH_GUARDIANS.filter(i => S.caught[i]).length;
+const archUnlocked = () => !!(S && S.flags && S.flags.champion && archGuardiansCaught() >= 2);
+
+// ---------------- 9ᵉ arène : le Dojo des Marées ----------------
+BADGES.push({n:'Badge Marée', t:'EAU', c:'#2ab0c0'});
+GYMS.push({leader:'Nérée', look:'ace2', type:'EAU', money:9000,
+  team:[[sid('Léviathor') > 0 ? sid('Léviathor') : 6, 72], [ARCH_SPECIES[3], 72], [ARCH_SPECIES[1], 73], [sid('Méduroi'), 73], [sid('Dragocarpe'), 75]],
+  trainers:[{x:3,y:8,dir:'r',name:'Plongeur Marin',team:[[sid('Poissonor'),66],[ARCH_SPECIES[3],67]],look:'boy'},{x:7,y:5,dir:'l',name:'Surfeuse Ondine',team:[[sid('Manchoroi'),67],[ARCH_SPECIES[1],68]],look:'girl'}],
+  pre:['Bienvenue au Dojo des Marées, Champion.', 'Ici, la mer décide qui est digne de l\'Archipel. Prépare-toi !'],
+  post:['Les vagues t\'ont reconnu...', 'Voici le Badge Marée, le neuvième. Peu de dresseurs l\'ont jamais porté.']});
+
+// ---------------- cartes ----------------
+const ARCH_WILD1 = [[ARCH_SPECIES[0],58,62,10],[ARCH_SPECIES[2],58,62,10],[ARCH_SPECIES[4],58,62,8],[sid('Rainette'),58,62,6],[sid('Bzzbeille'),58,62,5],[sid('Bourgeon'),58,62,5],[sid('Pépiaile'),58,62,4],[sid('Loutrin'),58,62,4]];
+const ARCH_WILD2 = [[ARCH_SPECIES[1],62,66,6],[ARCH_SPECIES[3],62,66,6],[ARCH_SPECIES[5],62,66,6],[ARCH_SPECIES[0],60,64,6],[ARCH_SPECIES[2],60,64,6],[ARCH_SPECIES[4],60,64,6],[sid('Crapaudor'),62,66,4],[sid('Reinvolt'),62,66,4],[MORPHIX,60,64,2]];
+defineTown('archipel', 'Port-Corail', {biome:'tropical', exits:{e:1}, gym:8, shop:2, seed:91, pond:true,
+  signText:['Port-Corail','Le port caché de l\'Archipel des Brumes.','Dojo des Marées : Nérée, maîtresse de la mer.'],
+  houses:[{k:'house', id:'arh1', npc:{name:'Ancienne', look:'old', text:['Trois gardiens dorment sous l\'Archipel : Corallys, Tempestar et Abyssor.', 'Les Pirates du Ressac veulent les réveiller pour soulever la mer. Il faut les arrêter !']}},
+          {k:'house', id:'arh2', npc:{name:'Pêcheur', look:'worker', text:['Les tortues Tortulin pondent sur la plage de l\'Île des Palmes.', 'Au nord, le Récif Écarlate mène au Sanctuaire des Marées.']}}]});
+defineRoute('ile1', 'Île des Palmes', {w:46, h:30, seed:301, biome:'tropical', entries:[{side:'w', at:12},{side:'n', at:30}], lakes:9, beach:true, forest:75, grass:42, rocks:180,
+  wild: ARCH_WILD1, lv:[58,62], items:['hypercapsule','superbonbon','baiesoin','bouteilleor','hyperpotion'], branches:5, sign:['Île des Palmes','Nord : Récif Écarlate. Ouest : Port-Corail.'],
+  trainers:[{name:'Touriste Lola',look:'girl',team:[[ARCH_SPECIES[0],59],[sid('Floralie'),59]],money:1500,pre:'Les vacances, c\'est fait pour les combats !',post:'Je retourne bronzer.'},
+            {name:'Surfeur Kai',look:'boy',team:[[ARCH_SPECIES[3],60],[sid('Poissonor'),60]],money:1550,pre:'Une vague de défis arrive !',post:'Wipe-out...'},
+            {name:'Naturaliste Pia',look:'bug',team:[[ARCH_SPECIES[2],60],[ARCH_SPECIES[4],61],[sid('Reinvolt'),61]],money:1600,pre:'La faune de l\'Archipel est unique au monde !',post:'Fascinant !'}]});
+defineRoute('ile2', 'Récif Écarlate', {w:36, h:44, seed:302, biome:'tropical', entries:[{side:'s', at:16},{side:'n', at:18}], lakes:13, beach:true, forest:90, grass:40, rocks:140,
+  wild: ARCH_WILD2, lv:[62,66], items:['hypercapsule','lienechange','superbonbon','rappel','bouteilleor'], branches:5, sign:['Récif Écarlate','Nord : Sanctuaire des Marées.'],
+  trainers:[{name:'Pirate du Ressac',look:'grunt',team:[[sid('Corvinoir'),63],[ARCH_SPECIES[5],63]],money:1700,pre:'Arrr ! Le Capitaine ne veut pas de témoins !',post:'Arrr... je coule...'},
+            {name:'Plongeuse Maëlle',look:'girl',team:[[sid('Méduroi'),64],[ARCH_SPECIES[3],64]],money:1700,pre:'Les coraux sont magnifiques ici !',post:'Bonne plongée !'},
+            {name:'Pirate du Ressac',look:'grunt2',team:[[sid('Nocturaile'),64],[sid('Murénor'),65],[ARCH_SPECIES[1],65]],money:1800,pre:'Tu ne passeras pas, moussaillon !',post:'Le Capitaine va me jeter aux requins...'}]});
+MAPS.sanctuaire = { name:'Sanctuaire des Marées', cave:true, rate:0.06, lv:[64,68], wild:[[ARCH_SPECIES[5],64,68,5],[ARCH_SPECIES[3],64,68,5],[sid('Quartzor'),64,68,3],[sid('Hantise'),64,68,3]],
+  rows:['########################','###:::####::::####:::###','##:::::##::::::##:::::##','##:::::##::::::##:::::##','###:::###::::::###:::###','####:::##::::::##:::####','#####::::::::::::::#####','######::::::::::::######','######::::::::::::######','#####::::::##::::::#####','####::::::####::::::####','####:::::::##:::::::####','#####::::::::::::::#####','######::::::::::::######','#######::::::::::#######','########::::::::########','#########::::::#########','##########::::##########','##########::::##########','##########::::##########'],
+  links:[], trainers:[], signs:[],
+  npcs:[{x:4,y:2,look:'legend',dir:'d',show:S=>(S.arch||0)>=4&&!S.flags['leg'+ARCH_TRIO[0]],legend:ARCH_TRIO[0],lvl:75,text:[]},
+        {x:11,y:2,look:'legend',dir:'d',show:S=>(S.arch||0)>=4&&!S.flags['leg'+ARCH_TRIO[1]],legend:ARCH_TRIO[1],lvl:75,text:[]},
+        {x:19,y:2,look:'legend',dir:'d',show:S=>(S.arch||0)>=4&&!S.flags['leg'+ARCH_TRIO[2]],legend:ARCH_TRIO[2],lvl:75,text:[]}]};
+linkMaps('archipel','e',12,'ile1',12);
+linkMaps('ile1','n',30,'ile2',16);
+linkMaps('ile2','n',18,'sanctuaire',11);
+Object.assign(SPAWN, {archipel:[11,6], ile1:[5,12], ile2:[17,40], sanctuaire:[11,17]});
+['archipel','ile1','ile2'].forEach(k => { const m = MAPS[k], [x,y] = SPAWN[k], ch = m.rows[y] && m.rows[y][x]; if (!ch || ['T','~','#','l','C','s','_'].includes(ch)) SPAWN[k] = findFree(m.rows, x, y); });
+TOWNS.push('archipel');
+FISH.archipel = {lv:[55,62], list:[[ARCH_SPECIES[2],8],[sid('Poissonor'),6],[sid('Dragocarpe'),3],[sid('Méduroi'),5]]};
+FISH.ile1 = {lv:[58,64], list:[[ARCH_SPECIES[2],10],[ARCH_SPECIES[3],3],[sid('Murénor'),5],[sid('Récifor'),5]]};
+FISH.ile2 = {lv:[60,66], list:[[ARCH_SPECIES[3],6],[sid('Dragocarpe'),5],[sid('Méduroi'),5],[sid('Récifor'),5]]};
+Object.assign(LEGEND_TXT, {
+  [ARCH_TRIO[0]]:['Un chant cristallin résonne dans le sanctuaire...','Corallys : Liiiaaa !','Corallys a rejoint les récifs...'],
+  [ARCH_TRIO[1]]:['Le vent se lève d\'un coup, des éclairs zèbrent la voûte !','Tempestar : Kraaaa !','Tempestar s\'est envolé dans la tempête...'],
+  [ARCH_TRIO[2]]:['L\'eau monte et une ombre immense surgit des profondeurs...','Abyssor : Grrrooooh...','Abyssor a replongé dans les abysses...']
+});
+
+// ---------------- carte du monde ----------------
+const ARCH_NODES = new Set(['archipel','ile1','ile2','sanctuaire']);
+Object.assign(WORLD_NODES, {archipel:[0.40,0.92,'town'], ile1:[0.49,0.88,'route'], ile2:[0.53,0.80,'route'], sanctuaire:[0.47,0.77,'cave']});
+WORLD_LINKS.push(['archipel','ile1'],['ile1','ile2'],['ile2','sanctuaire']);
+
+// ---------------- traversée en bateau ----------------
+async function captainTalk(){
+  ensureMeta();
+  if (!S.flags.champion){ await say(['Capitaine Morgane : Mon bateau, l\'Étoile des Marées, navigue vers l\'Archipel des Brumes.', 'Capitaine : Mais la brume ne laisse passer que les Champions de la Ligue. Reviens avec le titre !']); return; }
+  if (archGuardiansCaught() < 2){ await say(['Capitaine Morgane : Champion ! L\'Archipel des Brumes existe bel et bien, au-delà du brouillard.', 'Capitaine : La légende dit que seuls ceux qui ont gagné la confiance des gardiens peuvent traverser.', `Capitaine : Capture au moins deux des quatre gardiens : Pyronix, Hydrélia, Voltaris ou Umbrax. (Tu en as ${archGuardiansCaught()}.)`]); return; }
+  if (await ask(S.flags.archipel ? 'Capitaine Morgane : On met les voiles vers l\'Archipel ?' : 'Capitaine Morgane : Les gardiens te font confiance... La brume s\'écartera pour toi. On embarque pour l\'Archipel des Brumes ?') !== 0) return;
+  await sailTo('archipel');
+}
+async function captainBack(){
+  if (await ask('Capitaine Morgane : On rentre à Port-Écume ?') !== 0) return;
+  await sailTo('ville2');
+}
+async function sailTo(dest){
+  busy = true;
+  await fadeTo(async () => {
+    const el = panel(`<div class="sail"><div class="sea"></div><div class="boat">⛵</div><div class="sailtxt">${dest === 'archipel' ? 'Cap sur l\'Archipel des Brumes…' : 'Retour vers Port-Écume…'}</div></div>`, 'sailp');
+    await wait(2200); el.remove();
+    const [x,y] = SPAWN[dest]; gotoMap(dest, x, y, 'd');
+  });
+  if (dest === 'archipel' && !S.flags.archipel){ S.flags.archipel = 1; await say(['La brume se dissipe : des îles couvertes de palmiers apparaissent à l\'horizon.', 'Bienvenue dans l\'Archipel des Brumes !']); checkTrophies(); }
+  busy = false; saveGame();
+}
+
+// ---------------- histoire : les Pirates du Ressac ----------------
+const ARCH_STORY = [
+  {step:0, map:'archipel', look:'grunt', who:'Pirate du Ressac', where:'Port-Corail', title:'Les Pirates du Ressac',
+   run: async () => {
+     await say(['Pirate : Arrr ! Un étranger sur notre île ? Le Capitaine Ressac n\'aime pas les curieux !', 'Pirate : Les trésors de l\'Archipel nous appartiennent. À l\'abordage !']);
+     if (await archBattle('Pirate du Ressac', 'grunt', [[sid('Corvinoir'),58],[ARCH_SPECIES[0],59]], 2000) !== 'win') return false;
+     await say(['Pirate : Mille sabords... Tu ne sais pas à qui tu as affaire !', 'Pirate : Le Capitaine va réveiller les gardiens des Marées et la mer engloutira tout Lumiterra !', 'Le pirate s\'enfuit vers l\'Île des Palmes.']); return true; }},
+  {step:1, map:'ile1', look:'grunt2', who:'Maîtresse Écume', where:'Île des Palmes', title:'Maîtresse Écume',
+   run: async () => {
+     await say(['Écume : C\'est toi le Champion qui fait trembler mes moussaillons ?', 'Écume : Je suis Écume, seconde du Capitaine Ressac. La mer obéira bientôt à notre volonté !']);
+     if (await archBattle('Maîtresse Écume', 'grunt2', [[sid('Méduroi'),62],[ARCH_SPECIES[3],63],[sid('Nocturaile'),64,'baiesoin']], 4000, 1) !== 'win') return false;
+     await say(['Écume : Tu as le pied marin... Mais le Capitaine est déjà au Récif Écarlate.', 'Écume : Il cherche l\'entrée du Sanctuaire des Marées. Tu arriveras trop tard !']); return true; }},
+  {step:2, map:'ile2', look:'corvus', who:'Capitaine Ressac', where:'Récif Écarlate', title:'Le Capitaine Ressac',
+   run: async () => {
+     await say(['Ressac : Ho ho ! Le fameux Champion de Lumiterra, enfin !', 'Ressac : Sais-tu ce que dorment sous ces îles ? Trois gardiens capables de soulever les océans.', 'Ressac : Avec eux, chaque côte, chaque port de Lumiterra sera à moi. Personne ne m\'en empêchera !']);
+     if (await archBattle('Capitaine Ressac', 'corvus', [[sid('Dragocarpe'),66],[ARCH_SPECIES[5],66],[sid('Murénor'),67],[ARCH_SPECIES[1],67],[sid('Corvinoir'),68,'orbevie']], 7000, 2) !== 'win') return false;
+     await say(['Ressac : Grrr... Tu te bats comme une tempête.', 'Ressac : Mais le rituel peut commencer sans toi ! Rendez-vous au Sanctuaire !', 'Le Capitaine Ressac disparaît vers le nord.']); return true; }},
+  {step:3, map:'sanctuaire', look:'corvus', who:'Capitaine Ressac', where:'Sanctuaire des Marées', title:'Le réveil des Marées',
+   run: async () => {
+     await say(['Ressac : Tu m\'as suivi jusqu\'ici ? Courageux... ou fou.', 'Ressac : Regarde : les trois autels s\'illuminent ! Les gardiens se réveillent !', 'Ressac : Ce dernier combat décidera qui commandera à la mer !']);
+     if (await archBattle('Capitaine Ressac', 'corvus', [[sid('Dragocarpe'),72,'restes'],[ARCH_SPECIES[5],72,'casque'],[sid('Léviathor') > 0 ? sid('Léviathor') : sid('Murénor'),73,'bandeau'],[ARCH_SPECIES[1],73,'baiesoin'],[sid('Corvinoir'),74,'griffe'],[sid('Draconyx'),75,'ceinture']], 12000, 3) !== 'win') return false;
+     await say(['Ressac : ... La mer ne m\'a jamais appartenu. Elle n\'appartient à personne.', 'Ressac : Les gardiens sont réveillés, mais ils ne m\'ont pas choisi. Ils te regardent, toi.', 'Ressac : Les Pirates du Ressac lèvent l\'ancre pour de bon. Adieu, Champion.']);
+     await say(['Trois silhouettes immenses apparaissent au fond du sanctuaire : Corallys, Tempestar et Abyssor !', 'Ils attendent de voir si tu es digne d\'eux...']);
+     S.bag.ultracapsule = (S.bag.ultracapsule||0) + 1; await say('Ressac a laissé tomber une Ultra Capsule ! Tu la ramasses.');
+     return true; }}
+];
+async function archBattle(name, look, team, money, potions){
+  const r = await runBattle({trainer:{name, look, team, money, potions: potions||0, smart:true}, boss:true});
+  busy = true; return r;
+}
+async function archTalk(ev){
+  if (STORY_RUNNING) return; STORY_RUNNING = true; busy = true; let ok = false;
+  try { ok = await ev.run(); } finally { STORY_RUNNING = false; }
+  if (ok){ S.arch = ev.step + 1; toast(`<b>Archipel</b><br>${ev.title}`); checkTrophies(); syncPos(); saveGame(); }
+  busy = false;
+}
+const _extraNpcs2 = extraNpcs;
+extraNpcs = function(m){
+  _extraNpcs2(m); if (!S) return;
+  S.arch = S.arch || 0;
+  ARCH_STORY.forEach(ev => {
+    if (ev.map !== m.id || S.arch !== ev.step) return;
+    const sp = SPAWN[m.id] || [Math.floor(m.w/2), Math.floor(m.h/2)], [x,y] = freeNear(m, sp[0], sp[1]);
+    const n = {x, y, sx:x, sy:y, dir:'d', text:[], look:ev.look, name:ev.who, show: S2 => (S2.arch||0) === ev.step, onTalk: () => archTalk(ev)};
+    n.zone = (px, py) => { if (STORY_RUNNING) return false; if (!n._placed){ const [qx, qy] = freeNear(M, px, py, 2, 6); n.x = qx; n.y = qy; n._placed = 1; } return true; };
+    m.npcs.push(n);
+  });
+  if (m.id === 'ville2'){ const [x,y] = freeNear(m, 4, 16); m.npcs.push({x, y, sx:x, sy:y, look:'old', dir:'d', text:[], name:'Capitaine Morgane', onTalk: captainTalk}); }
+  if (m.id === 'archipel'){ const [x,y] = freeNear(m, 2, 15); m.npcs.push({x, y, sx:x, sy:y, look:'old', dir:'d', text:[], name:'Capitaine Morgane', onTalk: captainBack}); }
+};
+
+// ---------------- journal, trophées ----------------
+TROPHIES.push(
+  ['archipel','Terre en vue !','Découvrir l\'Archipel des Brumes.', ()=>!!S.flags.archipel],
+  ['ressac','Fin des pirates','Vaincre le Capitaine Ressac au Sanctuaire des Marées.', ()=>(S.arch||0)>=4],
+  ['badge9','Badge Marée','Gagner le neuvième badge au Dojo des Marées.', ()=>S.badges>=9],
+  ['trio','Maître des Marées','Capturer Corallys, Tempestar et Abyssor.', ()=>ARCH_TRIO.every(i => S.caught[i])]
+);
+const _storyHint = storyHint;
+storyHint = function(){
+  let h = _storyHint();
+  if (S.flags.champion){
+    const a = S.arch || 0;
+    if (!S.flags.archipel) h += archGuardiansCaught() >= 2 ? '<br>Archipel des Brumes : la Capitaine Morgane t\'attend au port de Port-Écume.' : `<br>Archipel des Brumes : capture deux des quatre gardiens (${archGuardiansCaught()}/2), puis parle à la Capitaine Morgane à Port-Écume.`;
+    else if (a < ARCH_STORY.length) h += `<br>Archipel : rends-toi à ${ARCH_STORY[a].where}.`;
+    else h += '<br>Archipel : les gardiens des Marées t\'attendent au fond du Sanctuaire.';
+  }
+  return h;
+};
 
 // ====================== LUMITERRA — LANCEMENT ======================
 function layout(){
