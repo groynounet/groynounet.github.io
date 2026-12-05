@@ -133,14 +133,16 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
 #btnA{right:0;top:0;background:radial-gradient(circle at 35% 30%,#ff8a7a,#e04848 55%,#a82a2a)}#btnB{left:0;bottom:0;background:radial-gradient(circle at 35% 30%,#c8a0ff,#8a5ad8 55%,#5a3aa0)}
 .rb.on{transform:translateY(3px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.3)}
 @media (orientation:landscape){
-  #app{flex-direction:row;justify-content:center}
-  #screenwrap{width:auto;flex:none;padding:10px;order:2;align-items:center;height:100%}
+  #app{flex-direction:row;justify-content:center;align-items:stretch}
+  #screenwrap{width:auto;flex:none;padding:6px;order:2;align-items:center;height:100%}
   #controls{display:contents}
-  #joyzone{order:1;align-self:stretch;width:min(26vw,220px);height:100%}
-  #joy{width:min(22vh,160px);margin-top:calc(min(22vh,160px)/-2)}
-  #mid{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:0;flex-direction:row}
-  #ab{order:3;align-self:center;margin:0 20px;width:min(24vh,160px);height:min(18vh,120px)}
-  .rb{width:min(10vh,70px);height:min(10vh,70px)}
+  #joyzone{order:1;align-self:stretch;width:var(--zw,180px);flex:none;height:100%}
+  #joy{width:min(calc(var(--zw,180px) - 12px),150px);margin-top:calc(min(calc(var(--zw,180px) - 12px),150px)/-2)}
+  #ab{order:3;flex:none;align-self:center;margin:0;width:var(--zw,180px);height:min(32vh,140px)}
+  .rb{width:min(15vh,66px);height:min(15vh,66px)}
+  #btnA{right:6px}#btnB{left:6px}
+  #mid{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));right:calc(env(safe-area-inset-right) + var(--zw,180px)/2);transform:translateX(50%);padding:0;flex-direction:column;gap:4px}
+  .help{display:none}
 }
 
 .shinystar{color:#e8a010;font-weight:900;margin-left:2px;text-shadow:0 0 4px rgba(255,210,80,.8)}
@@ -6364,9 +6366,16 @@ function layout(){
   const pcs = getComputedStyle(probe), safeT = parseFloat(pcs.paddingTop) || 0, safeB = parseFloat(pcs.paddingBottom) || 0;
   let sw, sh;
   if (vw > vh){
-    sw = Math.min(vw - 2*Math.min(vh*0.3, 230) - 30, (vh - 60) * 240/176);
-    sw = Math.max(240, Math.floor(sw)); sh = Math.floor(sw*176/240);
-    setView(240, 176);
+    // paysage : l'écran prend toute la hauteur, les commandes occupent deux colonnes étroites
+    probe.style.paddingLeft = 'env(safe-area-inset-left)'; probe.style.paddingRight = 'env(safe-area-inset-right)';
+    const safeL = parseFloat(getComputedStyle(probe).paddingLeft) || 0, safeR = parseFloat(getComputedStyle(probe).paddingRight) || 0;
+    const zone = Math.round(Math.max(118, Math.min(200, vh*0.36)));
+    root.setProperty('--zw', zone+'px');
+    const availW = vw - safeL - safeR - 2*zone - 12, availH = vh - safeT - safeB - 12;
+    sh = Math.floor(availH); sw = Math.floor(Math.min(availW, sh*240/176));
+    const a = sw/sh;
+    if (a >= 240/176) setView(240, 176);
+    else { const lh = Math.round(240/a); setView(240, lh); }
   } else {
     const ch = Math.max(170, Math.min(230, Math.round(vh*0.27)));
     root.setProperty('--ch', ch+'px');
