@@ -14,12 +14,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html{--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
 html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-apple-system,"SF Pro Rounded","Segoe UI",system-ui,sans-serif;color:#222;touch-action:none;overscroll-behavior:none}
 #app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   background:radial-gradient(ellipse at 50% 0%,#3a2f6a 0%,#1b1530 70%)}
-#screenwrap{width:100%;display:flex;justify-content:center;padding:10px 10px 0}
-#screen{position:relative;width:var(--sw);height:calc(var(--sw)*176/240);border-radius:calc(var(--u)*4);overflow:hidden;background:#000;
-  box-shadow:0 0 0 calc(var(--u)*2.2) #0d0a18,0 0 0 calc(var(--u)*3.4) #4a3f7a,0 10px 30px rgba(0,0,0,.6);font-size:calc(var(--u)*8.2)}
+#screenwrap{width:100%;flex:1;min-height:0;display:flex;justify-content:center;align-items:center;padding:8px 8px 0}
+#screen{position:relative;width:var(--sw);height:var(--sh);border-radius:calc(var(--u)*4);overflow:hidden;background:#000;
+  box-shadow:0 0 0 calc(var(--u)*1.6) #0d0a18,0 0 0 calc(var(--u)*2.6) #4a3f7a,0 10px 30px rgba(0,0,0,.6);font-size:calc(var(--u)*8.2)}
 #game{width:100%;height:100%;display:block;image-rendering:pixelated}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .1s}
 #mapname{position:absolute;left:calc(var(--u)*6);top:calc(var(--u)*6);background:rgba(255,253,240,.95);border:calc(var(--u)*1.2) solid #3a3350;border-radius:calc(var(--u)*3);
@@ -110,29 +111,33 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
 .hofteam div{width:30%;font-size:.65em}.hofteam img{width:calc(var(--u)*40);height:calc(var(--u)*40);display:block;margin:0 auto}
 .hofp .hint{color:#d8c8ff}
 /* manette */
-#controls{flex:1;width:100%;max-width:560px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 16px 14px;min-height:190px;max-height:420px}
-#dpad{position:relative;width:min(36vw,168px);aspect-ratio:1;justify-self:start;touch-action:none}
-#dpad .dp{position:absolute;background:#2a2440;box-shadow:inset 0 -4px 0 #151025,0 2px 0 #4a3f7a}
-#dpad .u,#dpad .d{left:33.3%;width:33.4%;height:36%}#dpad .u{top:0;border-radius:10px 10px 0 0}#dpad .d{bottom:0;border-radius:0 0 10px 10px}
-#dpad .l,#dpad .r{top:33.3%;height:33.4%;width:36%}#dpad .l{left:0;border-radius:10px 0 0 10px}#dpad .r{right:0;border-radius:0 10px 10px 0}
-#dpad .dpc{position:absolute;left:33.3%;top:33.3%;width:33.4%;height:33.4%;background:#2a2440}
-#dpad .dp::after{content:'';position:absolute;inset:0;margin:auto;width:0;height:0;border:7px solid transparent;opacity:.5}
-#dpad .u::after{border-bottom-color:#a8a0d0;border-top:0}#dpad .d::after{border-top-color:#a8a0d0;border-bottom:0}
-#dpad .l::after{border-right-color:#a8a0d0;border-left:0}#dpad .r::after{border-left-color:#a8a0d0;border-right:0}
-#dpad[data-dir=u] .u,#dpad[data-dir=d] .d,#dpad[data-dir=l] .l,#dpad[data-dir=r] .r{background:#3f3660;transform:translateY(2px);box-shadow:inset 0 -1px 0 #151025}
-#mid{display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:80px}
+#controls{flex:none;width:100%;max-width:620px;height:var(--ch,210px);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 14px max(8px,env(safe-area-inset-bottom))}
+#joyzone{position:relative;height:100%;touch-action:none;justify-self:stretch}
+#joy{position:absolute;width:min(38vw,150px);aspect-ratio:1;left:4px;top:50%;margin-top:calc(min(38vw,150px)/-2);pointer-events:none;transition:opacity .15s}
+#joy.on{margin-top:0}
+.jbase{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 45%,rgba(90,80,140,.55),rgba(30,24,52,.85) 70%);box-shadow:inset 0 3px 10px rgba(0,0,0,.6),0 0 0 2px rgba(120,110,180,.35),0 4px 14px rgba(0,0,0,.4)}
+.jbase i{position:absolute;width:0;height:0;border:7px solid transparent;opacity:.45}
+.jbase .cu{left:50%;top:9%;margin-left:-7px;border-bottom-color:#c8c0f0;border-top:0}
+.jbase .cd{left:50%;bottom:9%;margin-left:-7px;border-top-color:#c8c0f0;border-bottom:0}
+.jbase .cl{top:50%;left:9%;margin-top:-7px;border-right-color:#c8c0f0;border-left:0}
+.jbase .cr{top:50%;right:9%;margin-top:-7px;border-left-color:#c8c0f0;border-right:0}
+#joy[data-dir=u] .cu,#joy[data-dir=d] .cd,#joy[data-dir=l] .cl,#joy[data-dir=r] .cr{opacity:1;filter:drop-shadow(0 0 4px #fff)}
+.jknob{position:absolute;left:28%;top:28%;width:44%;height:44%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d8d0ff,#7a6ad0 45%,#3a2e7a 100%);box-shadow:0 6px 12px rgba(0,0,0,.5),inset 0 -3px 6px rgba(0,0,0,.35),inset 0 2px 3px rgba(255,255,255,.4);transition:transform .08s}
+#joy.on .jknob{transition:none}
+#mid{display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:70px}
 .pill{background:#2a2440;color:#a8a0d0;font-weight:800;font-size:12px;letter-spacing:.1em;padding:9px 18px;border-radius:20px;box-shadow:inset 0 -3px 0 #151025}
 .pill.on{transform:translateY(2px);box-shadow:none}
 .help{font-size:10px;color:#6a6090;text-align:center;max-width:70px;line-height:1.3}
 #ab{justify-self:end;position:relative;width:min(36vw,160px);height:min(28vw,120px)}
 .rb{position:absolute;width:min(16vw,70px);height:min(16vw,70px);border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:22px;color:#fff;box-shadow:inset 0 -5px 0 rgba(0,0,0,.3),0 3px 8px rgba(0,0,0,.4)}
-#btnA{right:0;top:0;background:#e04848}#btnB{left:0;bottom:0;background:#8a5ad8}
+#btnA{right:0;top:0;background:radial-gradient(circle at 35% 30%,#ff8a7a,#e04848 55%,#a82a2a)}#btnB{left:0;bottom:0;background:radial-gradient(circle at 35% 30%,#c8a0ff,#8a5ad8 55%,#5a3aa0)}
 .rb.on{transform:translateY(3px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.3)}
 @media (orientation:landscape){
   #app{flex-direction:row;justify-content:center}
-  #screenwrap{width:auto;padding:10px;order:2;align-items:center;height:100%}
+  #screenwrap{width:auto;flex:none;padding:10px;order:2;align-items:center;height:100%}
   #controls{display:contents}
-  #dpad{order:1;align-self:center;margin:0 20px;width:min(22vh,170px)}
+  #joyzone{order:1;align-self:stretch;width:min(26vw,220px);height:100%}
+  #joy{width:min(22vh,160px);margin-top:calc(min(22vh,160px)/-2)}
   #mid{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:0;flex-direction:row}
   #ab{order:3;align-self:center;margin:0 20px;width:min(24vh,160px);height:min(18vh,120px)}
   .rb{width:min(10vh,70px);height:min(10vh,70px)}
@@ -151,7 +156,7 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
     </div>
   </div>
   <div id="controls">
-    <div id="dpad"><div class="dp u"></div><div class="dp d"></div><div class="dp l"></div><div class="dp r"></div><div class="dpc"></div></div>
+    <div id="joyzone"><div id="joy"><div class="jbase"><i class="cu"></i><i class="cd"></i><i class="cl"></i><i class="cr"></i></div><div class="jknob"></div></div></div>
     <div id="mid"><div id="btnStart" class="pill">MENU</div><div class="help">B maintenu : courir</div></div>
     <div id="ab"><div id="btnB" class="rb">B</div><div id="btnA" class="rb">A</div></div>
   </div>
@@ -241,12 +246,12 @@ const SPECIES = [null,
  {n:'Cocoléaf',t:'PLA',b:[50,20,55,30],evo:[12,17],cr:120,s:{sh:'cocoon',c:'#6aa83a',c2:'#c8e890',x:[]},d:'Immobile dans son cocon, il prépare sa transformation.'},
  {n:'Papiflor',t:'PLA',b:[60,45,50,70],cr:45,s:{sh:'butterfly',c:'#f28ac0',c2:'#fff0a0',x:['antenna']},d:'Ses ailes répandent un pollen qui fait éclore les fleurs.'},
  {n:'Étincel',t:'FOU',b:[35,55,40,90],evo:[24,19],cr:190,s:{sh:'quad',c:'#f5d02a',c2:'#fff4b0',x:['ears','bolt']},d:'Il stocke l\'électricité dans ses joues rondes.'},
- {n:'Voltigre',t:'FOU',b:[60,90,55,110],cr:75,s:{sh:'quad',c:'#e8b812',c2:'#3a3a3a',x:['ears','bolt','stripes']},d:'Ses rayures crépitent avant chaque bond.'},
+ {n:'Voltigre',t:'FOU',b:[60,90,55,110],evo:[38,41],cr:75,s:{sh:'quad',c:'#e8b812',c2:'#3a3a3a',x:['ears','bolt','stripes']},d:'Ses rayures crépitent avant chaque bond.'},
  {n:'Caillou',t:'ROC',b:[40,80,100,20],evo:[20,21],cr:255,s:{sh:'rock',c:'#a89a80',c2:'#d8ccb0',x:[]},d:'On le confond souvent avec un simple caillou du chemin.'},
  {n:'Rocabras',t:'ROC',b:[55,95,115,35],evo:[34,22],cr:120,s:{sh:'rock',c:'#958668',c2:'#d8ccb0',x:['arms']},d:'Il dévale les pentes en roulant sur lui-même.'},
  {n:'Montagor',t:'ROC',b:[80,110,130,45],cr:45,s:{sh:'rock',c:'#7a6a50',c2:'#cfc0a0',x:['arms','spikes']},d:'Certains le prennent pour une petite montagne.'},
  {n:'Bulleau',t:'EAU',b:[40,50,40,90],evo:[22,24],cr:255,s:{sh:'blob',c:'#6ab8f8',c2:'#ffffff',x:['spiral']},d:'Il souffle des bulles qui éclatent en musique.'},
- {n:'Torrentin',t:'EAU',b:[65,75,65,95],cr:120,s:{sh:'biped',c:'#3a8ae0',c2:'#ffffff',x:['spiral','fin']},d:'Il remonte les cascades à contre-courant.'},
+ {n:'Torrentin',t:'EAU',b:[65,75,65,95],evoItem:{pierreeau:49},cr:120,s:{sh:'biped',c:'#3a8ae0',c2:'#ffffff',x:['spiral','fin']},d:'Il remonte les cascades à contre-courant.'},
  {n:'Flambi',t:'FEU',b:[45,60,40,70],evo:[28,26],cr:190,s:{sh:'blob',c:'#ff9a3a',c2:'#ffe08a',x:['flamehead']},d:'Une petite boule de braise, chaude comme un câlin.'},
  {n:'Volcanor',t:'FEU',b:[75,95,75,75],cr:75,s:{sh:'biped',c:'#b8401e',c2:'#ffb040',x:['flamehead','spikes']},d:'De la lave coule dans les fissures de sa peau.'},
  {n:'Ombrin',t:'OMB',b:[30,35,30,80],evo:[26,28],cr:190,s:{sh:'ghost',c:'#6a5a9a',c2:'#c8b8f0',x:[]},d:'Il se cache dans les ombres pour faire des farces.'},
@@ -261,11 +266,27 @@ const SPECIES = [null,
  {n:'Prismaure',t:'LUM',b:[75,80,120,55],cr:45,s:{sh:'crystal',c:'#c8a0f8',c2:'#ffffff',x:['gem','halo']},d:'La lumière qui le traverse se change en arc-en-ciel.'},
  {n:'Coquillon',t:'EAU',b:[30,65,100,40],evo:[26,38],cr:190,s:{sh:'shell',c:'#f0a080',c2:'#fff0e0',x:[]},d:'Il se referme dans sa coquille au moindre bruit.'},
  {n:'Carapax',t:'EAU',b:[60,95,140,60],cr:60,s:{sh:'shell',c:'#c87058',c2:'#fff0e0',x:['spikes']},d:'Sa carapace résiste aux vagues les plus violentes.'},
- {n:'Zéphyrin',t:'AIR',b:[70,80,65,115],cr:25,s:{sh:'serpent',c:'#a8e0d0',c2:'#ffffff',x:['wings','crest']},d:'Rarement aperçu, il danse dans les vents d\'altitude.'},
- {n:'Astralis',t:'LUM',b:[106,110,100,110],cr:3,s:{sh:'quad',c:'#f8f0ff',c2:'#c0a0ff',x:['halo','wings','mane','gem']},d:'Une légende raconte qu\'il est né d\'une étoile tombée sur le Mont Céleste.'}
+ {n:'Zéphyrin',t:'AIR',b:[70,80,65,115],evo:[45,54],cr:25,s:{sh:'serpent',c:'#a8e0d0',c2:'#ffffff',x:['wings','crest']},d:'Rarement aperçu, il danse dans les vents d\'altitude.'},
+ {n:'Astralis',t:'LUM',b:[106,110,100,110],cr:3,leg:true,s:{sh:'quad',c:'#f8f0ff',c2:'#c0a0ff',x:['halo','wings','mane','gem']},d:'Une légende raconte qu\'il est né d\'une étoile tombée sur le Mont Céleste.'},
+ {n:'Fulgurion',t:'FOU',b:[80,110,75,125],cr:45,s:{sh:'quad',c:'#d8a010',c2:'#2a2a3a',x:['ears','bolt','stripes','mane']},d:'Un éclair vivant : on entend son grondement avant de le voir passer.'},
+ {n:'Mutin',t:'NOR',b:[55,55,50,55],cr:45,evoItem:{pierrefeu:43,pierreeau:44,pierrefoudre:45,pierreplante:46,pierrelune:47,pierresoleil:48},s:{sh:'quad',c:'#c89a6a',c2:'#fff0d8',x:['ears','tail','mane']},d:'Son corps change selon l\'énergie de la pierre qu\'il touche. Six formes sont connues.'},
+ {n:'Brasille',t:'FEU',b:[65,120,60,70],cr:45,s:{sh:'quad',c:'#e8603a',c2:'#ffd070',x:['ears','flametail','mane']},d:'Sa fourrure garde la chaleur d\'un brasier pendant des jours.'},
+ {n:'Ondine',t:'EAU',b:[120,65,60,65],cr:45,s:{sh:'quad',c:'#4aa8e0',c2:'#d8f4ff',x:['ears','fin','tail']},d:'Elle peut se fondre dans l\'eau d\'un lac et disparaître.'},
+ {n:'Fulgure',t:'FOU',b:[65,70,60,120],cr:45,s:{sh:'quad',c:'#f0d030',c2:'#fffbe0',x:['ears','bolt','tail']},d:'Ses poils se hérissent en aiguilles chargées d\'électricité.'},
+ {n:'Feuillène',t:'PLA',b:[65,105,120,85],cr:45,s:{sh:'quad',c:'#7ac850',c2:'#f0ffd8',x:['ears','leaf','tail']},d:'Elle se nourrit de lumière comme une plante, sans jamais manger.'},
+ {n:'Ombrelune',t:'OMB',b:[95,70,110,75],cr:45,s:{sh:'quad',c:'#2a2a3e',c2:'#f0d860',x:['ears','tail','gem']},d:'Ses anneaux dorés brillent les nuits de pleine lune.'},
+ {n:'Aurorine',t:'LUM',b:[65,110,65,110],cr:45,s:{sh:'quad',c:'#f4d8f0',c2:'#c8a0f0',x:['ears','tail','halo']},d:'Elle annonce le lever du jour par une lueur rose.'},
+ {n:'Abyssal',t:'EAU',b:[90,105,85,100],cr:45,s:{sh:'serpent',c:'#2a4a9a',c2:'#8ad0ff',x:['crest']},d:'Il vit dans les fosses marines où la lumière ne descend jamais.'},
+ {n:'Pyronix',t:'FEU',b:[90,110,85,100],cr:3,leg:true,s:{sh:'bird',c:'#e84a1a',c2:'#ffd040',x:['crest','longtail','fire']},d:'Oiseau légendaire. Ses ailes de braise réchauffent le cœur de la Grotte Écho.'},
+ {n:'Hydrélia',t:'EAU',b:[100,95,100,95],cr:3,leg:true,s:{sh:'serpent',c:'#3a8ad8',c2:'#e0f6ff',x:['wings','crest']},d:'Gardienne légendaire des océans. Les marins de Port-Écume la prient avant chaque départ.'},
+ {n:'Voltaris',t:'FOU',b:[90,100,85,115],cr:3,leg:true,s:{sh:'bird',c:'#f0c820',c2:'#3a3a4a',x:['crest','longtail','bolt']},d:'Oiseau légendaire né d\'un orage. Il apparaît là où la foudre a frappé.'},
+ {n:'Umbrax',t:'OMB',b:[110,120,95,100],cr:3,leg:true,s:{sh:'bat',c:'#1e1430',c2:'#a03ad0',x:['ears','teeth','horns']},d:'Créature mythique des profondeurs. On dit qu\'elle dévore la lumière des étoiles.'},
+ {n:'Aquilon',t:'AIR',b:[90,105,80,130],cr:45,s:{sh:'bird',c:'#e8f4ff',c2:'#8ab8e0',x:['crest','longtail']},d:'Il vole si haut qu\'il frôle les nuages du Mont Céleste.'}
 ];
 // stade d'évolution pour la taille du sprite
-(function(){ SPECIES.forEach((s,i)=>{ if(!s) return; if(!s.stage) s.stage=1; if(s.evo){ SPECIES[s.evo[1]].stage = s.stage+1; } }); })();
+(function(){ SPECIES.forEach((s,i)=>{ if(!s) return; if(!s.stage) s.stage=1; if(s.evo){ SPECIES[s.evo[1]].stage = s.stage+1; } if(s.evoItem){ Object.values(s.evoItem).forEach(t => SPECIES[t].stage = s.stage+1); } if (s.leg) s.stage = 3; }); })();
+// d'où vient chaque espèce (pour le Lumidex)
+const PREVO = {}; SPECIES.forEach((s,i)=>{ if(!s) return; if(s.evo) PREVO[s.evo[1]] = i; if(s.evoItem) Object.values(s.evoItem).forEach(t => PREVO[t] = i); });
 const STARTERS = [1,4,7];
 
 // apprentissage : généré par type, décalé pour varier
@@ -276,6 +297,8 @@ function learnset(id){
   const ls = [[1,base],[1,nst],[5,L[0]],[10,L[4]],[15,L[1]],[21,'coupdetete'],[27,L[2]],[35,sp.t==='NOR'?'concentration':'ultracharge'],[40,L[3]]];
   if (sp.t === 'NOR') { ls[2]=[5,'morsure']; ls[3]=[10,'concentration']; ls[4]=[15,'coupdetete']; ls[5]=[21,'morsure']; ls[6]=[27,'ombreportee']; ls[7]=[33,'ultracharge']; ls[8]=[40,'griffetenebres']; }
   if (id === 16) return [[1,'charge'],[7,'durcissement']];
+  if (sp.leg && id !== 40) return [[1,L[1]],[1,L[4]],[1,'coupdetete'],[1,L[2]],[50,L[3]],[60,'ultracharge']];
+  if (id === 42) return [[1,'charge'],[1,'rugissement'],[6,'morsure'],[12,'concentration'],[18,'coupdetete'],[30,'ultracharge']];
   if (id === 40) return [[1,'rayon'],[1,'soin'],[30,'lumsacree'],[45,'astral'],[48,'cyclone']];
   return ls;
 }
@@ -288,12 +311,21 @@ const ITEMS = {
   rappel:{n:'Rappel', p:1500, revive:true, d:'Ranime une créature K.O. avec la moitié de ses PV.'},
   capsule:{n:'Capsule', p:200, ball:1, d:'Pour capturer une créature sauvage.'},
   supercapsule:{n:'Super Capsule', p:600, ball:1.5, d:'Capsule plus efficace.'},
-  hypercapsule:{n:'Hyper Capsule', p:1200, ball:2, d:'Capsule très efficace.'}
+  hypercapsule:{n:'Hyper Capsule', p:1200, ball:2, d:'Capsule très efficace.'},
+  ultracapsule:{n:'Ultra Capsule', p:0, ball:255, d:'Capture à coup sûr, même une légende.'},
+  superbonbon:{n:'Super Bonbon', p:4800, candy:true, d:'Fait monter une créature d\'un niveau.'},
+  pierrefeu:{n:'Pierre Feu', p:2100, stone:true, d:'Fait évoluer certaines créatures. Rougeoie comme une braise.'},
+  pierreeau:{n:'Pierre Eau', p:2100, stone:true, d:'Fait évoluer certaines créatures. Fraîche comme une source.'},
+  pierrefoudre:{n:'Pierre Foudre', p:2100, stone:true, d:'Fait évoluer certaines créatures. Crépite au toucher.'},
+  pierreplante:{n:'Pierre Plante', p:2100, stone:true, d:'Fait évoluer certaines créatures. Une feuille y est figée.'},
+  pierrelune:{n:'Pierre Lune', p:2600, stone:true, d:'Fait évoluer certaines créatures. Brille dans le noir.'},
+  pierresoleil:{n:'Pierre Soleil', p:2600, stone:true, d:'Fait évoluer certaines créatures. Toujours tiède.'}
 };
 const SHOPS = [
   ['potion','capsule','totalsoin'],
   ['potion','superpotion','capsule','supercapsule','totalsoin'],
-  ['superpotion','hyperpotion','capsule','supercapsule','hypercapsule','totalsoin','rappel'],
+  ['superpotion','hyperpotion','capsule','supercapsule','hypercapsule','totalsoin','rappel','pierrefeu','pierreeau','pierrefoudre','pierreplante','pierrelune','pierresoleil'],
+  ['potion','superpotion','capsule','supercapsule','totalsoin','pierrefeu','pierreeau','pierrefoudre','pierreplante'],
 ];
 
 const BADGES = [
@@ -394,7 +426,7 @@ const MAPS = {
   'TT....hhh....~~~~~~hhh.....TTT',
   'TTTT........~~~~~~~~.....TTTTT',
   'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT'],
-  wild:[[15,6,8,20],[16,7,9,10],[18,7,10,15],[23,7,10,15],[31,7,10,15],[10,7,10,15],[29,8,10,6],[37,8,10,4]], lv:[6,11],
+  wild:[[15,6,8,20],[16,7,9,10],[18,7,10,15],[23,7,10,15],[31,7,10,15],[10,7,10,15],[29,8,10,6],[37,8,10,4],[42,8,10,3]], lv:[6,11],
   links:[{side:'w',to:'ville1',d:3},{side:'e',to:'ville2',d:0}],
   trainers:[{id:'r2a',x:9,y:4,dir:'d',look:'bug',name:'Scout Malo',team:[[15,8],[16,9],[17,11]],money:180,pre:'Les créatures Plante sont les meilleures !',post:'Mes chenilles ont perdu...'},
             {id:'r2b',x:16,y:7,dir:'u',look:'girl',name:'Pêcheuse Inès',team:[[23,11],[37,11]],money:200,pre:'Ça mord ! Enfin... c\'est toi qui vas mordre la poussière !',post:'Bon, je retourne pêcher.'},
@@ -423,7 +455,8 @@ const MAPS = {
   signs:[{x:6,y:12,text:['Port-Écume','Le port où chantent les vagues.','Arène : Marine, maîtresse du type Eau.']}],
   npcs:[{x:10,y:1,look:'worker',dir:'d',show:S=>S.badges<2,text:['La Grotte Écho est dangereuse.','Seuls les dresseurs avec le Badge Écume peuvent passer.']},
         {x:9,y:1,look:'worker',dir:'r',show:S=>S.badges>=2,text:['Fais attention dans la grotte, il y fait sombre !']},
-        {x:18,y:12,look:'girl',dir:'l',wander:true,text:['Le Centre de soins, c\'est le bâtiment au toit rouge.']}]
+        {x:18,y:12,look:'girl',dir:'l',wander:true,text:['Le Centre de soins, c\'est le bâtiment au toit rouge.']},
+        {x:3,y:12,look:'legend',dir:'d',show:S=>S.badges>=4&&!S.flags.leg51,legend:51,lvl:45,text:[]}]
  },
  grotte:{name:'Grotte Écho', cave:true, rows:[
   '##########:#########',
@@ -450,7 +483,9 @@ const MAPS = {
   links:[{side:'s',to:'ville2',d:0},{side:'n',to:'ville3',d:0}],
   trainers:[{id:'gra',x:3,y:8,dir:'r',look:'worker',name:'Mineur Paul',team:[[20,15],[21,17]],money:300,pre:'Personne ne passe sans affronter mes roches !',post:'Je retourne creuser...'},
             {id:'grb',x:16,y:11,dir:'l',look:'mystic',name:'Médium Elsa',team:[[27,16],[33,16],[27,17]],money:320,pre:'Les ombres m\'ont parlé de toi...',post:'Les ombres s\'étaient trompées.'}],
-  npcs:[{x:9,y:12,look:'rival',dir:'d',show:S=>!S.flags.rival2&&S.flags.starter,rival:2,zone:(x,y)=>y<=13,text:[]}]
+  npcs:[{x:9,y:12,look:'rival',dir:'d',show:S=>!S.flags.rival2&&S.flags.starter,rival:2,zone:(x,y)=>y<=13,text:[]},
+        {x:4,y:2,look:'legend',dir:'d',show:S=>S.badges>=4&&!S.flags.leg50,legend:50,lvl:45,text:[]},
+        {x:18,y:5,look:'legend',dir:'d',show:S=>S.flags.champion&&!S.flags.leg53,legend:53,lvl:55,text:[]}]
  },
  ville3:{name:'Volterre', rows:[
   'TTTTTTTTTTTTTTTTTTTTTT',
@@ -469,7 +504,7 @@ const MAPS = {
   'T..,......,.....s....T',
   'T..,,,,,,,,..........T',
   'TTTTTTTTTT,TTTTTTTTTTT'],
-  buildings:[{k:'center',x:2,y:1},{k:'shop',x:9,y:1,shop:1},{k:'gym',x:14,y:1,gym:2},
+  buildings:[{k:'center',x:2,y:1},{k:'shop',x:9,y:1,shop:3},{k:'gym',x:14,y:1,gym:2},
              {k:'house',x:2,y:10,id:'v3h',npc:{name:'Ingénieure',look:'girl',text:['Les attaques Foudre ne font rien aux créatures Roche.','Mais elles foudroient l\'Eau et l\'Air !'],gift:'supercapsule',giftFlag:'v3gift'}}],
   links:[{side:'s',to:'grotte',d:0},{side:'e',to:'route4',d:-4}],
   signs:[{x:16,y:13,text:['Volterre','La cité électrique.','Arène : Ampère, maître du type Foudre.']}],
@@ -489,11 +524,12 @@ const MAPS = {
   'TTT..hhh...........ff....hh.TT',
   'TTTTT....##.......ff.....TTTTT',
   'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT'],
-  wild:[[14,21,24,15],[11,21,24,15],[32,22,25,10],[24,22,25,12],[26,22,24,8],[19,23,25,10],[34,22,25,12],[17,21,23,10],[39,24,26,3],[36,24,25,5]], lv:[21,26],
+  wild:[[14,21,24,15],[11,21,24,15],[32,22,25,10],[24,22,25,12],[26,22,24,8],[19,23,25,10],[34,22,25,12],[17,21,23,10],[39,24,26,3],[36,24,25,5],[42,22,24,4]], lv:[21,26],
   links:[{side:'w',to:'ville3',d:4},{side:'e',to:'ville4',d:1}],
   trainers:[{id:'r4a',x:8,y:3,dir:'d',look:'boy',name:'Sportif Yanis',team:[[14,24],[11,24],[19,25]],money:500,pre:'Je m\'entraîne ici tous les jours !',post:'Il faut que je m\'entraîne encore plus.'},
             {id:'r4b',x:15,y:6,dir:'u',look:'girl',name:'Botaniste Rose',team:[[31,24],[32,25],[17,26]],money:520,pre:'Mes fleurs sont aussi redoutables que jolies !',post:'Mes pauvres fleurs...'},
-            {id:'r4c',x:23,y:4,dir:'d',look:'mystic',name:'Mystique Ezra',team:[[29,25],[35,25],[30,27]],money:560,pre:'La lumière te jugera.',post:'La lumière t\'a choisi.'}]
+            {id:'r4c',x:23,y:4,dir:'d',look:'mystic',name:'Mystique Ezra',team:[[29,25],[35,25],[30,27]],money:560,pre:'La lumière te jugera.',post:'La lumière t\'a choisi.'}],
+  npcs:[{x:22,y:8,look:'legend',dir:'d',show:S=>S.badges>=4&&!S.flags.leg52,legend:52,lvl:45,text:[]}]
  },
  ville4:{name:'Sylvaria', rows:[
   'TTTTTTTTTT,TTTTTTTTTTT',
@@ -513,7 +549,7 @@ const MAPS = {
   'T..ff...TT..ff....ff.T',
   'TTTTTTTTTTTTTTTTTTTTTT'],
   buildings:[{k:'center',x:2,y:1},{k:'gym',x:14,y:1,gym:3},{k:'shop',x:2,y:7,shop:2},
-             {k:'house',x:14,y:7,id:'v4h',npc:{name:'Conteuse',look:'old',text:['Au sommet du Mont Céleste vivrait Astralis, une créature née d\'une étoile.','Seul le Champion de la Ligue pourrait l\'approcher...']}}],
+             {k:'house',x:14,y:7,id:'v4h',npc:{name:'Conteuse',look:'old',text:['Trois légendes veillent sur Lumiterra : Pyronix au fond de la Grotte Écho, Hydrélia sur le rivage de Port-Écume, et Voltaris là où la foudre frappe la route 4.','Elles ne se montrent qu\'aux dresseurs qui ont les 4 badges.','Et au sommet du Mont Céleste vivrait Astralis, née d\'une étoile... Seul le Champion pourrait l\'approcher.']}}],
   links:[{side:'w',to:'route4',d:-1},{side:'n',to:'mont',d:0}],
   signs:[{x:7,y:12,text:['Sylvaria','La ville au cœur de la forêt.','Arène : Morgane, maîtresse du type Ombre.']}],
   npcs:[{x:10,y:1,look:'worker',dir:'d',show:S=>S.badges<4,text:['Le Mont Céleste mène à la Ligue de Lumiterra.','Il faut les 4 badges pour y accéder !']},
@@ -543,7 +579,7 @@ const MAPS = {
   links:[{side:'s',to:'ville4',d:0}],
   trainers:[{id:'mta',x:4,y:9,dir:'r',look:'ace',name:'As Victor',team:[[22,37],[26,37],[34,38]],money:900,pre:'Seuls les meilleurs atteignent la Ligue.',post:'Tu mérites ta place.'},
             {id:'mtb',x:15,y:9,dir:'l',look:'ace2',name:'As Clara',team:[[36,37],[12,38],[38,38]],money:900,pre:'Montre-moi ce que valent tes badges !',post:'Impressionnant...'}],
-  npcs:[{x:2,y:3,look:'legend',dir:'d',show:S=>S.flags.champion&&!S.flags.astralis,legend:true,text:[]}]
+  npcs:[{x:2,y:3,look:'legend',dir:'d',show:S=>S.flags.champion&&!S.flags.astralis,legend:40,lvl:50,text:[]}]
  }
 };
 
@@ -576,6 +612,9 @@ const GYMS = [
   pre:['Les ombres murmurent ton nom depuis ton arrivée...','Voyons si ta lumière résiste à l\'obscurité.'],
   post:['La nuit recule devant toi.','Voici le Badge Crépuscule. Le Mont Céleste et la Ligue t\'attendent.']}
 ];
+
+// point d'arrivée pour la téléportation (mode Admin)
+const SPAWN = {bourg:[8,9], route1:[9,10], ville1:[10,6], route2:[12,6], ville2:[10,9], grotte:[10,18], ville3:[10,6], route4:[12,5], ville4:[10,9], mont:[10,13]};
 
 // ====================== LUMITERRA — GRAPHISMES HD ======================
 const TS = 16;          // unité logique d'une case
@@ -1131,6 +1170,7 @@ function monCanvas(id, back, size){
   const sc = sp.stage===1 ? 0.76 : sp.stage===2 ? 0.9 : 1.0;
   c.translate(50,96); c.scale(sc,sc); c.translate(-50,-96);
   if (back){ c.translate(100,0); c.scale(-1,1); }
+  if (sp.leg){ const tc = TYPES[sp.t].c; const g = c.createRadialGradient(50,58,4,50,58,48); g.addColorStop(0, rgba(shade(tc,0.5),0.55)); g.addColorStop(0.6, rgba(tc,0.22)); g.addColorStop(1, rgba(tc,0)); c.fillStyle=g; c.beginPath(); c.arc(50,58,48,0,7); c.fill(); }
   drawMon(c, sp.s, back, id, size);
   c.restore();
   finishMon(c, size, sp.s, id);
@@ -1293,6 +1333,7 @@ function drawMon(c, s, back, id, px){
       c.strokeStyle=rgba(shade(D,-0.4),0.5); c.lineWidth=0.8; for (let k=0;k<4;k++){ c.beginPath(); c.moveTo(60,66+k*3); c.lineTo(80,56+k*4); c.stroke(); }
       E(36,46,14,13,C);
       if (X.has('crest')) P([[30,34],[26,18],[36,30],[40,16],[42,34]],shade(C,0.1));
+      if (X.has('fire')) { flame(34,30,1.1,-0.2); flame(84,70,1.1,0.9); flame(76,52,0.9,0.4); }
       if (X.has('bolt')) bolt(58,44);
       if (!back) P([[23,44],[9,49],[23,53]],'#f0b030');
       eyes(33,44,0.1,4);
@@ -1354,6 +1395,7 @@ function drawMon(c, s, back, id, px){
       P([[44,56],[10,36],[16,52],[6,62],[22,64],[18,76],[44,70]],D);
       P([[56,56],[90,36],[84,52],[94,62],[78,64],[82,76],[56,70]],D);
       c.strokeStyle=rgba(shade(D,-0.5),0.6); c.lineWidth=0.9; c.beginPath(); c.moveTo(44,58); c.lineTo(16,52); c.moveTo(44,62); c.lineTo(22,64); c.moveTo(56,58); c.lineTo(84,52); c.moveTo(56,62); c.lineTo(78,64); c.stroke();
+      if (X.has('horns')) horns(50,48,9);
       E(50,62,16,18,C);
       belly(50,68,9,10);
       if (X.has('ears')) { P([[40,48],[34,26],[48,44]],C); P([[60,48],[66,26],[52,44]],C); }
@@ -1403,11 +1445,14 @@ function silhouette(id,size){
 //                     DÉCORS DE COMBAT & AMBIANCE
 // ======================================================================
 const BG_CACHE = {};
-function battleBg(kind, W, H){
-  const key = kind+W+'x'+H; if (BG_CACHE[key]) return BG_CACHE[key];
+// W,H en pixels réels ; fb / pb = sol de l'ennemi / du joueur en unités de design (largeur 240)
+function battleBg(kind, W, H, fb, pb, z){
+  fb = fb || 76; pb = pb || 130; z = z || 1;
+  const key = kind+W+'x'+H+'_'+Math.round(fb)+'_'+z.toFixed(2); if (BG_CACHE[key]) return BG_CACHE[key];
   const cv = mkCanvas(W,H), c = cv.getContext('2d'), r = srand(kind.length*101);
-  const u = W/240;
+  const u = W/240, hz = (fb+3)*u;
   const platform = (cx, cy, rx, ry, top, side) => {
+    rx *= z; ry *= z;
     c.fillStyle='rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(cx+4*u, cy+5*u, rx*1.04, ry*1.1, 0, 0, 7); c.fill();
     const sg = c.createLinearGradient(0, cy, 0, cy+ry*1.4); sg.addColorStop(0, shade(side,0.1)); sg.addColorStop(1, shade(side,-0.4));
     c.fillStyle=sg; c.beginPath(); c.ellipse(cx, cy+ry*0.35, rx, ry, 0, 0, 7); c.fill();
@@ -1416,43 +1461,40 @@ function battleBg(kind, W, H){
     if (kind==='grass'){ for (let i=0;i<220;i++){ const a = r()*Math.PI*2, d = Math.sqrt(r()); const x = cx+Math.cos(a)*rx*d*0.97, y = cy+Math.sin(a)*ry*0.84*d;
       c.strokeStyle = r()<0.5 ? 'rgba(40,90,30,0.6)' : 'rgba(170,220,110,0.55)'; c.lineWidth=u*0.5; c.beginPath(); c.moveTo(x,y); c.lineTo(x+(r()-0.5)*2*u, y-(2+r()*3)*u); c.stroke(); } }
   };
+  const texture = (y0, fn) => { y0 = Math.floor(y0); if (y0 >= H) return; const id = c.getImageData(0, y0, W, H-y0), dd = id.data;
+    for (let i=0;i<dd.length;i+=4){ const p=i/4, x=p%W, y=(p/W)|0; fn(dd, i, x, y); } c.putImageData(id, 0, y0); };
   if (kind==='grass'){
-    const sky = c.createLinearGradient(0,0,0,H*0.45); sky.addColorStop(0,'#5a9ee8'); sky.addColorStop(1,'#cfe6fa'); c.fillStyle=sky; c.fillRect(0,0,W,H*0.5);
-    for (let k=0;k<5;k++){ const cx = r()*W, cy = H*(0.05+r()*0.18), s = (18+r()*24)*u; for (let i=0;i<14;i++){ const g = c.createRadialGradient(cx+(r()-0.5)*s*1.6, cy+(r()-0.5)*s*0.3, 0, cx+(r()-0.5)*s*1.6, cy, s*0.6);
-      g.addColorStop(0,'rgba(255,255,255,0.55)'); g.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=g; c.fillRect(0,0,W,H*0.5); } }
+    const sky = c.createLinearGradient(0,0,0,hz); sky.addColorStop(0,'#4a90e0'); sky.addColorStop(1,'#cfe6fa'); c.fillStyle=sky; c.fillRect(0,0,W,hz+12*u);
+    for (let k=0;k<6;k++){ const cx = r()*W, cy = hz*(0.12+r()*0.5), s2 = (18+r()*24)*u; for (let i=0;i<14;i++){ const g = c.createRadialGradient(cx+(r()-0.5)*s2*1.6, cy+(r()-0.5)*s2*0.3, 0, cx+(r()-0.5)*s2*1.6, cy, s2*0.6);
+      g.addColorStop(0,'rgba(255,255,255,0.55)'); g.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=g; c.fillRect(0,0,W,hz+12*u); } }
     const hill = (base, amp, col, seed) => { c.fillStyle=col; c.beginPath(); c.moveTo(0,H); for (let x=0;x<=W;x+=4*u){ c.lineTo(x, base - (nts(x/u/14+seed, seed)*amp)); } c.lineTo(W,H); c.fill(); };
-    hill(H*0.42, H*0.18, '#9ab8d0', 3); hill(H*0.46, H*0.14, '#7a9ab0', 40);
-    // lisière d'arbres
-    for (let x=-10*u; x<W+10*u; x+=7*u){ const s = (7+r()*6)*u, y = H*0.47 - r()*4*u; const g = c.createRadialGradient(x-s*0.3,y-s*0.4,1,x,y,s*1.1); g.addColorStop(0,'#5a8a48'); g.addColorStop(1,'#1e4a26'); c.fillStyle=g; c.beginPath(); c.arc(x,y,s,0,7); c.fill(); }
-    const gg = c.createLinearGradient(0,H*0.48,0,H); gg.addColorStop(0,'#6aa84a'); gg.addColorStop(1,'#9ac862'); c.fillStyle=gg; c.fillRect(0,H*0.48,W,H*0.52);
-    const id = c.getImageData(0, Math.floor(H*0.48), W, Math.ceil(H*0.52)), dd = id.data, w = W;
-    for (let i=0;i<dd.length;i+=4){ const p=i/4, x=p%w, y=(p/w)|0; const n = (nts(x/5, y/3)-0.5)*26 + (gr(x*1.5,y*0.6)-0.5)*20; dd[i]+=n; dd[i+1]+=n*1.1; dd[i+2]+=n*0.6; }
-    c.putImageData(id, 0, Math.floor(H*0.48));
-    c.fillStyle='rgba(255,255,230,0.15)'; c.fillRect(0, H*0.48, W, 3*u);
-    platform(176*u, 76*u, 52*u, 13*u, '#7ab850', '#6a5030');
-    platform(64*u, 132*u, 62*u, 15*u, '#7ab850', '#6a5030');
+    hill(hz-5*u, 32*u, '#9ab8d0', 3); hill(hz+2*u, 25*u, '#7a9ab0', 40);
+    for (let x=-10*u; x<W+10*u; x+=7*u){ const s2 = (7+r()*6)*u, y = hz+4*u - r()*4*u; const g = c.createRadialGradient(x-s2*0.3,y-s2*0.4,1,x,y,s2*1.1); g.addColorStop(0,'#5a8a48'); g.addColorStop(1,'#1e4a26'); c.fillStyle=g; c.beginPath(); c.arc(x,y,s2,0,7); c.fill(); }
+    const gg = c.createLinearGradient(0,hz+5*u,0,H); gg.addColorStop(0,'#6aa84a'); gg.addColorStop(1,'#9ac862'); c.fillStyle=gg; c.fillRect(0,hz+5*u,W,H);
+    texture(hz+5*u, (dd,i,x,y) => { const n = (nts(x/5, y/3)-0.5)*26 + (gr(x*1.5,y*0.6)-0.5)*20; dd[i]+=n; dd[i+1]+=n*1.1; dd[i+2]+=n*0.6; });
+    c.fillStyle='rgba(255,255,230,0.15)'; c.fillRect(0, hz+5*u, W, 3*u);
+    platform(176*u, fb*u, 52*u, 13*u, '#7ab850', '#6a5030');
+    platform(64*u, (pb+2)*u, 62*u, 15*u, '#7ab850', '#6a5030');
   } else if (kind==='cave'){
-    const bg = c.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#1a140e'); bg.addColorStop(0.5,'#3a2e22'); bg.addColorStop(1,'#5a4a38'); c.fillStyle=bg; c.fillRect(0,0,W,H);
-    const id = c.getImageData(0,0,W,H), dd = id.data;
-    for (let i=0;i<dd.length;i+=4){ const p=i/4, x=p%W, y=(p/W)|0; const n = (nts(x/4, y/9)-0.5)*40 + (gr(x,y)-0.5)*16; dd[i]+=n; dd[i+1]+=n*0.9; dd[i+2]+=n*0.8; }
-    c.putImageData(id,0,0);
-    for (let i=0;i<14;i++){ const x = r()*W, l = (10+r()*30)*u, w2 = (3+r()*5)*u; const g = c.createLinearGradient(x-w2,0,x+w2,0); g.addColorStop(0,'#5a4a3a'); g.addColorStop(1,'#1e1610'); c.fillStyle=g; c.beginPath(); c.moveTo(x-w2,0); c.lineTo(x+w2,0); c.lineTo(x,l); c.fill(); }
-    for (let i=0;i<6;i++){ const x = r()*W, y = H*(0.2+r()*0.25); c.save(); c.shadowColor='#8ae8ff'; c.shadowBlur=14*u; c.fillStyle='rgba(150,230,255,0.85)'; c.beginPath(); c.moveTo(x,y); c.lineTo(x+3*u,y-9*u); c.lineTo(x+6*u,y); c.closePath(); c.fill(); c.restore(); }
-    const light = c.createRadialGradient(W*0.5,H*0.6,10,W*0.5,H*0.6,W*0.7); light.addColorStop(0,'rgba(255,200,120,0.18)'); light.addColorStop(1,'rgba(0,0,0,0.45)'); c.fillStyle=light; c.fillRect(0,0,W,H);
-    platform(176*u, 76*u, 52*u, 13*u, '#7a6a56', '#3a2e22');
-    platform(64*u, 132*u, 62*u, 15*u, '#7a6a56', '#3a2e22');
+    const bg = c.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#1a140e'); bg.addColorStop(hz/H,'#3a2e22'); bg.addColorStop(1,'#5a4a38'); c.fillStyle=bg; c.fillRect(0,0,W,H);
+    texture(0, (dd,i,x,y) => { const n = (nts(x/4, y/9)-0.5)*40 + (gr(x,y)-0.5)*16; dd[i]+=n; dd[i+1]+=n*0.9; dd[i+2]+=n*0.8; });
+    for (let i=0;i<16;i++){ const x = r()*W, l = (10+r()*30)*u + hz*0.15, w2 = (3+r()*5)*u; const g = c.createLinearGradient(x-w2,0,x+w2,0); g.addColorStop(0,'#5a4a3a'); g.addColorStop(1,'#1e1610'); c.fillStyle=g; c.beginPath(); c.moveTo(x-w2,0); c.lineTo(x+w2,0); c.lineTo(x,l); c.fill(); }
+    for (let i=0;i<7;i++){ const x = r()*W, y = hz*(0.45+r()*0.5); c.save(); c.shadowColor='#8ae8ff'; c.shadowBlur=14*u; c.fillStyle='rgba(150,230,255,0.85)'; c.beginPath(); c.moveTo(x,y); c.lineTo(x+3*u,y-9*u); c.lineTo(x+6*u,y); c.closePath(); c.fill(); c.restore(); }
+    const light = c.createRadialGradient(W*0.5,(hz+pb*u)/2,10,W*0.5,(hz+pb*u)/2,Math.max(W,H)*0.7); light.addColorStop(0,'rgba(255,200,120,0.18)'); light.addColorStop(1,'rgba(0,0,0,0.45)'); c.fillStyle=light; c.fillRect(0,0,W,H);
+    platform(176*u, fb*u, 52*u, 13*u, '#7a6a56', '#3a2e22');
+    platform(64*u, (pb+2)*u, 62*u, 15*u, '#7a6a56', '#3a2e22');
   } else {
-    const wall = c.createLinearGradient(0,0,0,H*0.45); wall.addColorStop(0,'#3a3450'); wall.addColorStop(1,'#6a6290'); c.fillStyle=wall; c.fillRect(0,0,W,H*0.45);
-    for (let i=0;i<6;i++){ const x = (i+0.5)*W/6; const g = c.createRadialGradient(x, H*0.08, 0, x, H*0.08, 40*u); g.addColorStop(0,'rgba(255,240,200,0.6)'); g.addColorStop(1,'rgba(255,240,200,0)'); c.fillStyle=g; c.fillRect(0,0,W,H*0.45);
-      c.fillStyle='#fff6d8'; c.beginPath(); c.arc(x, H*0.08, 2.2*u, 0, 7); c.fill(); }
-    c.fillStyle='rgba(0,0,0,0.25)'; for (let i=0;i<12;i++) c.fillRect(i*W/12, H*0.12, 2*u, H*0.33);
-    const fl = c.createLinearGradient(0,H*0.45,0,H); fl.addColorStop(0,'#b8b0c8'); fl.addColorStop(1,'#e8e2f2'); c.fillStyle=fl; c.fillRect(0,H*0.45,W,H*0.55);
+    const wall = c.createLinearGradient(0,0,0,hz); wall.addColorStop(0,'#2e2844'); wall.addColorStop(1,'#6a6290'); c.fillStyle=wall; c.fillRect(0,0,W,hz);
+    for (let i=0;i<6;i++){ const x = (i+0.5)*W/6, ly = Math.min(hz*0.3, 14*u + hz*0.1); const g = c.createRadialGradient(x, ly, 0, x, ly, 40*u); g.addColorStop(0,'rgba(255,240,200,0.6)'); g.addColorStop(1,'rgba(255,240,200,0)'); c.fillStyle=g; c.fillRect(0,0,W,hz);
+      c.fillStyle='#fff6d8'; c.beginPath(); c.arc(x, ly, 2.2*u, 0, 7); c.fill(); }
+    c.fillStyle='rgba(0,0,0,0.25)'; for (let i=0;i<12;i++) c.fillRect(i*W/12, hz*0.27, 2*u, hz*0.73);
+    const fl = c.createLinearGradient(0,hz,0,H); fl.addColorStop(0,'#b8b0c8'); fl.addColorStop(1,'#e8e2f2'); c.fillStyle=fl; c.fillRect(0,hz,W,H-hz);
     c.strokeStyle='rgba(80,70,110,0.25)'; c.lineWidth=u*0.6;
-    for (let i=-12;i<=12;i++){ c.beginPath(); c.moveTo(W/2 + i*8*u, H*0.45); c.lineTo(W/2 + i*40*u, H); c.stroke(); }
-    for (let y=H*0.45, s=4*u; y<H; y+=s, s*=1.25){ c.beginPath(); c.moveTo(0,y); c.lineTo(W,y); c.stroke(); }
-    c.fillStyle='rgba(255,255,255,0.2)'; c.beginPath(); c.ellipse(W*0.5, H*0.62, W*0.4, H*0.06, 0, 0, 7); c.fill();
-    platform(176*u, 76*u, 52*u, 13*u, '#d8d0e8', '#7a7098');
-    platform(64*u, 132*u, 62*u, 15*u, '#d8d0e8', '#7a7098');
+    for (let i=-14;i<=14;i++){ c.beginPath(); c.moveTo(W/2 + i*8*u, hz); c.lineTo(W/2 + i*40*u*(H-hz)/(97*u), H); c.stroke(); }
+    for (let y=hz, s2=4*u; y<H; y+=s2, s2*=1.25){ c.beginPath(); c.moveTo(0,y); c.lineTo(W,y); c.stroke(); }
+    c.fillStyle='rgba(255,255,255,0.2)'; c.beginPath(); c.ellipse(W*0.5, hz+(H-hz)*0.3, W*0.4, (H-hz)*0.1, 0, 0, 7); c.fill();
+    platform(176*u, fb*u, 52*u, 13*u, '#d8d0e8', '#7a7098');
+    platform(64*u, (pb+2)*u, 62*u, 15*u, '#d8d0e8', '#7a7098');
   }
   BG_CACHE[key]=cv; return cv;
 }
@@ -1507,7 +1549,7 @@ function moveFx(side, type, power){
       for (let b=0;b<3+big;b++){ setTimeout(()=>{ const pts = []; let x = to.x + (r()-0.5)*20, y = -5; while (y < to.y+10){ pts.push([x,y]); x += (r()-0.5)*14; y += 6+r()*8; } pts.push([to.x+(r()-0.5)*6, to.y+10]);
         addP({life:0.22, draw:(c,p,k)=>{ c.globalCompositeOperation='lighter'; c.shadowColor='#fff38a'; c.shadowBlur=18; c.strokeStyle=`rgba(255,250,200,${1-k})`; c.lineWidth=2.4; c.beginPath(); pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y)); c.stroke();
           c.strokeStyle=`rgba(255,220,60,${0.7*(1-k)})`; c.lineWidth=5; c.stroke(); }});
-        addP({life:0.18, draw:(c,p,k)=>{ c.fillStyle=`rgba(255,255,220,${0.35*(1-k)})`; c.fillRect(0,0,VW,VH); }}); }, b*120); }
+        addP({life:0.18, draw:(c,p,k)=>{ c.fillStyle=`rgba(255,255,220,${0.35*(1-k)})`; c.fillRect(-20,-20,300,700); }}); }, b*120); }
       for (let i=0;i<20;i++){ const a = r()*Math.PI*2, s = 40+r()*60; addP({x:to.x, y:to.y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, life:0.5, draw:(c,p,k)=>{ c.globalCompositeOperation='lighter'; glowDot(c,p.x,p.y,3,'#ffe040',1-k); }}); }
       dur = 700; break;
     case 'ROC':
@@ -1523,7 +1565,7 @@ function moveFx(side, type, power){
     case 'OMB':
       for (let i=0;i<26*big;i++){ const a = r()*Math.PI*2, d = 30+r()*20; addP({life:0.9, draw:(c,p,k)=>{ const kk = ease(k); const x = to.x + Math.cos(a+k*3)*d*(1-kk), y = to.y + Math.sin(a+k*3)*d*(1-kk)*0.7;
         const g = c.createRadialGradient(x,y,0,x,y,9); g.addColorStop(0,`rgba(40,10,60,${0.85*(1-k*0.5)})`); g.addColorStop(0.6,`rgba(110,50,160,${0.5*(1-k*0.5)})`); g.addColorStop(1,'rgba(80,30,120,0)'); c.fillStyle=g; c.beginPath(); c.arc(x,y,9,0,7); c.fill(); }}); }
-      addP({life:0.9, draw:(c,p,k)=>{ const a = Math.sin(k*Math.PI); c.fillStyle=`rgba(20,0,40,${0.35*a})`; c.fillRect(0,0,VW,VH); }});
+      addP({life:0.9, draw:(c,p,k)=>{ const a = Math.sin(k*Math.PI); c.fillStyle=`rgba(20,0,40,${0.35*a})`; c.fillRect(-20,-20,300,700); }});
       dur = 950; break;
     case 'LUM':
       addP({life:0.8, draw:(c,p,k)=>{ c.globalCompositeOperation='lighter'; c.translate(to.x,to.y); c.rotate(k*1.5); for (let i=0;i<10;i++){ c.rotate(Math.PI/5); const g = c.createLinearGradient(0,0,46,0); g.addColorStop(0,`rgba(255,220,250,${0.5*(1-k)})`); g.addColorStop(1,'rgba(255,160,230,0)'); c.fillStyle=g; c.beginPath(); c.moveTo(0,-2); c.lineTo(46*ease(k)+10,0); c.lineTo(0,2); c.fill(); } }});
@@ -1646,10 +1688,15 @@ function cloudShadows(c, camX, camY, t){
 }
 
 // ====================== LUMITERRA — MOTEUR ======================
-const VW = 240, VH = 176, SCALE = R;
+let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
 cvs.width = VW*SCALE; cvs.height = VH*SCALE;
 const ctx = cvs.getContext('2d');
+function setView(w, h){
+  if (w === VW && h === VH) return;
+  VW = w; VH = h; cvs.width = Math.round(VW*SCALE); cvs.height = Math.round(VH*SCALE);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+}
 ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
 const $ = s => document.querySelector(s);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -1792,16 +1839,30 @@ document.addEventListener('keyup', e => { const k = KEYMAP2[e.code] || KEYMAP[e.
 let repT = 0; setInterval(() => { if (!handlers.length) return; const d = ['u','d','l','r'].find(k => held[k]); if (d){ repT++; if (repT>4 && repT%2===0) emit(d); } else repT = 0; }, 60);
 
 function bindPad(){
-  const pad = $('#dpad');
-  let active = null;
-  const dirFrom = (t) => { const r = pad.getBoundingClientRect(); const x = t.clientX - r.left - r.width/2, y = t.clientY - r.top - r.height/2;
-    if (Math.hypot(x,y) < r.width*0.12) return null; return Math.abs(x) > Math.abs(y) ? (x>0?'r':'l') : (y>0?'d':'u'); };
+  const zone = $('#joyzone'), joy = $('#joy'), knob = $('#joy .jknob');
+  let active = null, pid = null, ox = 0, oy = 0;
   const set = (d) => { if (d === active) return; ['u','d','l','r'].forEach(k => held[k]=false); active = d;
-    pad.dataset.dir = d || ''; if (d){ held[d] = true; emit(d); } };
-  pad.addEventListener('pointerdown', e => { e.preventDefault(); pad.setPointerCapture(e.pointerId); set(dirFrom(e)); });
-  pad.addEventListener('pointermove', e => { if (e.buttons || e.pointerType==='touch') { if (active!==undefined && pad.hasPointerCapture(e.pointerId)) set(dirFrom(e)); } });
-  const up = e => { set(null); };
-  pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
+    joy.dataset.dir = d || ''; if (d){ held[d] = true; emit(d); } };
+  const home = () => { joy.style.left = ''; joy.style.top = ''; joy.classList.remove('on'); knob.style.transform = ''; };
+  const move = (e) => {
+    const rad = joy.offsetWidth * 0.36;
+    let dx = e.clientX - ox, dy = e.clientY - oy; const dist = Math.hypot(dx, dy);
+    if (dist > rad){ dx *= rad/dist; dy *= rad/dist; }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    if (dist < rad*0.28) return set(null);
+    set(Math.abs(dx) > Math.abs(dy) ? (dx>0?'r':'l') : (dy>0?'d':'u'));
+  };
+  zone.addEventListener('pointerdown', e => {
+    e.preventDefault(); if (pid !== null) return; pid = e.pointerId; zone.setPointerCapture(pid);
+    const zr = zone.getBoundingClientRect(), half = joy.offsetWidth/2;
+    // le joystick se place sous le pouce
+    const cx = Math.max(zr.left+half, Math.min(zr.right-half, e.clientX)), cy = Math.max(zr.top+half, Math.min(zr.bottom-half, e.clientY));
+    joy.style.left = (cx - zr.left - half) + 'px'; joy.style.top = (cy - zr.top - half) + 'px'; joy.classList.add('on');
+    ox = cx; oy = cy; move(e);
+  });
+  zone.addEventListener('pointermove', e => { if (e.pointerId === pid) move(e); });
+  const up = e => { if (e.pointerId !== pid) return; pid = null; set(null); home(); };
+  zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
   const btn = (sel, k) => { const el = $(sel);
     el.addEventListener('pointerdown', e => { e.preventDefault(); el.classList.add('on'); if (k==='B') held.b = true; emit(k); });
     const off = () => { el.classList.remove('on'); if (k==='B') held.b = false; };
@@ -1911,7 +1972,7 @@ function summaryScreen(m){
     const sp = SPECIES[m.id], st = calcStats(m);
     const next = m.lvl>=100 ? 0 : xpFor(m.lvl+1) - m.xp;
     const el = panel(`<div class="sum"><div class="sl"><img src="${monSrc(m.id)}"><div><b>${sp.n}</b> Nv.${m.lvl}</div>${typeTag(sp.t)} ${stTag(m)}
-      <div class="xp">XP avant Nv.${m.lvl+1} : ${next}</div></div>
+      <div class="xp">XP avant Nv.${m.lvl+1} : ${next}</div><div class="xp">${evoText(m.id)}</div></div>
       <div class="sr"><table>
       <tr><td>PV</td><td>${m.hp}/${st.hp}</td></tr><tr><td>Attaque</td><td>${st.atk}</td></tr><tr><td>Défense</td><td>${st.def}</td></tr><tr><td>Vitesse</td><td>${st.vit}</td></tr></table>
       <div class="mvs">${m.moves.map(mv => { const d = MOVES[mv.id]; return `<div class="mv">${typeTag(d[1])} ${d[0]} <em>${d[2]? 'Puiss. '+d[2] : 'Statut'} · PP ${mv.pp}/${d[4]}</em></div>`; }).join('')}</div>
@@ -1957,6 +2018,18 @@ async function bagMenu(inBattleCtx){
       if (!inBattleCtx){ await say('Ce n\'est pas le moment d\'utiliser ça !'); continue; }
       return {item:k};
     }
+    if (it.stone || it.candy){
+      if (inBattleCtx){ await say('Ce n\'est pas le moment d\'utiliser ça !'); continue; }
+      const ti = await partyScreen({title:`Utiliser ${it.n} sur…`, filter: it.stone ? (m => !!(SPECIES[m.id].evoItem && SPECIES[m.id].evoItem[k])) : (m => m.lvl < 100), allowDisabled:true});
+      if (ti < 0) continue;
+      const m = S.party[ti];
+      if (it.stone){
+        const to = SPECIES[m.id].evoItem && SPECIES[m.id].evoItem[k];
+        if (!to){ await say('Ça n\'aura aucun effet.'); continue; }
+        S.bag[k]--; await evolveOutside(m, to);
+      } else { S.bag[k]--; await levelUpOutside(m, 1); }
+      continue;
+    }
     const t = await partyScreen({title:`Utiliser ${it.n} sur…`});
     if (t < 0) continue;
     const msg = useItemOn(k, S.party[t]);
@@ -1985,7 +2058,7 @@ function dexScreen(){
       cells[sel-1].scrollIntoView({block:'nearest'});
       const sp = SPECIES[sel];
       if (!S.seen[sel]) info.innerHTML = `<b>N°${String(sel).padStart(3,'0')} — ???</b><br>Pas encore rencontrée.`;
-      else info.innerHTML = `<b>N°${String(sel).padStart(3,'0')} — ${sp.n}</b> ${typeTag(sp.t)} ${S.caught[sel]?'✔︎ capturé':'vu'}<br>${S.caught[sel] ? sp.d : 'Capture-la pour en savoir plus.'}`;
+      else info.innerHTML = `<b>N°${String(sel).padStart(3,'0')} — ${sp.n}</b> ${typeTag(sp.t)} ${S.caught[sel]?'✔︎ capturé':'vu'}<br>${S.caught[sel] ? sp.d + '<br><i>' + evoText(sel) + '</i>' : 'Capture-la pour en savoir plus.'}`;
     }
     show();
     const h = k => { const cols = 5;
@@ -2016,8 +2089,9 @@ function cardScreen(){
 async function startMenu(){
   busy = true;
   while (true){
-    const opts = ['Équipe','Sac','Lumidex','Carte','Sauvegarder','Fermer'];
+    const opts = ['Équipe','Sac','Lumidex','Carte','Sauvegarder','Fermer',{label:'Admin', color:'#e04848'}];
     const i = await menu(opts, {cls:'side start'});
+    if (i === 6){ if (await adminMenu() === 'close') break; continue; }
     if (i === 0){ if (!S.party.length) await say('Tu n\'as pas encore de créature.'); else await partyMenu(); }
     else if (i === 1) await bagMenu(false);
     else if (i === 2){ if (!S.flags.dex) await say('Tu n\'as pas encore de Lumidex.'); else await dexScreen(); }
@@ -2186,11 +2260,40 @@ async function hallOfFame(){
   await new Promise(r => { const h = k => { if (k==='A'||k==='B'){ popHandler(h); r(); } }; el.addEventListener('pointerdown', ()=>h('A')); pushHandler(h); });
   el.remove();
 }
+const LEGEND_TXT = {
+  40:['Une créature lumineuse te fixe du regard...','Astralis : Kriiiaaa !','Astralis s\'est envolé vers les étoiles...'],
+  50:['Une chaleur intense envahit la grotte...','Pyronix : Fiiiyaaah !','Pyronix a disparu dans un tourbillon de braises...'],
+  51:['Les vagues se soulèvent et une silhouette émerge de l\'eau...','Hydrélia : Lyaaaa !','Hydrélia a replongé dans les profondeurs...'],
+  52:['Le ciel gronde, un éclair s\'abat tout près !','Voltaris : Kzzaaak !','Voltaris s\'est envolé dans l\'orage...'],
+  53:['Toute lumière semble aspirée autour de toi...','Umbrax : ...','Umbrax s\'est fondu dans les ténèbres...']
+};
 async function legendEvent(n){
-  await say(['Une créature lumineuse te fixe du regard...', 'Astralis : Kriiiaaa !']);
-  const res = await runBattle({wild:makeMon(40, 50), legend:true});
-  S.flags.astralis = 1;
-  if (res !== 'caught') await say('Astralis s\'est envolé vers les étoiles...');
+  const id = n.legend === true ? 40 : n.legend, tx = LEGEND_TXT[id] || ['Une créature légendaire apparaît !','...','Elle s\'est enfuie...'];
+  await say([tx[0], tx[1]]);
+  const res = await runBattle({wild:makeMon(id, n.lvl || 50), legend:true});
+  if (id === 40) S.flags.astralis = 1; else S.flags['leg'+id] = 1;
+  if (res !== 'caught' && res !== 'lose') await say(tx[2]);
+}
+async function evolveOutside(m, to){
+  const wasB = B, wasIn = inBattle;
+  await evolveScene(m, to);
+  B = wasB; inBattle = wasIn;
+}
+async function levelUpOutside(m, n){
+  for (let i=0;i<n && m.lvl<100;i++){
+    const before = calcStats(m); m.lvl++; m.xp = Math.max(m.xp, xpFor(m.lvl)); const after = calcStats(m); m.hp = Math.min(after.hp, m.hp + after.hp - before.hp);
+    await say(`${monName(m)} monte au niveau ${m.lvl} !`);
+    for (const [lv, mid] of learnset(m.id)) if (lv === m.lvl) await learnMove(m, mid);
+  }
+  const ev = SPECIES[m.id].evo; if (ev && m.lvl >= ev[0]) await evolveOutside(m, ev[1]);
+}
+function evoText(id){
+  const sp = SPECIES[id], out = [];
+  if (sp.evo) out.push(`Évolue en ${SPECIES[sp.evo[1]].n} au niveau ${sp.evo[0]}.`);
+  if (sp.evoItem) out.push('Évolue avec une pierre : ' + Object.entries(sp.evoItem).map(([k,t]) => `${ITEMS[k].n} → ${SPECIES[t].n}`).join(', ') + '.');
+  if (PREVO[id]) out.push(`Forme évoluée de ${SPECIES[PREVO[id]].n}.`);
+  if (sp.leg) out.push('Créature légendaire.');
+  return out.join(' ');
 }
 
 // ---------------- dresseurs ----------------
@@ -2280,7 +2383,7 @@ function tryMove(dir){
     }).then(() => { busy = false; });
     return;
   }
-  if (!passable(nx,ny)) return;
+  if (S.admin && S.admin.noclip ? npcAt(nx,ny) : !passable(nx,ny)) return;
   P.moving = true; P.t = 0; P.fx = P.x; P.fy = P.y; P.x = nx; P.y = ny; P.step++;
 }
 async function onStepDone(){
@@ -2301,7 +2404,7 @@ async function onStepDone(){
   // rencontres
   const t = tileAt(P.x,P.y);
   const wildOk = M.def.wild && ((t==='h') || (M.cave && t===':'));
-  if (wildOk && S.party.length && aliveCount()){
+  if (wildOk && S.party.length && aliveCount() && !(S.admin && S.admin.noEnc)){
     if (P.noEnc > 0) { P.noEnc--; return; }
     const rate = M.cave ? (M.def.rate||0.08) : 0.13;
     if (Math.random() < rate){
@@ -2359,7 +2462,7 @@ function drawWorld(){
   }}); });
   M.buildings.forEach(b => ents.push({y:b.y+b.h-1, o:0, draw:() => { const img = buildingCanvas(b); c.drawImage(img, b.x*TS-camX, (b.y+b.h)*TS - img.height/R - camY, img.width/R, img.height/R); }}));
   M.npcs.forEach(n => { if (npcVisible(n)) ents.push({y:n.y, o:1, draw:() => {
-    if (n.legend){ const g = Math.sin(frame/12)*1.5; c.save(); c.shadowColor='#fff6c0'; c.shadowBlur=20; c.drawImage(monCanvas(40,false,128), n.x*TS-8-camX, n.y*TS-18+g-camY, 32, 32); c.restore(); return; }
+    if (n.legend){ const lid = n.legend===true?40:n.legend, g = Math.sin(frame/12)*1.5; c.save(); c.shadowColor=shade(TYPES[SPECIES[lid].t].c,0.4); c.shadowBlur=24; c.drawImage(monCanvas(lid,false,128), n.x*TS-8-camX, n.y*TS-18+g-camY, 32, 32); c.restore(); return; }
     c.drawImage(charCanvas(n.look, n.dir, n.walk ? (Math.floor(frame/6)%4) : 0), n.x*TS-camX, n.y*TS-7-camY, 16, 22);
     if (excl === n){ const ex = n.x*TS+5-camX, ey = n.y*TS-19-camY; c.fillStyle='#fff'; roundRectPath(c, ex, ey, 7, 10, 2); c.fill(); c.strokeStyle='#3a3350'; c.lineWidth=0.6; c.stroke(); c.fillStyle='#e03030'; c.fillRect(ex+2.7, ey+1.5, 1.6, 5); c.fillRect(ex+2.7, ey+7.4, 1.6, 1.4); }
   }}); });
@@ -2386,7 +2489,7 @@ function loop(now){
   if (S && !inBattle){
     S.time += dt/1000;
     if (P.moving){
-      P.t += dt / (held.b ? 95 : 165);
+      P.t += dt / ((held.b ? 95 : 165) / (S.admin && S.admin.fast ? 2.2 : 1));
       if (P.t >= 1){ P.moving = false; P.t = 0; onStepDone().then(() => { if (!busy && !handlers.length) continueWalk(); }); }
     } else if (!busy && !handlers.length) continueWalk();
     updateNPCs();
@@ -2617,6 +2720,7 @@ async function useMove(side, mid){
     let dmg = ((2*user.lvl/5+2) * d[2] * atk/def)/50 + 2;
     dmg *= (d[1]===ut ? 1.5 : 1) * mul * (crit?1.5:1) * (0.85 + Math.random()*0.15);
     dmg = Math.max(1, Math.floor(dmg));
+    if (side==='p' && S.admin && S.admin.oneShot) dmg = target.hp;
     dmg = Math.min(dmg, target.hp);
     await hitAnim(tSide);
     target.hp -= dmg;
@@ -2781,7 +2885,10 @@ async function evolveScene(m, toId){
   B = B || {}; const oldId = m.id;
   B.evo = {from:oldId, to:toId, t:0, done:false};
   await say(`Quoi ? ${SPECIES[oldId].n} évolue !`);
-  for (let i=0;i<60;i++){ B.evo.t = i; await wait(45); }
+  let cancel = false; const h = k => { if (k==='B') cancel = true; }; pushHandler(h);
+  for (let i=0;i<60 && !cancel;i++){ B.evo.t = i; await wait(45); }
+  popHandler(h);
+  if (cancel){ B.evo = null; await say([`Hein ? ${SPECIES[oldId].n} a cessé d'évoluer !`]); return false; }
   m.id = toId;
   const before = calcStats({id:oldId, lvl:m.lvl, iv:m.iv}), after = calcStats(m);
   m.hp += after.hp - before.hp;
@@ -2789,44 +2896,51 @@ async function evolveScene(m, toId){
   addCaught(toId);
   await say(`Félicitations ! ${SPECIES[oldId].n} a évolué en ${SPECIES[toId].n} !`);
   B.evo = null;
+  // capacités apprises au niveau actuel par la nouvelle forme
+  for (const [lv, mid] of learnset(toId)) if (lv === m.lvl) await learnMove(m, mid);
+  return true;
 }
 
 // ---------- rendu ----------
 function drawBattle(){
   const c = ctx; c.save(); c.scale(SCALE,SCALE);
+  const L = battleLayout(); c.scale(L.s, L.s);
+  const BH = L.BH, FB = L.fb, PB = L.pb, Z = L.z;
   if (B && B.evo){
-    c.fillStyle = '#101018'; c.fillRect(0,0,VW,VH);
+    c.fillStyle = '#101018'; c.fillRect(0,0,240,BH);
+    c.translate(0, (BH-176)/2);
     const t = B.evo.t, show = B.evo.done ? B.evo.to : ((Math.floor(t/ Math.max(2, 10 - t/7)) % 2) ? B.evo.to : B.evo.from);
-    const g = c.createRadialGradient(120,70,5,120,70,90); g.addColorStop(0,'rgba(255,255,220,'+(B.evo.done?0.5:0.25+0.2*Math.sin(t/3))+')'); g.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle=g; c.fillRect(0,0,VW,VH);
+    const g = c.createRadialGradient(120,70,5,120,70,90); g.addColorStop(0,'rgba(255,255,220,'+(B.evo.done?0.5:0.25+0.2*Math.sin(t/3))+')'); g.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle=g; c.fillRect(0,-200,240,BH+400);
     const img = monCanvas(show, false, 384);
     if (!B.evo.done && t>10){ c.save(); c.globalAlpha=1; c.filter='brightness('+(1+t/30)+')'; c.drawImage(img, 120-48, 26, 96, 96); c.restore(); }
     else c.drawImage(img, 120-48, 26, 96, 96);
     c.restore(); return;
   }
   if (!B){ c.restore(); return; }
-  c.drawImage(battleBg(B.bg, VW*R, VH*R), 0, 0, VW, VH);
+  c.drawImage(battleBg(B.bg, Math.round(VW*R), Math.round(VH*R), FB, PB, Z), 0, 0, 240, BH);
+  POS.f.x = 176; POS.f.y = FB-28*Z; POS.p.x = 62; POS.p.y = PB-34*Z;
   const now = performance.now(), dt = Math.min(0.05, (now - (B.last||now))/1000); B.last = now;
   const slide = B.intro * 140, t = now/1000;
   let shx = 0, shy = 0; if (B.shake > 0){ B.shake -= dt; shx = (Math.random()-0.5)*5*B.shake/0.4; shy = (Math.random()-0.5)*3*B.shake/0.4; }
   c.translate(shx, shy);
   const drawMonB = (side) => {
-    const m = side==='f' ? B.fm : B.pm, back = side==='p', size = back ? 320 : 256, W = back ? 80 : 64;
-    const cx = (back ? 62 - slide : 176 + slide) + B.off[side], base = back ? 130 : 76;
+    const m = side==='f' ? B.fm : B.pm, back = side==='p', size = back ? 384 : 320, W = (back ? 80 : 64)*Z;
+    const cx = (back ? 62 - slide : 176 + slide) + B.off[side], base = back ? PB : FB;
     const fa = B.faint[side] || 0;
     const br = 1 + Math.sin(t*2.4 + (back?1.3:0))*0.018;
     c.save();
-    c.fillStyle=`rgba(0,0,0,${0.28*(1-fa)})`; c.beginPath(); c.ellipse(cx, base, (back?28:22)*(1-fa*0.5), back?6:5, 0, 0, 7); c.fill();
+    c.fillStyle=`rgba(0,0,0,${0.28*(1-fa)})`; c.beginPath(); c.ellipse(cx, base, (back?28:22)*Z*(1-fa*0.5), (back?6:5)*Z, 0, 0, 7); c.fill();
     c.beginPath(); c.rect(cx-W, base-W*1.3, W*2, W*1.3+ (back?4:3)); c.clip();
     c.globalAlpha = 1 - fa*0.9;
-    const h = W*br, y = base - (back?78:62)*br + fa*W;
+    const h = W*br, y = base - (back?78:62)*Z*br + fa*W;
     c.drawImage(monCanvas(m.id, back, size), cx - W/2, y, W, h);
     if (B.flash[side]) { c.globalCompositeOperation='lighter'; c.globalAlpha = 0.85; c.drawImage(whiteMon(m.id, back, size), cx - W/2, y, W, h); }
     c.restore();
   };
   // ennemi
-  if (B.trainerVis && B.trainer){ const im = charCanvas(B.trainer.look,'d',0,2); c.fillStyle='rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(176+slide, 74, 12, 3, 0, 0, 7); c.fill(); c.drawImage(im, 176-16+slide, 30, 32, 44); }
+  if (B.trainerVis && B.trainer){ const im = charCanvas(B.trainer.look,'d',0,2); c.fillStyle='rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(176+slide, FB-2, 12, 3, 0, 0, 7); c.fill(); c.drawImage(im, 176-16+slide, FB-46, 32, 44); }
   if (B.show.f && B.fm) drawMonB('f');
-  if (B.ball){ const tb = B.ball.t; const bx = 40 + (176-40)*tb + B.ball.shake, by = 110 - Math.sin(tb*Math.PI)*70 - 2*tb;
+  if (B.ball){ const tb = B.ball.t; const bx = 40 + (176-40)*tb + B.ball.shake, by = (PB-20) + (FB-14-(PB-20))*tb - Math.sin(tb*Math.PI)*60;
     c.save(); c.translate(bx, by-4); c.rotate(B.ball.done ? 0 : tb*12 + B.ball.shake*0.15);
     c.fillStyle='rgba(0,0,0,0.25)'; if (tb>=1){ c.beginPath(); c.ellipse(0,9,6,1.6,0,0,7); c.fill(); }
     const g1 = c.createRadialGradient(-2,-3,0.5,0,0,7); g1.addColorStop(0,'#ff9a8a'); g1.addColorStop(1,'#b81e1e');
@@ -2839,7 +2953,7 @@ function drawBattle(){
     if (B.ball.done){ for(let i=0;i<5;i++){ const a = i/5*Math.PI*2 + t*2; glowDot(c, bx+Math.cos(a)*10, by-4+Math.sin(a)*6, 3, '#ffe060', 0.9); } } }
   // joueur
   if (B.show.p && B.pm) drawMonB('p');
-  if (B.intro > 0 || !B.show.p && !B.pm){ c.fillStyle='rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(62, 134, 14, 3, 0, 0, 7); c.fill(); c.drawImage(charCanvas('player','u',0,2), 46, 92, 32, 44); }
+  if (B.intro > 0 || !B.show.p && !B.pm){ c.fillStyle='rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(62, PB+4, 14, 3, 0, 0, 7); c.fill(); c.drawImage(charCanvas('player','u',0,2), 46, PB-38, 32, 44); }
   runFx(c, dt);
   c.translate(-shx, -shy);
   // boîtes PV
@@ -2861,23 +2975,217 @@ function drawBattle(){
       const xr = (m.xp - xpFor(m.lvl)) / Math.max(1, xpFor(m.lvl+1)-xpFor(m.lvl)); c.fillStyle='#cfcde0'; roundRect(c,x+10,y+31,44,2.4,1.2); c.fill(); const xg = c.createLinearGradient(x+10,0,x+54,0); xg.addColorStop(0,'#5ab0ff'); xg.addColorStop(1,'#2a6ad8'); c.fillStyle=xg; if (xr>0){ roundRect(c,x+10,y+31,44*clamp(xr,0,1),2.4,1.2); c.fill(); } }
     c.textAlign='left';
   };
-  if (B.show.f && B.fm && B.intro===0 && !B.faint.f) box(8,8,B.fm,B.disp.f,false);
-  if (B.show.p && B.pm && B.intro===0 && !B.faint.p) box(130,88,B.pm,B.disp.p,true);
+  if (B.show.f && B.fm && B.intro===0 && !B.faint.f) box(8,L.fy,B.fm,B.disp.f,false);
+  if (B.show.p && B.pm && B.intro===0 && !B.faint.p) box(130,L.py,B.pm,B.disp.p,true);
   // capsules restantes (dresseur)
-  if (B.trainer && B.intro===0){ for (let i=0;i<B.foeTeam.length;i++){ const ok = B.foeTeam[i].hp>0; const g = c.createRadialGradient(13+i*9, 39, 0.3, 14+i*9, 40, 3.4); g.addColorStop(0, ok?'#ff9a8a':'#ccc'); g.addColorStop(1, ok?'#b81e1e':'#666'); c.fillStyle=g; c.beginPath(); c.arc(14+i*9, 41, 3, 0, 7); c.fill(); } }
+  if (B.trainer && B.intro===0){ for (let i=0;i<B.foeTeam.length;i++){ const ok = B.foeTeam[i].hp>0; const yy = L.fy+33; const g = c.createRadialGradient(13+i*9, yy-2, 0.3, 14+i*9, yy-1, 3.4); g.addColorStop(0, ok?'#ff9a8a':'#ccc'); g.addColorStop(1, ok?'#b81e1e':'#666'); c.fillStyle=g; c.beginPath(); c.arc(14+i*9, yy, 3, 0, 7); c.fill(); } }
   c.restore();
+}
+function battleLayout(){
+  const s = VW/240, BH = VH/s, extra = Math.max(0, BH-176);
+  const pb = BH - 46, fb = 76 + extra*0.40, z = Math.min(1.45, 1 + extra*0.0024);
+  return { s, BH, fb, pb, z, fy: 8 + extra*0.2, py: pb - 42 - (z-1)*20 };
 }
 function roundRect(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
 
+// ====================== LUMITERRA — MODE ADMIN ======================
+function adminState(){ if (!S.admin) S.admin = {noclip:false, noEnc:false, fast:false, oneShot:false}; return S.admin; }
+
+function numberInput(title, value, min, max){
+  return new Promise(resolve => {
+    const el = panel(`<div class="numin"><div class="ptitle">${title}</div>
+      <div class="nrow"><button data-d="-10">−10</button><button data-d="-1">−1</button><input type="number" inputmode="numeric" value="${value}" min="${min}" max="${max}"><button data-d="1">+1</button><button data-d="10">+10</button></div>
+      <div class="nhint">Entre ${min} et ${max}</div>
+      <div class="nbtns"><button class="no">Annuler</button><button class="ok">Valider</button></div></div>`, 'numpanel');
+    const inp = el.querySelector('input');
+    const clampV = () => { let v = parseInt(inp.value, 10); if (isNaN(v)) v = value; v = Math.max(min, Math.min(max, v)); inp.value = v; return v; };
+    const done = v => { popHandler(h); el.remove(); resolve(v); };
+    el.querySelectorAll('[data-d]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); inp.value = (parseInt(inp.value,10)||0) + (+b.dataset.d); clampV(); }));
+    el.querySelector('.ok').addEventListener('click', () => done(clampV()));
+    el.querySelector('.no').addEventListener('click', () => done(null));
+    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key==='Enter') done(clampV()); if (e.key==='Escape') done(null); });
+    const h = k => { if (k==='u') { inp.value = (+inp.value||0)+1; clampV(); } if (k==='d') { inp.value = (+inp.value||0)-1; clampV(); }
+      if (k==='r') { inp.value = (+inp.value||0)+10; clampV(); } if (k==='l') { inp.value = (+inp.value||0)-10; clampV(); }
+      if (k==='A') done(clampV()); if (k==='B') done(null); };
+    pushHandler(h);
+  });
+}
+
+function speciesPicker(title){
+  return new Promise(resolve => {
+    const total = SPECIES.length-1;
+    const el = panel(`<div class="ptitle">${title}</div><div class="dexgrid pick"></div><div class="dexinfo"></div>`, 'dex');
+    const grid = el.querySelector('.dexgrid'), info = el.querySelector('.dexinfo');
+    let sel = 1; const cells = [];
+    for (let id=1; id<=total; id++){
+      const sp = SPECIES[id], c = document.createElement('div'); c.className = 'dc' + (sp.leg ? ' leg' : '');
+      c.innerHTML = `<img src="${monSrc(id)}"><span>${sp.n}</span>`;
+      c.addEventListener('pointerdown', e => { e.preventDefault(); if (sel === id) done(id); else { sel = id; show(); } });
+      grid.appendChild(c); cells.push(c);
+    }
+    const show = () => { cells.forEach((c,i) => c.classList.toggle('sel', i+1===sel)); cells[sel-1].scrollIntoView({block:'nearest'});
+      const sp = SPECIES[sel]; info.innerHTML = `<b>N°${String(sel).padStart(3,'0')} — ${sp.n}</b> ${typeTag(sp.t)}<br>${evoText(sel) || sp.d}<br><i>Touche à nouveau (ou A) pour choisir.</i>`; };
+    const done = v => { popHandler(h); el.remove(); resolve(v); };
+    const h = k => { const cols = 5;
+      if (k==='l') sel = Math.max(1, sel-1); if (k==='r') sel = Math.min(total, sel+1);
+      if (k==='u') sel = Math.max(1, sel-cols); if (k==='d') sel = Math.min(total, sel+cols);
+      if (k==='A') return done(sel); if (k==='B') return done(0); show(); };
+    const close = document.createElement('div'); close.className='closebtn'; close.textContent='✕';
+    close.addEventListener('pointerdown', e => { e.preventDefault(); done(0); }); el.appendChild(close);
+    pushHandler(h); show();
+  });
+}
+
+async function movePicker(title){
+  const ids = Object.keys(MOVES).filter(k => k !== 'lutte').sort((a,b) => MOVES[a][1].localeCompare(MOVES[b][1]) || MOVES[a][2]-MOVES[b][2]);
+  const el = panel(`<div class="ptitle">${title}</div>`, 'bag');
+  const i = await menu(ids.map(k => { const d = MOVES[k]; return {html:`<span class="l">${typeTag(d[1])} ${d[0]}</span><span class="r">${d[2] ? 'Puiss. '+d[2] : 'Statut'}</span>`}; }), {cls:'blist tall', parent:el});
+  el.remove();
+  return i < 0 ? null : ids[i];
+}
+
+function onOff(v){ return v ? '<b style="color:#2a9a3a">OUI</b>' : '<span style="color:#a03030">NON</span>'; }
+
+async function adminMenu(){
+  const A = adminState();
+  while (true){
+    const i = await menu([
+      'Ajouter une créature', 'Modifier l\'équipe', 'Objets', 'Argent', 'Badges', 'Téléportation',
+      'Lumidex', 'Soigner l\'équipe', 'Options de jeu', 'Événements', 'Fermer'
+    ], {cls:'side admin', title:'MODE ADMIN'});
+    if (i < 0 || i === 10) return;
+    if (i === 0){
+      const id = await speciesPicker('Ajouter une créature'); if (!id) continue;
+      const lvl = await numberInput(`Niveau de ${SPECIES[id].n}`, 5, 1, 100); if (lvl === null) continue;
+      const m = makeMon(id, lvl); addCaught(id);
+      if (S.party.length < 6){ S.party.push(m); await say(`${SPECIES[id].n} (Nv.${lvl}) rejoint ton équipe !`); }
+      else { S.box.push(m); await say(`Équipe complète : ${SPECIES[id].n} (Nv.${lvl}) est rangé dans la boîte du PC.`); }
+      if (!S.flags.starter){ S.flags.starter = 1; S.flags.dex = 1; if (!S.starter) S.starter = 1; }
+    }
+    if (i === 1) await adminParty();
+    if (i === 2) await adminItems();
+    if (i === 3){ const v = await numberInput('Éclats (argent)', S.money, 0, 9999999); if (v !== null) S.money = v; }
+    if (i === 4){ const v = await menu(['0 badge','1 badge','2 badges','3 badges','4 badges'], {cls:'side small', title:'Nombre de badges', start:S.badges}); if (v >= 0) S.badges = v; }
+    if (i === 5){
+      const keys = Object.keys(SPAWN);
+      const v = await menu(keys.map(k => ({label:MAPS[k].name})), {cls:'side', title:'Aller à…'});
+      if (v >= 0){ const [x,y] = SPAWN[keys[v]]; await fadeTo(async () => gotoMap(keys[v], x, y, 'd')); return 'close'; }
+    }
+    if (i === 6){
+      const v = await menu(['Tout capturer','Tout voir','Réinitialiser'], {cls:'side small', title:'Lumidex'});
+      if (v === 0){ for (let id=1; id<SPECIES.length; id++) addCaught(id); S.flags.dex = 1; await say('Lumidex complet !'); }
+      if (v === 1){ for (let id=1; id<SPECIES.length; id++) S.seen[id] = 1; await say('Toutes les créatures sont marquées comme vues.'); }
+      if (v === 2){ S.seen = {}; S.caught = {}; S.party.forEach(m => addCaught(m.id)); await say('Lumidex réinitialisé (ton équipe reste enregistrée).'); }
+    }
+    if (i === 7){ healParty(); S.box.forEach(healMon); await healAnim(); await say('Toutes tes créatures sont soignées.'); }
+    if (i === 8){
+      while (true){
+        const v = await menu([
+          {html:`<span class="l">Traverser les murs</span><span class="r">${onOff(A.noclip)}</span>`},
+          {html:`<span class="l">Pas de rencontres sauvages</span><span class="r">${onOff(A.noEnc)}</span>`},
+          {html:`<span class="l">Marche rapide</span><span class="r">${onOff(A.fast)}</span>`},
+          {html:`<span class="l">Mes attaques mettent K.O.</span><span class="r">${onOff(A.oneShot)}</span>`},
+          'Retour'], {cls:'side', title:'Options de jeu'});
+        if (v < 0 || v === 4) break;
+        const key = ['noclip','noEnc','fast','oneShot'][v]; A[key] = !A[key];
+      }
+    }
+    if (i === 9){
+      const v = await menu(['Tout débloquer (badges, Ligue)','Réinitialiser les dresseurs','Faire réapparaître les légendaires','Revoir le rival dans la grotte','Retour'], {cls:'side', title:'Événements'});
+      if (v === 0){ S.flags.starter = 1; S.flags.dex = 1; if (!S.starter) S.starter = 1; S.badges = 4; S.flags.champion = 1; S.flags.rival2 = 1; await say('Tout est débloqué : 4 badges, titre de Champion. Les légendaires sont accessibles.'); }
+      if (v === 1){ S.defeated = {}; await say('Tous les dresseurs sont prêts à se battre de nouveau.'); }
+      if (v === 2){ delete S.flags.astralis; ['leg50','leg51','leg52','leg53'].forEach(k => delete S.flags[k]); await say('Les légendaires sont revenus : Grotte Écho, Port-Écume, route 4 (4 badges) ; Mont Céleste et fond de la grotte (Champion).'); }
+      if (v === 3){ S.flags.rival2 = 0; await say('Hugo t\'attend de nouveau dans la Grotte Écho.'); }
+    }
+  }
+}
+
+async function adminParty(){
+  while (true){
+    if (!S.party.length){ await say('Ton équipe est vide. Ajoute d\'abord une créature.'); return; }
+    const pi = await partyScreen({title:'Admin — quelle créature modifier ?'});
+    if (pi < 0) return;
+    const m = S.party[pi];
+    while (true){
+      const v = await menu(['Niveau','Évoluer','Capacités','Changer d\'espèce','Soigner','Retirer de l\'équipe','Retour'], {cls:'side', title:`${monName(m)} Nv.${m.lvl}`});
+      if (v < 0 || v === 6) break;
+      if (v === 0){
+        const lvl = await numberInput(`Niveau de ${monName(m)}`, m.lvl, 1, 100); if (lvl === null) continue;
+        const r = m.hp / calcStats(m).hp; m.lvl = lvl; m.xp = xpFor(lvl); m.hp = Math.max(m.hp>0?1:0, Math.round(calcStats(m).hp * r));
+        const up = await ask('Mettre à jour ses capacités pour ce niveau ?');
+        if (up === 0) m.moves = movesAt(m.id, lvl).map(k => ({id:k, pp:MOVES[k][4]}));
+      }
+      if (v === 1){
+        const sp = SPECIES[m.id], opts = [];
+        if (sp.evo) opts.push(sp.evo[1]);
+        if (sp.evoItem) Object.values(sp.evoItem).forEach(t => opts.push(t));
+        if (!opts.length){ await say(`${monName(m)} n'a pas d'évolution.`); continue; }
+        const k = opts.length === 1 ? 0 : await menu(opts.map(t => SPECIES[t].n), {cls:'side', title:'Évoluer en…'});
+        if (k < 0) continue;
+        await evolveOutside(m, opts[k]);
+      }
+      if (v === 2){
+        const slots = m.moves.map(x => ({html:`<span class="l">${typeTag(MOVES[x.id][1])} ${MOVES[x.id][0]}</span><span class="r">PP ${x.pp}</span>`}));
+        if (m.moves.length < 4) slots.push({label:'+ Ajouter une capacité'});
+        const sI = await menu(slots, {cls:'side', title:'Remplacer quelle capacité ?'});
+        if (sI < 0) continue;
+        const mid = await movePicker('Choisis la nouvelle capacité'); if (!mid) continue;
+        if (m.moves.find(x => x.id === mid)){ await say(`${monName(m)} connaît déjà cette capacité.`); continue; }
+        m.moves[sI] = {id:mid, pp:MOVES[mid][4]};
+        await say(`${monName(m)} connaît maintenant ${MOVES[mid][0]}.`);
+      }
+      if (v === 3){
+        const id = await speciesPicker(`Transformer ${monName(m)} en…`); if (!id) continue;
+        const r = m.hp / calcStats(m).hp; m.id = id; m.hp = Math.max(1, Math.round(calcStats(m).hp * r)); addCaught(id);
+        const up = await ask('Lui donner les capacités de sa nouvelle espèce ?');
+        if (up === 0) m.moves = movesAt(id, m.lvl).map(k => ({id:k, pp:MOVES[k][4]}));
+      }
+      if (v === 4){ healMon(m); await say(`${monName(m)} est soigné.`); }
+      if (v === 5){
+        if (S.party.length <= 1){ await say('Il faut garder au moins une créature.'); continue; }
+        const ok = await ask(`Relâcher ${monName(m)} ? (définitif)`);
+        if (ok === 0){ S.party.splice(pi,1); await say(`${monName(m)} est relâché.`); break; }
+      }
+    }
+  }
+}
+
+async function adminItems(){
+  const keys = Object.keys(ITEMS);
+  while (true){
+    const el = panel(`<div class="ptitle">Admin — objets (choisis puis règle la quantité)</div><div class="bdesc"></div>`, 'bag');
+    const desc = el.querySelector('.bdesc');
+    const i = await menu(keys.map(k => ({label:ITEMS[k].n, right:'×'+(S.bag[k]||0)})), {cls:'blist', parent:el, onFocus:s => desc.textContent = ITEMS[keys[s]].d});
+    el.remove();
+    if (i < 0) return;
+    const v = await numberInput(`Quantité de ${ITEMS[keys[i]].n}`, S.bag[keys[i]]||0, 0, 999);
+    if (v !== null) S.bag[keys[i]] = v;
+  }
+}
+
 // ====================== LUMITERRA — LANCEMENT ======================
 function layout(){
-  const vw = window.innerWidth, vh = window.innerHeight;
-  let sw;
-  if (vw > vh) sw = Math.min(vw - 2*Math.min(vh*0.3, 230) - 30, (vh - 60) * 240/176);
-  else sw = Math.min(vw - 20, (vh * 0.56) * 240/176);
-  sw = Math.max(240, Math.floor(sw));
-  document.documentElement.style.setProperty('--sw', sw+'px');
-  document.documentElement.style.setProperty('--u', (sw/240)+'px');
+  const vw = window.innerWidth, vh = window.innerHeight, root = document.documentElement.style;
+  let probe = document.getElementById('safeprobe');
+  if (!probe){ probe = document.createElement('div'); probe.id = 'safeprobe'; probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)'; document.body.appendChild(probe); }
+  const pcs = getComputedStyle(probe), safeT = parseFloat(pcs.paddingTop) || 0, safeB = parseFloat(pcs.paddingBottom) || 0;
+  let sw, sh;
+  if (vw > vh){
+    sw = Math.min(vw - 2*Math.min(vh*0.3, 230) - 30, (vh - 60) * 240/176);
+    sw = Math.max(240, Math.floor(sw)); sh = Math.floor(sw*176/240);
+    setView(240, 176);
+  } else {
+    const ch = Math.max(170, Math.min(230, Math.round(vh*0.27)));
+    root.setProperty('--ch', ch+'px');
+    sw = Math.floor(vw - 16);
+    sh = Math.floor(vh - ch - 16 - safeT - safeB);
+    // largeur logique : des cases d'environ 32 px à l'écran
+    const lw = Math.max(176, Math.min(288, Math.round(sw/2.05/16)*16));
+    const lh = Math.round(lw * sh / sw);
+    setView(lw, lh);
+  }
+  root.setProperty('--sw', sw+'px'); root.setProperty('--sh', sh+'px');
+  root.setProperty('--u', Math.min(sw/240, 2.6)+'px');
 }
 window.addEventListener('resize', layout); layout();
 ['gesturestart','dblclick'].forEach(e => document.addEventListener(e, ev => ev.preventDefault(), {passive:false}));
