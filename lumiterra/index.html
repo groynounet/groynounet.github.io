@@ -199,6 +199,12 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
 .tchip.on{background:var(--tc);border-color:var(--tc);color:#fff}
 .dex .dexgrid{height:calc(100% - var(--u)*88)}
 .dex .dexgrid{align-content:start;grid-auto-rows:max-content}
+.panel.dex{display:flex;flex-direction:column}
+.dex .dexgrid{flex:1 1 auto;height:auto;min-height:0}
+.dexfilters{flex-wrap:wrap;overflow:visible;gap:calc(var(--u)*1.5)}
+.dexsearch{flex:1 1 100%}
+.dchip{font-size:.56em;padding:calc(var(--u)*1.2) calc(var(--u)*2.6)}
+@media (orientation:landscape){.dex .dexgrid{grid-template-columns:repeat(8,1fr)}} .dex .dexinfo{flex:0 0 auto}
 
 </style>
 </head>
@@ -3758,7 +3764,7 @@ function dexScreen(){
     search.addEventListener('input', () => { q = search.value.trim(); apply(); });
     search.addEventListener('keydown', e => e.stopPropagation());
     apply();
-    const h = k => { const cols = 5, i = visible.indexOf(sel);
+    const h = k => { const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length || 5, i = visible.indexOf(sel);
       if (k==='B'||k==='start'){ popHandler(h); el.remove(); resolve(); return; }
       if (!visible.length) return;
       if (k==='l') sel = visible[Math.max(0, i-1)]; if (k==='r') sel = visible[Math.min(visible.length-1, i+1)];
