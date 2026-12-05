@@ -214,6 +214,11 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
 @keyframes sailw{to{transform:translateX(44px)}}
 @keyframes sailb{0%{left:5%;transform:rotate(-4deg)}50%{transform:rotate(4deg)}100%{left:75%;transform:rotate(-2deg)}}
 
+.paywallp .paywall{padding:4px 6px;color:#3a2e22;font-size:.8em;line-height:1.4}
+.paywall ul{margin:6px 0 6px 18px;padding:0}
+.paywall .pwprice{font-weight:700;color:#4a3a8a;font-size:1.1em}
+.swatch{display:inline-block;width:.9em;height:.9em;border-radius:50%;margin-right:6px;vertical-align:-2px;border:1px solid rgba(0,0,0,.3)}
+
 </style>
 </head>
 <body>
@@ -2954,7 +2959,7 @@ function drawCompanion(c, camX, camY){
   const goingRight = (COMP.x > COMP.fx) || (COMP.x === COMP.fx && P.x > COMP.x);
   c.fillStyle='rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(x+8-camX, y+14-camY, sz*0.32, 2, 0, 0, 7); c.fill();
   c.save(); c.translate(x+8-camX, y+15-camY-bob); if (goingRight) c.scale(-1,1);
-  c.drawImage(monCanvas(m.id, false, 128, m.shiny, ((t + m.id*0.31) % 3.4) < 0.13), -sz/2, -sz, sz, sz); c.restore();
+  c.drawImage(monCanvas(m.id, false, 128, m.shiny, ((t + m.id*0.31) % 3.4) < 0.13), -sz/2, -sz, sz, sz); drawAccessory(c, sz, SPECIES[m.id].s.sh); c.restore();
   if (COMP.bubble && t < COMP.bt){ const bx = x+12-camX, by = y-sz-2-camY; c.fillStyle='#fff'; roundRectPath(c, bx-1, by-8, 11, 9, 2.5); c.fill(); c.strokeStyle='#3a3350'; c.lineWidth=0.5; c.stroke();
     c.font='8px sans-serif'; c.textAlign='center'; c.fillStyle='#e04848'; c.fillText(COMP.bubble, bx+4.5, by-1); c.textAlign='left'; }
 }
@@ -3836,6 +3841,7 @@ function cardScreen(){
       <div class="crow"><span>Fusions créées</span><b>${S.fusionCount||0}</b></div>
       <div class="crow"><span>Météo ici</span><b>${WEATHER_NAMES[weatherFor(M.interior?M.def.parent:M.id)]||'—'}</b></div>
       ${todayEvents().map(e => `<div class="crow ev"><span>★ ${e.n}</span><b>${e.d}</b></div>`).join('')}
+      ${S.supporter ? `<div class="crow ev"><span>★ Soutien du créateur</span><b>Merci !</b></div>` : ''}
       <div class="crow"><span>Chromatiques</span><b>${Object.keys(S.shinies||{}).length}</b></div>
       <div class="crow"><span>Pas effectués</span><b>${S.steps||0}</b></div>
       <div class="crow"><span>Temps de jeu</span><b>${hh} h ${String(mm).padStart(2,'0')}</b></div>
@@ -4118,6 +4124,7 @@ function tryMove(dir){
     const link = (M.def.links||[]).find(l => l.side===side);
     if (!link) return;
     if (link.cond && !link.cond(S)){ busy = true; say(link.msg).then(() => { busy = false; }); return; }
+    if (isLocked(link.to)){ busy = true; paywall().then(() => { busy = false; }); return; }
     busy = true;
     fadeTo(async () => {
       const T = buildMap(link.to);
@@ -4332,7 +4339,7 @@ async function startMenu(){
     const items = [['Équipe','party'],['Sac','bag'],['Lumidex','dex'],['Carte du monde','map']];
     if (canFly) items.push(['Vol','fly']);
     if (S.ride) items.push([S.ride==='voiture' ? 'Sortir de la voiture' : 'Descendre du vélo','dismount']);
-    items.push(['Journal','journal'],['Échanges','trade'],['Dresseur','card'],['Sauvegarder','save'],['Fermer','close'],['Admin','admin']);
+    items.push(['Journal','journal'],['Boutique','shop'],['Échanges','trade'],['Dresseur','card'],['Sauvegarder','save'],['Fermer','close']); if (!STORE) items.push(['Admin','admin']);
     const i = await menu(items.map(([l,k]) => k==='admin' ? {label:l, color:'#e04848'} : l), {cls:'side start'});
     const k = i < 0 ? 'close' : items[i][1];
     if (k === 'close') break;
@@ -4345,6 +4352,7 @@ async function startMenu(){
     if (k === 'dismount'){ S.ride = null; break; }
     if (k === 'card') await cardScreen();
     if (k === 'journal') await journalMenu();
+    if (k === 'shop') await shopMenu();
     if (k === 'trade'){ if (await exchangeMenu() === 'close') break; }
     if (k === 'save'){ syncPos(); const ok = saveGame(); await say(ok ? 'Partie sauvegardée !' : 'La sauvegarde a échoué sur cet appareil.'); }
   }
@@ -4414,7 +4422,7 @@ function worldMapScreen(pickMode){
       // vous êtes ici
       if (WORLD_NODES[here]){ const [x0,y0] = WORLD_NODES[here], x = x0*W, y = y0*H, p = (Math.sin(t*4)+1)/2;
         c.fillStyle=`rgba(224,72,72,${0.25+0.25*p})`; c.beginPath(); c.arc(x, y, 10+6*p, 0, 7); c.fill();
-        c.drawImage(charCanvas('player','d',0,1), x-8, y-20, 16, 22); }
+        c.drawImage(charCanvas(playerLook(),'d',0,1), x-8, y-20, 16, 22); }
       // rose des vents
       c.save(); c.translate(W-24, H-24); c.fillStyle='#8a6a3a'; c.beginPath(); c.moveTo(0,-14); c.lineTo(4,0); c.lineTo(0,14); c.lineTo(-4,0); c.fill(); c.fillStyle='#3a2a1a'; c.font='800 9px sans-serif'; c.textAlign='center'; c.fillText('N', 0, -17); c.restore();
       raf = requestAnimationFrame(draw);
@@ -4439,6 +4447,7 @@ async function flyMenu(){
   const m = S.party.find(x => x.moves.some(mv => mv.id === 'vol'));
   const dest = await worldMapScreen(true);
   if (!dest) return false;
+  if (isLocked(dest)){ await paywall(); return false; }
   await say(`${monName(m)} utilise Vol !`);
   await fadeTo(async () => { const [x,y] = SPAWN[dest]; gotoMap(dest, x, y, 'd'); S.ride = null; });
   return true;
@@ -4499,13 +4508,13 @@ async function useKeyItem(k){
 // ---------------- monture : dessin ----------------
 const RIDE_CACHE = {};
 function carCanvas(dir){
-  const key = 'car'+dir; if (RIDE_CACHE[key]) return RIDE_CACHE[key];
+  const cc = carColor(), key = 'car'+dir+cc; if (RIDE_CACHE[key]) return RIDE_CACHE[key];
   const horiz = dir==='l' || dir==='r', w = horiz ? 26 : 16, h = horiz ? 16 : 26, cv = mkCanvas(w*R, h*R), c = cv.getContext('2d');
   c.scale(R,R);
   if (horiz && dir==='l'){ c.translate(w,0); c.scale(-1,1); }
   if (!horiz && dir==='u'){ c.translate(0,h); c.scale(1,-1); }
   c.fillStyle='rgba(0,0,0,0.3)'; roundRectPath(c, 1.5, 2.5, w-2, h-2, 4); c.fill();
-  const body = horiz ? c.createLinearGradient(0,1,0,h-1) : c.createLinearGradient(1,0,w-1,0); body.addColorStop(0,'#ff6a5a'); body.addColorStop(0.5,'#d8302a'); body.addColorStop(1,'#8a1a16');
+  const body = horiz ? c.createLinearGradient(0,1,0,h-1) : c.createLinearGradient(1,0,w-1,0); body.addColorStop(0,shade(cc,0.3)); body.addColorStop(0.5,cc); body.addColorStop(1,shade(cc,-0.45));
   // roues
   c.fillStyle='#1a1a1e'; if (horiz){ [[5,1],[19,1],[5,h-3],[19,h-3]].forEach(([x,y])=>{ c.fillRect(x-2.5,y-1,5,3); }); } else { [[1,5],[w-1,5],[1,h-6],[w-1,h-6]].forEach(([x,y])=>{ c.fillRect(x-1.5,y-2.5,3,5); }); }
   c.fillStyle=body; roundRectPath(c, 1, 1.5, w-2, h-3, 4); c.fill();
@@ -4529,9 +4538,9 @@ function drawPlayerRide(c, x, y, st){
       c.strokeStyle='#2a7ad8'; c.lineWidth=1.2; c.beginPath(); c.moveTo(x+3.5,y+15); c.lineTo(x+7,y+10.5); c.lineTo(x+12.5,y+15); c.moveTo(x+7,y+10.5); c.lineTo(x+11,y+10); c.stroke(); }
     else { c.fillStyle='#22222a'; c.fillRect(x+7, y+(P.dir==='u'?8:14), 2, 6); c.strokeStyle='#2a7ad8'; c.lineWidth=1.2; c.beginPath(); c.moveTo(x+4,y+11); c.lineTo(x+12,y+11); c.stroke(); }
     c.restore();
-    c.drawImage(charCanvas('player', P.dir, 0), x, y-9, 16, 22); return;
+    c.drawImage(charCanvas(playerLook(), P.dir, 0), x, y-9, 16, 22); return;
   }
-  c.drawImage(charCanvas('player', P.dir, st), x, y-7, 16, 22);
+  c.drawImage(charCanvas(playerLook(), P.dir, st), x, y-7, 16, 22);
 }
 
 // ---------------- jour / nuit ----------------
@@ -5161,7 +5170,7 @@ function drawBattle(){
     if (B.ball.done){ for(let i=0;i<5;i++){ const a = i/5*Math.PI*2 + t*2; glowDot(c, bx+Math.cos(a)*10, by-4+Math.sin(a)*6, 3, '#ffe060', 0.9); } } }
   // joueur
   if (B.show.p && B.pm) drawMonB('p');
-  if (B.intro > 0 || !B.show.p && !B.pm){ c.fillStyle='rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(62, PB+4, 14, 3, 0, 0, 7); c.fill(); c.drawImage(charCanvas('player','u',0,2), 46, PB-38, 32, 44); }
+  if (B.intro > 0 || !B.show.p && !B.pm){ c.fillStyle='rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(62, PB+4, 14, 3, 0, 0, 7); c.fill(); c.drawImage(charCanvas(playerLook(),'u',0,2), 46, PB-38, 32, 44); }
   runFx(c, dt);
   c.translate(-shx, -shy);
   // boîtes PV
@@ -6169,6 +6178,149 @@ storyHint = function(){
   }
   return h;
 };
+
+// ====================== LUMITERRA — BOUTIQUE, ÉDITION COMPLÈTE, ACHATS INTÉGRÉS ======================
+// Dans l'application (App Store / Google Play), les achats passent par RevenueCat.
+// Dans la version web familiale, tout est débloqué.
+const LUMI_CFG = window.LUMI_CFG || {rcIos:'', rcAndroid:''};
+const STORE = (() => { try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch(e){ return false; } })();
+const PRODUCTS = {
+  complete:   {id:'lumiterra_complete',   n:'Édition complète', price:'4,99 €', d:'Débloque toute l\'aventure après le 3ᵉ badge : les arènes suivantes, la Ligue, l\'Archipel des Brumes, les Abysses, la Tour et la Réserve. Achat unique.'},
+  tenues:     {id:'lumiterra_tenues',     n:'Garde-robe du dresseur', price:'1,99 €', d:'6 tenues pour ton personnage et 6 couleurs pour ta voiture.'},
+  accessoires:{id:'lumiterra_accessoires',n:'Accessoires du compagnon', price:'1,99 €', d:'Chapeau, nœud, couronne, lunettes, fleur et casquette pour la créature qui te suit.'},
+  chroma:     {id:'lumiterra_chroma',     n:'Ligne Chroma', price:'2,99 €', d:'Donne les couleurs chromatiques à n\'importe quelle créature que tu possèdes, quand tu veux. Purement esthétique.'},
+  soutien:    {id:'lumiterra_soutien',    n:'Soutien au créateur', price:'1,99 €', d:'Un grand merci, et une étoile dorée sur ta carte de dresseur. N\'apporte aucun avantage en jeu.', consumable:true}
+};
+const IAP = {
+  owned: (() => { try { return JSON.parse(localStorage.getItem('lumiterra_iap') || '{}'); } catch(e){ return {}; } })(),
+  prices: {}, configured: false, plugin: null,
+  key(){ try { return Capacitor.getPlatform() === 'ios' ? LUMI_CFG.rcIos : LUMI_CFG.rcAndroid; } catch(e){ return ''; } },
+  save(){ try { localStorage.setItem('lumiterra_iap', JSON.stringify(this.owned)); } catch(e){} },
+  apply(info){
+    if (!info || !info.entitlements) return;
+    const act = info.entitlements.active || {};
+    ['complete','tenues','accessoires','chroma'].forEach(k => { if (act[k]) this.owned[k] = 1; });
+    this.save();
+  },
+  async init(){
+    if (!STORE) return;
+    this.plugin = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Purchases;
+    if (!this.plugin || !this.key()) return;
+    try {
+      await this.plugin.configure({apiKey: this.key()});
+      this.configured = true;
+      const r = await this.plugin.getCustomerInfo(); this.apply(r && r.customerInfo);
+      const ids = Object.values(PRODUCTS).map(p => p.id);
+      const pr = await this.plugin.getProducts({productIdentifiers: ids, type: 'NON_SUBSCRIPTION'});
+      (pr && pr.products || []).forEach(p => { this.prices[p.identifier] = p; });
+    } catch(e){ console.warn('IAP', e); }
+  },
+  has(k){ return !STORE || !this.configured || !!this.owned[k]; },
+  price(k){ const p = this.prices[PRODUCTS[k].id]; return p ? p.priceString : PRODUCTS[k].price; },
+  async buy(k){
+    if (!this.configured){ await say('La boutique n\'est pas disponible pour le moment. Vérifie ta connexion.'); return false; }
+    const p = this.prices[PRODUCTS[k].id]; if (!p){ await say('Ce produit n\'est pas encore disponible.'); return false; }
+    try {
+      const r = await this.plugin.purchaseStoreProduct({product: p});
+      this.apply(r && r.customerInfo);
+      if (PRODUCTS[k].consumable){ S.supporter = (S.supporter||0) + 1; saveGame(); }
+      return true;
+    } catch(e){ if (!(e && (e.userCancelled || e.code === '1'))) await say('L\'achat n\'a pas pu aboutir. Aucun montant n\'a été débité.'); return false; }
+  },
+  async restore(){
+    if (!this.configured){ await say('La boutique n\'est pas disponible pour le moment.'); return; }
+    try { const r = await this.plugin.restorePurchases(); this.apply(r && r.customerInfo); await say('Tes achats ont été restaurés.'); }
+    catch(e){ await say('La restauration a échoué. Réessaie plus tard.'); }
+  }
+};
+IAP.init();
+
+// ---------------- contrôle parental (avant tout achat) ----------------
+async function parentalGate(){
+  const a = 6 + rnd(4), b = 6 + rnd(4), good = a*b, opts = [good, good+a, good-b, good+7].sort(() => Math.random()-0.5);
+  await say('Demande à un adulte de t\'aider pour la suite.');
+  const i = await menu(opts.map(String), {cls:'side', title:`Espace parents : combien font ${a} × ${b} ?`});
+  if (i < 0) return false;
+  if (opts[i] !== good){ await say('Ce n\'est pas la bonne réponse.'); return false; }
+  return true;
+}
+
+// ---------------- Édition complète : zones verrouillées ----------------
+const LOCKED_MAPS = new Set(['route4','ville4','route5','ville5','route6','ville6','route7','ville7','route8','ville8','mont','reserve','archipel','ile1','ile2','sanctuaire']);
+function isLocked(id){ if (IAP.has('complete')) return false; const base = id.split('@')[0]; return LOCKED_MAPS.has(base) || base.startsWith('abyss_'); }
+async function paywall(){
+  const el = panel(`<div class="paywall"><div class="ptitle">Édition complète</div>
+    <p>Bravo, tu as terminé la première partie de l'aventure !</p>
+    <ul><li>5 arènes de plus, la Ligue et le titre de Champion</li><li>L'Ordre de l'Éclipse, les légendaires et Éclipsia</li><li>L'Archipel des Brumes, les Abysses, la Tour de combat et la Réserve</li><li>Plus de 160 créatures à capturer</li></ul>
+    <p class="pwprice">${IAP.price('complete')} — achat unique, sans abonnement</p></div>`, 'paywallp');
+  const c = await menu(['Débloquer l\'aventure', 'Restaurer mes achats', 'Plus tard'], {cls:'side', parent: el});
+  el.remove();
+  if (c === 0){ if (await parentalGate() && await IAP.buy('complete')){ await say(['Merci ! L\'aventure complète est débloquée.', 'Bonne route vers la Ligue de Lumiterra !']); return true; } }
+  if (c === 1){ await IAP.restore(); return IAP.has('complete'); }
+  return false;
+}
+
+// ---------------- personnalisation ----------------
+const OUTFITS = [
+  ['player','Classique'],
+  ['out_explo','Explorateur', {hair:'#5a3a22',shirt:'#5a8a3a',pants:'#6a5a3a',cap:'#c8a060',skin:'#f2c8a0'}],
+  ['out_nuit','Nuit étoilée', {hair:'#1a1424',shirt:'#3a2a6a',pants:'#14101e',cap:'#7a5ad8',skin:'#f2c8a0'}],
+  ['out_sport','Sportif', {hair:'#3a2618',shirt:'#2a7ad8',pants:'#f4f4f8',cap:'#f4f4f8',skin:'#f2c8a0'}],
+  ['out_royal','Royal', {hair:'#e8c860',shirt:'#f4ecd8',pants:'#2a2a6a',cap:'#d8a830',skin:'#f2c8a0'}],
+  ['out_givre','Givre', {hair:'#d8e8f8',shirt:'#8ac8f0',pants:'#2a4a7a',cap:'#ffffff',skin:'#f2c8a0'}],
+  ['out_volcan','Volcan', {hair:'#1a1210',shirt:'#c8302a',pants:'#1a1a1e',cap:'#1a1a1e',skin:'#f2c8a0'}]
+];
+OUTFITS.forEach(([k,,L]) => { if (L) LOOKS[k] = L; });
+const CAR_COLORS = [['#d8302a','Rouge'],['#2a6ad8','Bleu'],['#2a9a4a','Vert'],['#e8b820','Or'],['#1a1a22','Noir'],['#f0f0f4','Blanc'],['#c84ab8','Rose']];
+const ACCESSORIES = [['','Aucun'],['chapeau','Chapeau haut-de-forme'],['noeud','Nœud'],['couronne','Couronne'],['lunettes','Lunettes de soleil'],['fleur','Fleur'],['casquette','Casquette']];
+function playerLook(){ return (S && S.outfit && LOOKS[S.outfit] && IAP.has('tenues')) ? S.outfit : 'player'; }
+function carColor(){ return (S && S.carColor && IAP.has('tenues')) ? S.carColor : '#d8302a'; }
+function drawAccessory(c, sz, sh){
+  const a = S && S.acc && IAP.has('accessoires') ? S.acc : ''; if (!a) return;
+  const off = {quad:[-0.16,-0.7], feline:[-0.2,-0.68], deer:[-0.3,-1.0], bird:[-0.2,-0.8], biped:[-0.02,-0.95], blob:[0,-0.86], lizard:[-0.32,-0.6]}[sh] || [0,-0.9];
+  const x = off[0]*sz, y = off[1]*sz, s = sz/20;
+  c.save(); c.translate(x, y); c.scale(s, s);
+  if (a === 'chapeau'){ c.fillStyle='#1a1a22'; c.fillRect(-5,-1,10,1.6); c.fillRect(-3.2,-7,6.4,6.4); c.fillStyle='#c83a3a'; c.fillRect(-3.2,-2.4,6.4,1.2); }
+  if (a === 'noeud'){ c.fillStyle='#ff4a8a'; c.beginPath(); c.moveTo(0,-1); c.lineTo(-4,-3.5); c.lineTo(-4,1.5); c.closePath(); c.moveTo(0,-1); c.lineTo(4,-3.5); c.lineTo(4,1.5); c.closePath(); c.fill(); c.fillStyle='#c8205a'; c.beginPath(); c.arc(0,-1,1.2,0,7); c.fill(); }
+  if (a === 'couronne'){ c.fillStyle='#ffd84a'; c.beginPath(); c.moveTo(-4,0); c.lineTo(-4,-4); c.lineTo(-2,-2); c.lineTo(0,-5); c.lineTo(2,-2); c.lineTo(4,-4); c.lineTo(4,0); c.closePath(); c.fill(); c.strokeStyle='#b8901a'; c.lineWidth=0.4; c.stroke(); c.fillStyle='#e8304a'; c.beginPath(); c.arc(0,-1.4,0.8,0,7); c.fill(); }
+  if (a === 'lunettes'){ c.translate(0, 4.5); c.fillStyle='#14141a'; c.beginPath(); c.ellipse(-2.2,0,2,1.4,0,0,7); c.ellipse(2.2,0,2,1.4,0,0,7); c.fill(); c.fillRect(-0.4,-0.5,0.8,0.6); c.fillStyle='rgba(255,255,255,0.4)'; c.fillRect(-3.2,-0.8,1,0.5); c.fillRect(1.2,-0.8,1,0.5); }
+  if (a === 'fleur'){ for (let i=0;i<5;i++){ const an = i*1.256; c.fillStyle='#ffb0d0'; c.beginPath(); c.arc(Math.cos(an)*1.8+2, Math.sin(an)*1.8-1, 1.3, 0, 7); c.fill(); } c.fillStyle='#ffd84a'; c.beginPath(); c.arc(2,-1,1,0,7); c.fill(); }
+  if (a === 'casquette'){ c.fillStyle='#2a6ad8'; c.beginPath(); c.ellipse(0,-0.5,4,2.8,0,Math.PI,0); c.fill(); c.fillStyle='#1a4aa8'; c.beginPath(); c.ellipse(-3.4,-0.3,2.6,0.8,0,0,7); c.fill(); c.fillStyle='#fff'; c.beginPath(); c.arc(0,-2,0.7,0,7); c.fill(); }
+  c.restore();
+}
+
+// ---------------- la boutique ----------------
+async function shopMenu(){
+  while (true){
+    const rows = Object.keys(PRODUCTS).map(k => { const owned = !PRODUCTS[k].consumable && IAP.has(k);
+      return {html:`<span class="l">${PRODUCTS[k].n}</span><span class="r">${owned ? (STORE ? '✔︎ acheté' : '✔︎ inclus') : IAP.price(k)}</span>`}; });
+    const extra = ['Garde-robe','Accessoire du compagnon','Ligne Chroma', 'Restaurer mes achats', 'Retour'];
+    const el = panel(`<div class="ptitle">Boutique Lumiterra</div><div class="bdesc">${STORE ? 'Achats uniques, sans abonnement ni tirage au sort. Aucun achat ne donne d\'avantage en combat.' : 'Version web familiale : tout est inclus.'}</div>`, 'bag');
+    const desc = el.querySelector('.bdesc');
+    const keys = Object.keys(PRODUCTS);
+    const i = await menu(rows.concat(extra.map(l => ({label:l}))), {cls:'blist', parent:el, onFocus: s => { if (s < keys.length) desc.textContent = PRODUCTS[keys[s]].d; }});
+    el.remove();
+    if (i < 0 || i === rows.length + 4) return;
+    if (i < keys.length){
+      const k = keys[i];
+      if (!PRODUCTS[k].consumable && IAP.has(k)){ await say(STORE ? 'Tu possèdes déjà cet achat.' : 'Inclus dans la version web.'); continue; }
+      if (!STORE){ await say('Ce contenu est disponible dans l\'application Lumiterra (App Store et Google Play).'); continue; }
+      if (await parentalGate() && await IAP.buy(k)) await say(k === 'soutien' ? 'Merci infiniment pour ton soutien ! Une étoile dorée brille sur ta carte de dresseur.' : `Merci ! « ${PRODUCTS[k].n} » est débloqué.`);
+      continue;
+    }
+    const e = i - keys.length;
+    if (e === 0){ if (!IAP.has('tenues')){ await say('La Garde-robe du dresseur est disponible dans la boutique.'); continue; }
+      const t = await menu(['Tenue du dresseur','Couleur de la voiture','Retour'], {cls:'side', title:'Garde-robe'});
+      if (t === 0){ const o = await menu(OUTFITS.map(([k,n]) => ({label:n + (playerLook()===k ? ' ✔︎' : '')})), {cls:'side', title:'Tenue'}); if (o >= 0){ S.outfit = OUTFITS[o][0]; await say(`Tu portes la tenue « ${OUTFITS[o][1]} ».`); } }
+      if (t === 1){ const o = await menu(CAR_COLORS.map(([c,n]) => ({html:`<span class="l"><i class="swatch" style="background:${c}"></i>${n}</span>`})), {cls:'side', title:'Couleur de la voiture'}); if (o >= 0){ S.carColor = CAR_COLORS[o][0]; Object.keys(RIDE_CACHE).forEach(k => delete RIDE_CACHE[k]); await say(`Ta voiture est maintenant ${CAR_COLORS[o][1].toLowerCase()}.`); } }
+    }
+    if (e === 1){ if (!IAP.has('accessoires')){ await say('Les accessoires du compagnon sont disponibles dans la boutique.'); continue; }
+      const o = await menu(ACCESSORIES.map(([k,n]) => ({label:n + ((S.acc||'')===k ? ' ✔︎' : '')})), {cls:'side', title:'Accessoire du compagnon'}); if (o >= 0){ S.acc = ACCESSORIES[o][0]; await say(o ? `Ton compagnon porte : ${ACCESSORIES[o][1].toLowerCase()}.` : 'Ton compagnon ne porte plus d\'accessoire.'); } }
+    if (e === 2){ if (!IAP.has('chroma')){ await say('La Ligne Chroma est disponible dans la boutique.'); continue; }
+      const p = await partyScreen({title:'Ligne Chroma — quelle créature ?'}); if (p >= 0){ const m = S.party[p]; if (m.shiny && !m.chromaStyle){ await say(`${monName(m)} est déjà chromatique de naissance !`); continue; } m.shiny = !m.shiny; m.chromaStyle = 1; await say(m.shiny ? `${monName(m)} arbore ses couleurs chromatiques !` : `${monName(m)} retrouve ses couleurs habituelles.`); } }
+    if (e === 3){ if (!STORE){ await say('Rien à restaurer : la version web inclut tout.'); continue; } await IAP.restore(); }
+  }
+}
 
 // ====================== LUMITERRA — LANCEMENT ======================
 function layout(){
