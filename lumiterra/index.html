@@ -177,6 +177,19 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
 .finfo{text-align:center;font-size:.72em;margin-top:calc(var(--u)*4);color:#3a3350}
 .fusionwrap .menu{position:absolute!important;right:calc(var(--u)*4)!important;bottom:calc(var(--u)*4)!important}
 
+.held{font-size:.72em;background:#f4e6b8;color:#6a4a10;border-radius:6px;padding:1px 5px;margin-left:4px;white-space:nowrap}
+
+#toasts{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);z-index:999;display:flex;flex-direction:column;gap:6px;pointer-events:none;width:min(88vw,340px)}
+.toast{background:rgba(24,18,40,.92);color:#fff;border:2px solid #ffd84a;border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.3;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;transform:translateY(-12px);transition:all .35s}
+.toast.in{opacity:1;transform:none}
+.toast b{color:#ffd84a}
+.journalp .journal{overflow-y:auto;max-height:62vh;display:flex;flex-direction:column;gap:6px;padding:4px 2px}
+.jrow{background:#fff8ea;border:1px solid #e2d4b4;border-radius:10px;padding:7px 10px;font-size:14px;line-height:1.35;color:#3a2e22}
+.jrow.done{background:#eef8e6;border-color:#b8dca0}
+.jrow.locked{opacity:.6}
+.jrow.next{background:#efe8ff;border-color:#c8b8f0}
+.jrow .ready{color:#2a8a3a;font-weight:700}
+
 </style>
 </head>
 <body>
@@ -773,12 +786,12 @@ function pixelColor(m, P, px, py, out){
       if (bx || by){ r=210; g=170; b=80; } else { const pat = (((px+py)>>3)&1) ? 0 : 14; r=168+pat; g=48+pat*0.4; b=52+pat*0.4; }
       r+=gn*16; g+=gn*10; b+=gn*10; r*=0.92+n1*0.12; g*=0.92+n1*0.12; b*=0.92+n1*0.12;
     } else {
-      const gb = m.def && m.def.b && (m.def.b.k==='gym' || m.def.b.k==='ligue' || m.def.b.k==='center' || m.def.b.k==='shop' || m.def.b.k==='autel') ? m.def.b : null;
+      const gb = m.def && m.def.b && (m.def.b.k==='gym' || m.def.b.k==='ligue' || m.def.b.k==='center' || m.def.b.k==='shop' || m.def.b.k==='autel' || m.def.b.k==='tour') ? m.def.b : null;
       if (gb){
-        const tcol = gb.k==='gym' ? TYPES[GYMS[gb.gym].type].c : gb.k==='ligue' ? '#6a4ab8' : gb.k==='center' ? '#e8e0e0' : gb.k==='autel' ? '#8a7ad8' : '#d8dce8';
+        const tcol = gb.k==='gym' ? TYPES[GYMS[gb.gym].type].c : gb.k==='ligue' ? '#6a4ab8' : gb.k==='center' ? '#e8e0e0' : gb.k==='autel' ? '#8a7ad8' : gb.k==='tour' ? '#c8503a' : '#d8dce8';
         const n = parseInt(tcol.slice(1),16), tr = n>>16, tg = (n>>8)&255, tb = n&255;
         const tx = Math.floor(px/32), ty = Math.floor(py/32), chk = (tx+ty)%2 ? 1 : 0.9, lx2 = px%32, ly2 = py%32;
-        const base = gb.k==='gym' ? 0.55 : 0.85;
+        const base = gb.k==='gym' ? 0.55 : gb.k==='tour' ? 0.6 : 0.85;
         r = (tr*base + 255*(1-base))*chk; g = (tg*base + 255*(1-base))*chk; b = (tb*base + 255*(1-base))*chk;
         if (lx2===0 || ly2===0){ r*=0.8; g*=0.8; b*=0.8; }
         const shine = Math.max(0, 1 - Math.abs((px+py)%180 - 90)/30)*0.12; r += 255*shine; g += 255*shine; b += 255*shine;
@@ -1254,6 +1267,7 @@ function buildingCanvas(b){
   if (b.k==='vbat')   { roof=VBUILD[b.vtype].roof; wall=['#efe4cc','#f4ead4','#fff6e6'][Math.min(2,(b.lvl||1)-1)]; }
   if (b.k==='gym')    { roof=TYPES[GYMS[b.gym].type].c; wall='#e6dccb'; stoneBase='#7a6e5e'; }
   if (b.k==='ligue')  { roof='#4a2f8a'; wall='#f2ecff'; trim='#c8a040'; }
+  if (b.k==='tour')   { roof='#b8402e'; wall='#f4ead8'; trim='#3a2a22'; stoneBase='#6a5e52'; }
   const roofTop = 4, eave = Math.round(H*0.5), wallTop = eave + 6;
   // --- mur (crépi texturé) ---
   const wg = c.createLinearGradient(0, wallTop, W, H); wg.addColorStop(0, shade(wall,0.05)); wg.addColorStop(1, shade(wall,-0.14));
@@ -1270,7 +1284,7 @@ function buildingCanvas(b){
   // angles (chaînage)
   c.fillStyle='rgba(0,0,0,0.12)'; c.fillRect(2, wallTop, 5, H-wallTop); c.fillStyle='rgba(255,255,255,0.18)'; c.fillRect(W-8, wallTop, 3, H-wallTop);
   // --- fenêtres ---
-  const doorCol = (b.k==='lab'||b.k==='center'||b.k==='gym'||b.k==='ligue') ? 2 : 1;
+  const doorCol = (b.k==='lab'||b.k==='center'||b.k==='gym'||b.k==='ligue'||b.k==='tour') ? 2 : 1;
   for (let i=0;i<w;i++){
     if (i===doorCol) continue;
     const wx = i*TP + 14, wy = wallTop + 12, ww = 36, wh = Math.min(34, H-wallTop-44);
@@ -1339,6 +1353,7 @@ function buildingCanvas(b){
   if (b.k==='vbat'){ plate(VBUILD[b.vtype].sign + (b.lvl>1 ? ' ' + '★'.repeat(b.lvl-1) : ''), shade(VBUILD[b.vtype].roof,-0.3), '#ffffff'); }
   if (b.k==='gym'){ plate('ARÈNE', '#2a2a32', '#ffd84a'); const cx = W/2, cy = roofTop+26; const tc = TYPES[GYMS[b.gym].type].c;
     const g = c.createRadialGradient(cx-4, cy-4, 2, cx, cy, 16); g.addColorStop(0, shade(tc,0.5)); g.addColorStop(1, shade(tc,-0.3)); c.fillStyle='#f0e0a0'; c.beginPath(); c.arc(cx, cy, 18, 0, 7); c.fill(); c.fillStyle=g; c.beginPath(); c.arc(cx, cy, 14, 0, 7); c.fill(); }
+  if (b.k==='tour'){ plate('TOUR DE COMBAT', '#3a1a14', '#ffd84a'); c.fillStyle='#ffd84a'; c.beginPath(); c.moveTo(W/2-10, roofTop+34); c.lineTo(W/2, roofTop+12); c.lineTo(W/2+10, roofTop+34); c.closePath(); c.fill(); }
   if (b.k==='ligue'){ plate('LIGUE DE LUMITERRA', '#2a1a5a', '#ffd84a'); c.fillStyle='#ffd84a'; for (let i=0;i<5;i++){ const a = -Math.PI/2 + i*Math.PI*2/5; c.beginPath(); c.arc(W/2 + Math.cos(a)*14, roofTop+24 + Math.sin(a)*14, 3, 0, 7); c.fill(); } }
   BUILD_CACHE[key]=cv; return cv;
 }
@@ -1393,6 +1408,7 @@ function charCanvas(look, dir, step, mult){
   else { c.fillStyle = G(4,9,12,15,bodyCol); c.beginPath(); c.moveTo(4.6,9.4); c.quadraticCurveTo(8,8.4,11.4,9.4); c.lineTo(11.6,15.2); c.quadraticCurveTo(8,15.9,4.4,15.2); c.closePath(); c.fill();
     c.fillStyle = G(4,14,4,16,L.pants,0.1,-0.4); c.fillRect(4.5,14.2,7,1.4); }
   if (L.coat){ c.fillStyle='rgba(0,0,0,0.1)'; c.fillRect(7.6,9.4,0.8,6.5); c.fillStyle = G(4,9,12,17,'#f6f6f6'); c.beginPath(); c.moveTo(4.4,9.4); c.lineTo(5.6,9.2); c.lineTo(6.2,17); c.lineTo(3.8,17); c.closePath(); c.fill(); c.beginPath(); c.moveTo(11.6,9.4); c.lineTo(10.4,9.2); c.lineTo(9.8,17); c.lineTo(12.2,17); c.closePath(); c.fill(); }
+  if (L.emblem && dir!=='u'){ c.fillStyle='#e8c040'; c.beginPath(); c.arc(side?9.4:8, 11.6, 1.5, 0, 7); c.fill(); c.fillStyle=bodyCol; c.beginPath(); c.arc((side?9.4:8)+0.7, 11.2, 1.3, 0, 7); c.fill(); }
   // pli + ombre portée de la tête
   c.fillStyle='rgba(0,0,0,0.15)'; c.beginPath(); c.ellipse(8, 9.6, 3.2, 0.9, 0, 0, 7); c.fill();
   // bras
@@ -2320,7 +2336,7 @@ GYMS[2].gift = 'csvol';
 // PNJ supplémentaires
 MAPS.ville2.npcs.push({x:7,y:12,look:'old',dir:'d',gift:'canne',giftFlag:'canne',giftOne:true,text:['Ah, un jeune dresseur ! Tu aimes la pêche ?','Tiens, prends ma vieille canne. Face à l\'eau, appuie sur A pour la lancer !']});
 MAPS.ville1.buildings[3].npc = {name:'Mamie Pension', look:'old', role:'pension', text:[]};
-MAPS.mont.npcs.push({x:17,y:3,look:'legend',dir:'d',show:S=>S.flags.champion && Object.keys(S.caught).length >= 100 && !S.flags['leg'+ECLIPSIA],legend:ECLIPSIA,lvl:60,text:[]});
+MAPS.mont.npcs.push({x:17,y:3,look:'legend',dir:'d',show:S=>S.flags.champion && (Object.keys(S.caught).length >= 100 || (S.story||0) >= 7) && !S.flags['leg'+ECLIPSIA],legend:ECLIPSIA,lvl:60,text:[]});
 MAPS.bourg.npcs.push({x:13,y:11,look:'boy',dir:'l',wander:true,text:['Mon grand frère dit qu\'il existe des créatures aux couleurs différentes.','Il les appelle les chromatiques. Elles brillent quand elles apparaissent !']});
 const TOWNS = ['bourg','ville1','ville2','ville3','ville4','mont'];
 
@@ -2608,6 +2624,96 @@ TOWNS.push('ville5','ville6','ville7','ville8');
 // spawn sûrs : on corrige si la case n'est pas libre
 Object.keys(SPAWN).forEach(k => { const m = MAPS[k]; if (!m) return; const [x,y] = SPAWN[k]; const ch = m.rows[y] && m.rows[y][x]; if (!ch || ['T','~','#','l','C','s','_'].includes(ch)) SPAWN[k] = findFree(m.rows, x, y); });
 
+// ====================== LUMITERRA — TALENTS, OBJETS TENUS, IA ======================
+const ABIL = {
+  brasier:{n:'Brasier', d:'Capacités Feu +50 % quand il lui reste moins d\'un tiers de ses PV.', pinch:'FEU'},
+  torrent:{n:'Torrent', d:'Capacités Eau +50 % quand il lui reste moins d\'un tiers de ses PV.', pinch:'EAU'},
+  engrais:{n:'Engrais', d:'Capacités Plante +50 % quand il lui reste moins d\'un tiers de ses PV.', pinch:'PLA'},
+  survolt:{n:'Survolt', d:'Capacités Foudre +50 % quand il lui reste moins d\'un tiers de ses PV.', pinch:'FOU'},
+  rafale:{n:'Rafale', d:'Capacités Air +50 % quand il lui reste moins d\'un tiers de ses PV.', pinch:'AIR'},
+  intimidation:{n:'Intimidation', d:'Baisse l\'Attaque de l\'adversaire à son entrée en combat.'},
+  statik:{n:'Statik', d:'30 % de chances de paralyser la créature qui l\'attaque.'},
+  corpsardent:{n:'Corps Ardent', d:'30 % de chances de brûler la créature qui l\'attaque.'},
+  pointpoison:{n:'Point Poison', d:'30 % de chances d\'empoisonner la créature qui l\'attaque.'},
+  fermete:{n:'Fermeté', d:'Résiste à un coup fatal avec 1 PV quand ses PV sont au maximum.'},
+  turbo:{n:'Turbo', d:'Sa Vitesse augmente à la fin de chaque tour.'},
+  adaptabilite:{n:'Adaptabilité', d:'Ses capacités de son propre type sont encore plus puissantes.'},
+  armure:{n:'Armure', d:'Réduit de 25 % les dégâts des attaques super efficaces.'},
+  chanceux:{n:'Chanceux', d:'Ses coups critiques sont deux fois plus fréquents.'},
+  regeneration:{n:'Régénération', d:'Récupère un peu de PV à la fin de chaque tour.'},
+  absorbeau:{n:'Absorbe Eau', d:'Immunisé contre l\'Eau : ces attaques le soignent.'},
+  paratonnerre:{n:'Paratonnerre', d:'Immunisé contre la Foudre : ces attaques augmentent son Attaque.'},
+  torche:{n:'Torche', d:'Immunisé contre le Feu : ces attaques renforcent ses propres flammes.'},
+  insomnie:{n:'Insomnie', d:'Ne peut pas s\'endormir.'},
+  colosse:{n:'Colosse', d:'Son Attaque est augmentée de 25 %.'},
+  pression:{n:'Aura Légendaire', d:'Attaque et Défense augmentées de 15 %.'}
+};
+const ABIL_POOL = {
+  FEU:['brasier','corpsardent','torche'], EAU:['torrent','absorbeau','armure'], PLA:['engrais','regeneration','pointpoison'],
+  FOU:['survolt','statik','paratonnerre'], ROC:['fermete','armure','colosse'], AIR:['rafale','turbo','chanceux'],
+  OMB:['intimidation','pointpoison','chanceux'], LUM:['regeneration','insomnie','adaptabilite'], NOR:['adaptabilite','intimidation','colosse','chanceux']
+};
+function abilityOf(m){
+  if (m.abil && ABIL[m.abil]) return m.abil;
+  let id = m.id; const sp = SPECIES[id]; if (!sp) return 'colosse';
+  if (sp.leg) return 'pression';
+  if (sp.fusion) id = sp.fa;
+  const base = typeof baseForm === 'function' ? baseForm(id) : id;
+  if ([1,4,7].includes(base)) return ABIL_POOL[SPECIES[base].t][0];
+  const pool = ABIL_POOL[SPECIES[base].t] || ABIL_POOL.NOR;
+  return pool[(base*7 + 3) % pool.length];
+}
+function abilName(m){ return ABIL[abilityOf(m)].n; }
+
+// objets tenus
+Object.assign(ITEMS, {
+  restes:{n:'Restes', p:4000, held:true, d:'Objet tenu. Rend un peu de PV à la fin de chaque tour.'},
+  baiesoin:{n:'Baie Sève', p:300, held:true, berry:true, d:'Objet tenu. Rend 30 % des PV quand ils passent sous la moitié. Se consomme.'},
+  baielum:{n:'Baie Lum', p:400, held:true, berry:true, d:'Objet tenu. Soigne un problème de statut. Se consomme.'},
+  bandeau:{n:'Bandeau Muscle', p:3000, held:true, d:'Objet tenu. Augmente les dégâts de 20 %.'},
+  ceinture:{n:'Ceinture Force', p:3500, held:true, d:'Objet tenu. Résiste à un coup fatal avec 1 PV si ses PV sont au maximum.'},
+  griffe:{n:'Vive Griffe', p:3000, held:true, d:'Objet tenu. Permet parfois d\'agir en premier.'},
+  oeufchance:{n:'Œuf Chance', p:6000, held:true, d:'Objet tenu. Augmente de 50 % l\'expérience gagnée.'},
+  lentille:{n:'Lentille Zoom', p:2000, held:true, d:'Objet tenu. Améliore la précision de ses capacités.'},
+  casque:{n:'Casque Brut', p:3500, held:true, d:'Objet tenu. Blesse la créature qui l\'attaque.'},
+  orbevie:{n:'Orbe Vie', p:5000, held:true, d:'Objet tenu. Dégâts +30 %, mais coûte un peu de PV à chaque attaque.'},
+  charbon:{n:'Charbon', p:2500, held:true, boost:'FEU', d:'Objet tenu. Capacités Feu +20 %.'},
+  eaumystique:{n:'Eau Mystique', p:2500, held:true, boost:'EAU', d:'Objet tenu. Capacités Eau +20 %.'},
+  grainmiracle:{n:'Grain Miracle', p:2500, held:true, boost:'PLA', d:'Objet tenu. Capacités Plante +20 %.'},
+  aimant:{n:'Aimant', p:2500, held:true, boost:'FOU', d:'Objet tenu. Capacités Foudre +20 %.'},
+  pierredure:{n:'Pierre Dure', p:2500, held:true, boost:'ROC', d:'Objet tenu. Capacités Roche +20 %.'},
+  becpointu:{n:'Bec Pointu', p:2500, held:true, boost:'AIR', d:'Objet tenu. Capacités Air +20 %.'},
+  voileombre:{n:'Voile Ombre', p:2500, held:true, boost:'OMB', d:'Objet tenu. Capacités Ombre +20 %.'},
+  prismeclair:{n:'Prisme Clair', p:2500, held:true, boost:'LUM', d:'Objet tenu. Capacités Lumière +20 %.'},
+  ruban:{n:'Ruban Simple', p:2500, held:true, boost:'NOR', d:'Objet tenu. Capacités Normal +20 %.'},
+  charmechroma:{n:'Charme Chroma', p:0, key:true, d:'Triple les chances de croiser une créature chromatique.'}
+});
+const HELD_LIST = Object.keys(ITEMS).filter(k => ITEMS[k].held);
+const BOOST_OF = {FEU:'charbon', EAU:'eaumystique', PLA:'grainmiracle', FOU:'aimant', ROC:'pierredure', AIR:'becpointu', OMB:'voileombre', LUM:'prismeclair', NOR:'ruban'};
+// les boutiques des dernières villes vendent quelques objets tenus
+SHOPS[2] = SHOPS[2].concat(['baiesoin','baielum','lentille']);
+
+// estimation des dégâts (pour l'IA)
+function estDmgMon(user, target, mid, uSt, tSt){
+  const d = MOVES[mid]; if (!d || !d[2]) return 0;
+  const ta = abilityOf(target);
+  if ((ta==='absorbeau' && d[1]==='EAU') || (ta==='paratonnerre' && d[1]==='FOU') || (ta==='torche' && d[1]==='FEU')) return 0;
+  const su = calcStats(user), stt = calcStats(target);
+  const atk = su.atk * stageMul(uSt ? uSt.atk : 0) * (abilityOf(user)==='colosse' ? 1.25 : 1) * (user.st==='brn' ? 0.5 : 1);
+  const def = stt.def * stageMul(tSt ? tSt.def : 0);
+  const mul = typeMulMon(d[1], target.id);
+  const stab = monTypes(user.id).includes(d[1]) ? (abilityOf(user)==='adaptabilite' ? 2 : 1.5) : 1;
+  let dmg = (((2*user.lvl/5+2) * d[2] * atk/def)/50 + 2) * stab * mul * 0.92;
+  if (ta==='armure' && mul > 1) dmg *= 0.75;
+  if (user.item === 'bandeau') dmg *= 1.2; if (user.item === 'orbevie') dmg *= 1.3; if (ITEMS[user.item] && ITEMS[user.item].boost === d[1]) dmg *= 1.2;
+  return dmg;
+}
+function bestDmg(user, target, uSt, tSt){
+  let best = 0, id = null;
+  for (const mv of user.moves){ if (mv.pp <= 0) continue; const e = estDmgMon(user, target, mv.id, uSt, tSt) * Math.min(1, MOVES[mv.id][3]/100); if (e > best){ best = e; id = mv.id; } }
+  return {dmg:best, id};
+}
+
 // ====================== LUMITERRA — FUSION, ÉCHANGES, COMPAGNON, VILLAGE, MONDE VIVANT ======================
 
 // ---------------- types doubles (fusions) ----------------
@@ -2679,7 +2785,7 @@ function decodeCode(code){
     const json = decodeURIComponent(escape(atob(b))); let h = 0; for (const ch of json) h = (h*31 + ch.charCodeAt(0)) >>> 0;
     if ((h % 9973).toString(36) !== m[1]) return null; return JSON.parse(json); } catch(e){ return null; }
 }
-function packMon(m){ const o = {id:m.id, lvl:m.lvl, iv:m.iv, mv:m.moves.map(x => x.id), sh:m.shiny?1:0, uid: m.uid || (m.uid = Date.now().toString(36)+Math.random().toString(36).slice(2,7)), ot: m.ot || S.name};
+function packMon(m){ const o = {id:m.id, lvl:m.lvl, iv:m.iv, mv:m.moves.map(x => x.id), sh:m.shiny?1:0, it:m.item||undefined, uid: m.uid || (m.uid = Date.now().toString(36)+Math.random().toString(36).slice(2,7)), ot: m.ot || S.name};
   if (SPECIES[m.id].fusion) o.fu = [SPECIES[m.id].fa, SPECIES[m.id].fb]; return o; }
 function unpackMon(o){
   let id = o.id;
@@ -2748,13 +2854,7 @@ async function exchangeMenu(){
       const txt = await pastePanel('Affronter une équipe', 'Colle le code de défi d\'un proche.'); if (!txt) continue;
       const d = decodeCode(txt);
       if (!d || d.k !== 'team' || !Array.isArray(d.team)){ await say('Ce code de défi n\'est pas valide.'); continue; }
-      const team = d.team.map(unpackMon).filter(Boolean).slice(0,6);
-      if (!team.length){ await say('Équipe vide ou inconnue.'); continue; }
-      busy = true;
-      await say(`${d.from || 'Ton adversaire'} te lance un défi !`);
-      const res = await runBattle({trainer:{name:`${d.from || 'Rival'} (défi)`, look:'ace', team:[], money: 500 + team.reduce((a,m)=>a+m.lvl,0)*10, mons:team}});
-      if (res === 'win') await say(`Victoire contre l'équipe de ${d.from || 'ton adversaire'} !`); else if (res === 'lose') {}
-      busy = false;
+      await challengeBattle(d);
       return 'close';
     }
   }
@@ -3219,7 +3319,7 @@ function movesAt(id, lvl){
   const uniq = []; ls.forEach(m => { const i = uniq.indexOf(m); if (i>=0) uniq.splice(i,1); uniq.push(m); });
   return uniq.slice(-4);
 }
-function shinyRate(id){ let r = (S && S.admin && S.admin.shinyBoost) ? 0.25 : 1/256; r *= sanctuaryMul(); if (id && todayEvents().some(e => e.shinyType && SPECIES[id] && SPECIES[id].t === e.shinyType)) r *= 2; return Math.min(0.5, r); }
+function shinyRate(id){ let r = (S && S.admin && S.admin.shinyBoost) ? 0.25 : 1/256; r *= sanctuaryMul() * extraShinyMul(); if (id && todayEvents().some(e => e.shinyType && SPECIES[id] && SPECIES[id].t === e.shinyType)) r *= 2; return Math.min(0.5, r); }
 function makeMon(id, lvl, opts){
   opts = opts || {};
   const m = { id, lvl, xp: xpFor(lvl), iv:[rnd(16),rnd(16),rnd(16),rnd(16)], st:null, slp:0,
@@ -3245,7 +3345,7 @@ function buildMap(id){
     const parent = MAPS[pm], b = parent ? parent.buildings[+bi] : null;
     if (id === 'maison_in'){ return buildMap('bourg@0_in'); }
     const tpl0 = INTERIORS[b.k]; const tpl = (tpl0.variants && id !== 'bourg@0_in') ? Object.assign({}, tpl0, {rows: tpl0.variants[[...id].reduce((h,ch)=>(h*31+ch.charCodeAt(0))>>>0,7)%tpl0.variants.length]}) : tpl0;
-    def = { name: ({center:'Centre de soins', shop:'Boutique', house:'Maison', lab:'Laboratoire', gym:'Arène', ligue:'Ligue de Lumiterra'})[b.k], rows: tpl.rows, interior:true, parent:pm, bIndex:+bi, b };
+    def = { name: ({center:'Centre de soins', shop:'Boutique', house:'Maison', lab:'Laboratoire', gym:'Arène', ligue:'Ligue de Lumiterra', tour:'Tour de combat', autel:'Autel de fusion'})[b.k] || 'Maison', rows: tpl.rows, interior:true, parent:pm, bIndex:+bi, b };
     const npcs = [];
     if (b.npc){ const n = b.npc || {}; npcs.push({x:tpl.npc.x, y:tpl.npc.y, look:n.look||'mom', dir:'d', text:n.text||['Bonjour !'], heal:n.heal, gift:n.gift, giftFlag:n.giftFlag, name:n.name, role:n.role}); }
     else if (tpl.npc) npcs.push(Object.assign({dir:'d'}, tpl.npc, {shop:b.shop}));
@@ -3268,7 +3368,7 @@ function buildMap(id){
   // bâtiments
   (def.interior ? [] : (def.buildings||[])).forEach((b,i) => {
     const [bw,bh] = BUILD_SIZE[b.k];
-    const doorX = b.x + ((b.k==='lab'||b.k==='center'||b.k==='gym'||b.k==='ligue') ? 2 : 1);
+    const doorX = b.x + ((b.k==='lab'||b.k==='center'||b.k==='gym'||b.k==='ligue'||b.k==='tour') ? 2 : 1);
     const doorY = b.y + bh - 1;
     m.buildings.push(Object.assign({w:bw, h:bh, doorX, doorY, index:i}, b));
     m.doors[doorX+','+doorY] = i;
@@ -3282,6 +3382,7 @@ function buildMap(id){
     if (ch==='T' || ch==='C') m.objs.push({k:'tree', x, y, v: Math.floor(hash(x*3,y*5)*3), style: ch==='C' ? 'cactus' : treeStyle(def, x, y)});
     if (ch==='#') m.objs.push({k:'rock', x, y, v: Math.floor(hash(x,y)*3)});
   }
+  if (S && typeof extraNpcs === 'function') extraNpcs(m);
   return m;
 }
 function treeStyle(def, x, y){
@@ -3471,7 +3572,7 @@ async function partyScreen(opts){
   };
   draw();
   const items = S.party.map((m) => { const st = calcStats(m);
-    return { html: `<img src="${monSrc(m.id,false,m.shiny)}"><div class="pinfo"><div><b>${monName(m)}</b>${m.shiny?STAR:''} <span class="lv">Nv.${m.lvl}</span> ${stTag(m)}</div>${hpBar(m.hp, st.hp)}<div class="hpt">${m.hp}/${st.hp} PV</div></div>`,
+    return { html: `<img src="${monSrc(m.id,false,m.shiny)}"><div class="pinfo"><div><b>${monName(m)}</b>${m.shiny?STAR:''} <span class="lv">Nv.${m.lvl}</span> ${stTag(m)}${m.item ? ` <span class="held">${ITEMS[m.item].n}</span>` : ''}</div>${hpBar(m.hp, st.hp)}<div class="hpt">${m.hp}/${st.hp} PV</div></div>`,
       disabled: opts.filter ? !opts.filter(m) : false }; });
   const r = await menu(items, {cls:'plist', parent:el, cancel: opts.cancel!==false, allowDisabled: !!opts.allowDisabled});
   el.remove(); return r;
@@ -3481,7 +3582,8 @@ function summaryScreen(m){
     const sp = SPECIES[m.id], st = calcStats(m);
     const next = m.lvl>=100 ? 0 : xpFor(m.lvl+1) - m.xp;
     const el = panel(`<div class="sum"><div class="sl"><img src="${monSrc(m.id,false,m.shiny)}"><div><b>${sp.n}</b>${m.shiny?STAR:''} Nv.${m.lvl}</div>${typeTag(sp.t)} ${stTag(m)}
-      <div class="xp">XP avant Nv.${m.lvl+1} : ${next}</div><div class="xp">${evoText(m.id)}</div></div>
+      <div class="xp">XP avant Nv.${m.lvl+1} : ${next}</div><div class="xp">${evoText(m.id)}</div>
+      <div class="xp"><b>Talent : ${abilName(m)}</b> — ${ABIL[abilityOf(m)].d}</div><div class="xp"><b>Objet :</b> ${m.item ? ITEMS[m.item].n : 'aucun'}</div></div>
       <div class="sr"><table>
       <tr><td>PV</td><td>${m.hp}/${st.hp}</td></tr><tr><td>Attaque</td><td>${st.atk}</td></tr><tr><td>Défense</td><td>${st.def}</td></tr><tr><td>Vitesse</td><td>${st.vit}</td></tr></table>
       <div class="mvs">${m.moves.map(mv => { const d = MOVES[mv.id]; return `<div class="mv">${typeTag(d[1])} ${d[0]} <em>${d[2]? 'Puiss. '+d[2] : 'Statut'} · PP ${mv.pp}/${d[4]}</em></div>`; }).join('')}</div>
@@ -3496,14 +3598,28 @@ async function partyMenu(){
     const i = await partyScreen({title:'Équipe — choisis une créature'});
     if (i < 0) return;
     const m = S.party[i];
-    const c = await menu(['Résumé','Déplacer','Retour'], {cls:'side small'});
+    const c = await menu(['Résumé','Déplacer','Objet','Retour'], {cls:'side small'});
     if (c === 0) await summaryScreen(m);
+    if (c === 2) await heldMenu(m);
     if (c === 1){
       const j = await partyScreen({title:`Échanger ${monName(m)} avec…`});
       if (j >= 0 && j !== i){ const t = S.party[i]; S.party[i] = S.party[j]; S.party[j] = t; }
     }
   }
 }
+async function heldMenu(m){
+  const opts = ['Donner un objet']; if (m.item) opts.push(`Reprendre : ${ITEMS[m.item].n}`); opts.push('Retour');
+  const c = await menu(opts, {cls:'side small', title: m.item ? `${monName(m)} tient : ${ITEMS[m.item].n}` : `${monName(m)} ne tient rien`});
+  if (c === 0){
+    const keys = HELD_LIST.filter(k => S.bag[k] > 0);
+    if (!keys.length){ await say('Tu n\'as aucun objet à faire tenir. On en trouve en boutique, à la Tour de combat ou en récompense de quêtes.'); return; }
+    const el = panel(`<div class="ptitle">Faire tenir un objet</div><div class="bdesc"></div>`, 'bag'); const desc = el.querySelector('.bdesc');
+    const k = await menu(keys.map(k => ({label:ITEMS[k].n, right:'×'+S.bag[k]})), {cls:'blist', parent:el, onFocus: i => desc.textContent = ITEMS[keys[i]].d});
+    el.remove(); if (k < 0) return;
+    giveHeld(m, keys[k]); await say(`${monName(m)} tient maintenant : ${ITEMS[keys[k]].n}.`);
+  } else if (c === 1 && m.item){ const it = m.item; S.bag[it] = (S.bag[it]||0) + 1; m.item = null; await say(`Tu reprends ${ITEMS[it].n}.`); }
+}
+function giveHeld(m, k){ if (m.item) S.bag[m.item] = (S.bag[m.item]||0) + 1; S.bag[k]--; m.item = k; }
 function useItemOn(itemId, m){
   const it = ITEMS[itemId], st = calcStats(m);
   if (it.revive){ if (m.hp > 0) return null; m.hp = Math.floor(st.hp/2); return `${monName(m)} est ranimé !`; }
@@ -3523,6 +3639,11 @@ async function bagMenu(inBattleCtx){
     el.remove();
     if (i < 0) return null;
     const k = keys[i], it = ITEMS[k];
+    if (it.held){
+      if (inBattleCtx){ await say('Ce n\'est pas le moment d\'utiliser ça !'); continue; }
+      const ti = await partyScreen({title:`Faire tenir ${it.n} à…`}); if (ti < 0) continue;
+      const m = S.party[ti]; giveHeld(m, k); await say(`${monName(m)} tient maintenant : ${it.n}.`); continue;
+    }
     if (it.ball){
       if (!inBattleCtx){ await say('Ce n\'est pas le moment d\'utiliser ça !'); continue; }
       return {item:k};
@@ -3674,6 +3795,7 @@ async function interact(){
   if (tileAt(fx,fy) === 'b'){ await say('Plein de livres sur les créatures de Lumiterra.'); return; }
 }
 async function talkTo(n){
+  if (await talkHook(n)) return;
   if (n.trainer){ if (!S.defeated[n.id]) { await trainerBattle(n); } else await say(n.post); return; }
   if (n.role === 'nurse'){ await say('Bienvenue au Centre de soins ! Je vais soigner tes créatures.');
     await healAnim(); healParty(); S.lastHeal = {map:M.id, x:5, y:4};
@@ -3738,7 +3860,7 @@ async function leaderTalk(gi){
   if (S.badges > gi){ await say(`${g.leader} : Tu as gagné le ${BADGES[gi].n}. Continue ton chemin, champion en devenir !`); return; }
   if (S.badges < gi){ await say(`${g.leader} : Reviens quand tu auras les badges précédents.`); return; }
   await say(g.pre.map(l => `${g.leader} : ${l}`));
-  const res = await runBattle({trainer:{name:`${['Pierrick','Ampère','Borée','Sylvain'].includes(g.leader) ? 'Champion' : 'Championne'} d'arène ${g.leader}`, look:g.look, team:g.team, money:g.money}, gym:true});
+  const res = await runBattle({trainer:{name:`${['Pierrick','Ampère','Borée','Sylvain'].includes(g.leader) ? 'Champion' : 'Championne'} d'arène ${g.leader}`, look:g.look, team:g.team.map((t,i,arr) => i === arr.length-1 ? [t[0], t[1], gi < 2 ? 'baiesoin' : ['restes','baiesoin','bandeau','ceinture','orbevie','restes'][gi%6]] : t), money:g.money, potions: gi < 2 ? 1 : 2}, gym:true});
   if (res === 'win'){
     S.badges = gi+1;
     await say(g.post.map(l => `${g.leader} : ${l}`));
@@ -3758,7 +3880,7 @@ async function championTalk(){
   if (S.flags.champion){ await say('Hugo : Champion... Tu le mérites. Au sommet du Mont, quelque chose brille. Va voir !'); return; }
   const rs = RIVAL_OF[S.starter];
   await say(['Hugo : Te voilà enfin, {name}.', 'Hugo : Pendant que tu gagnais tes badges, je suis devenu le Champion de la Ligue !', 'Hugo : Ce combat décidera qui est le meilleur dresseur de Lumiterra. En garde !']);
-  const res = await runBattle({trainer:{name:'Champion Hugo', look:'champion', team:[[12,58],[36,58],[sid('Draconyx'),59],[34,59],[22,60],[rs+2,63]], money:12000}, rival:true, champion:true});
+  const res = await runBattle({trainer:{name:'Champion Hugo', look:'champion', team:[[12,58,'becpointu'],[36,58,'restes'],[sid('Draconyx'),59,'bandeau'],[34,59,'baiesoin'],[22,60,'casque'],[rs+2,63,'ceinture']], money:12000, potions:3}, rival:true, champion:true});
   if (res === 'win'){
     S.flags.champion = 1;
     await say(['Hugo : ... J\'ai perdu. Tu es le nouveau Champion de Lumiterra !', 'Professeur : {name} ! Félicitations ! Ton nom entre au Panthéon de la Ligue !']);
@@ -4083,7 +4205,7 @@ async function startMenu(){
     const items = [['Équipe','party'],['Sac','bag'],['Lumidex','dex'],['Carte du monde','map']];
     if (canFly) items.push(['Vol','fly']);
     if (S.ride) items.push([S.ride==='voiture' ? 'Sortir de la voiture' : 'Descendre du vélo','dismount']);
-    items.push(['Échanges','trade'],['Dresseur','card'],['Sauvegarder','save'],['Fermer','close'],['Admin','admin']);
+    items.push(['Journal','journal'],['Échanges','trade'],['Dresseur','card'],['Sauvegarder','save'],['Fermer','close'],['Admin','admin']);
     const i = await menu(items.map(([l,k]) => k==='admin' ? {label:l, color:'#e04848'} : l), {cls:'side start'});
     const k = i < 0 ? 'close' : items[i][1];
     if (k === 'close') break;
@@ -4095,6 +4217,7 @@ async function startMenu(){
     if (k === 'fly'){ if (await flyMenu()) break; }
     if (k === 'dismount'){ S.ride = null; break; }
     if (k === 'card') await cardScreen();
+    if (k === 'journal') await journalMenu();
     if (k === 'trade'){ if (await exchangeMenu() === 'close') break; }
     if (k === 'save'){ syncPos(); const ok = saveGame(); await say(ok ? 'Partie sauvegardée !' : 'La sauvegarde a échoué sur cet appareil.'); }
   }
@@ -4219,6 +4342,7 @@ async function fishing(){
   for (const [id,w] of F.list){ r -= w; if (r <= 0){ pick = id; break; } }
   const lvl = F.lv[0] + rnd(F.lv[1]-F.lv[0]+1);
   await say('Tu as ferré quelque chose !');
+  S.fished = (S.fished||0) + 1;
   await runBattle({wild: makeMon(pick, lvl)});
   busy = false;
 }
@@ -4318,6 +4442,7 @@ function canBreed(a, b){
 function eggSpecies(a, b){ return baseForm(a.id === MORPHIX ? b.id : a.id); }
 async function stepHooks(){
   S.steps = (S.steps||0) + 1;
+  if (S.steps % 40 === 0) checkTrophies();
   villageTick();
   { const msg = companionTick(); if (msg){ busy = true; await say(msg); busy = false; } }
   if (S.repel > 0){ S.repel--; if (S.repel === 0){ busy = true; await say('L\'effet du Repousse s\'est dissipé.'); busy = false; } }
@@ -4344,7 +4469,7 @@ async function hatchEgg(e){
   await say('Oh ? Un œuf bouge !');
   const el = panel(`<div class="hatch"><img class="egg" src="${eggSrc(e.id)}"><img class="baby" src="${monSrc(e.id,false,e.shiny)}"></div>`, 'hatchp');
   await wait(1800); el.classList.add('flash'); await wait(500); el.classList.remove('flash'); el.classList.add('born'); await wait(600);
-  const m = makeMon(e.id, 5, {shiny:e.shiny}); addCaught(e.id); if (m.shiny){ S.shinies[e.id] = 1; }
+  const m = makeMon(e.id, 5, {shiny:e.shiny}); addCaught(e.id); S.hatched = (S.hatched||0) + 1; if (m.shiny){ S.shinies[e.id] = 1; }
   await say(`${SPECIES[e.id].n} est sorti de l'œuf !` + (m.shiny ? ' Et il est chromatique !' : ''));
   el.remove();
   if (S.party.length < 6){ S.party.push(m); await say(`${SPECIES[e.id].n} rejoint ton équipe.`); }
@@ -4393,6 +4518,9 @@ function effStat(side, key){
   const m = side==='p' ? B.pm : B.fm, st = calcStats(m);
   let v = st[key] * stageMul(B.stages[side][key]);
   if (key==='vit' && m.st==='par') v /= 2;
+  const ab = abilityOf(m);
+  if (key==='atk' && ab==='colosse') v *= 1.25;
+  if ((key==='atk' || key==='def') && ab==='pression') v *= 1.15;
   return v;
 }
 function bmsg(t, ms){ return say(t, {auto: ms || 900}); }
@@ -4400,10 +4528,10 @@ function bmsg(t, ms){ return say(t, {auto: ms || 900}); }
 async function runBattle(cfg){
   inBattle = true; busy = true; FX.length = 0;
   const trainer = cfg.trainer;
-  const foeTeam = trainer ? (trainer.mons ? trainer.mons : trainer.team.map(([id,l]) => makeMon(id,l))) : [cfg.wild];
+  const foeTeam = trainer ? (trainer.mons ? trainer.mons : trainer.team.map(([id,l,it]) => { const m = makeMon(id,l); if (it) m.item = it; return m; })) : [cfg.wild];
   B = { cfg, trainer, foeTeam, fi:0, pm:null, fm:foeTeam[0], stages:{p:{atk:0,def:0,vit:0}, f:{atk:0,def:0,vit:0}},
         disp:{p:0, f:0}, show:{p:false, f:true}, off:{p:0, f:0}, blink:{p:false, f:false}, flash:{p:0,f:0}, faint:{p:0,f:0}, shake:0, last:performance.now(), ball:null, part:new Set(), runs:0,
-        bg: M.cave ? 'cave' : M.interior ? 'gym' : 'grass', intro:1 };
+        bg: M.cave ? 'cave' : M.interior ? 'gym' : 'grass', intro:1, potions: trainer ? (trainer.potions||0) : 0, smart: !!(trainer && (cfg.gym || cfg.champion || cfg.boss || cfg.tower || cfg.challenge || trainer.smart)), swCD:0, torche:{p:0,f:0}, survived:{} };
   S.seen[B.fm.id] = 1;
   // transition
   for (let i=0;i<4;i++){ fade = 0.8; await wait(70); fade = 0; await wait(70); }
@@ -4420,6 +4548,7 @@ async function runBattle(cfg){
   if (B.fm.shiny){ sparkleFx('f'); await bmsg('Oh ! Ses couleurs sont différentes... C\'est une créature chromatique !', 1400); }
   B.show.p = true; burstFx('p'); if (B.pm.shiny) sparkleFx('p');
   await bmsg(`Vas-y, ${monName(B.pm)} !`, 700);
+  await onEntry('p'); await onEntry('f');
   let result = null;
   while (!result){
     result = await turn();
@@ -4435,7 +4564,7 @@ async function runBattle(cfg){
     else { inBattle = false; B = null; await blackout(); busy = false; return 'lose'; }
   }
   // évolutions
-  for (const m of S.party){
+  if (!cfg.noEvo) for (const m of S.party){
     const ev = SPECIES[m.id].evo;
     if (m.evoPending && ev && m.lvl >= ev[0] && m.hp >= 0){ await evolveScene(m, ev[1]); }
     delete m.evoPending;
@@ -4484,22 +4613,39 @@ async function turn(){
   }
   hideDialog();
   // action ennemie
-  const foeMove = chooseFoeMove();
+  const foeAct = chooseFoeAction();
+  const foeMove = foeAct.type === 'move' ? foeAct.id : null;
   // ordre
   if (action.type === 'switch'){
     await bmsg(`Reviens, ${monName(B.pm)} !`, 600); B.show.p = false;
-    B.pi = action.i; B.pm = S.party[B.pi]; B.stages.p = {atk:0,def:0,vit:0}; B.disp.p = B.pm.hp; B.part.add(B.pi);
+    B.pi = action.i; B.pm = S.party[B.pi]; B.stages.p = {atk:0,def:0,vit:0}; B.disp.p = B.pm.hp; B.part.add(B.pi); B.torche.p = 0;
     await wait(200); B.faint.p = 0; B.show.p = true; burstFx('p'); if (B.pm.shiny) sparkleFx('p'); await bmsg(`Vas-y, ${monName(B.pm)} !`, 700);
+    await onEntry('p');
   } else if (action.type === 'ball'){
     const caught = await throwBall(action.item);
     if (caught) return 'caught';
   }
+  if (foeAct.type === 'switch'){
+    await bmsg(`${B.trainer.name} rappelle ${monName(B.fm)} !`, 800); B.show.f = false;
+    const t = B.foeTeam[B.fi]; B.foeTeam[B.fi] = B.foeTeam[foeAct.j]; B.foeTeam[foeAct.j] = t;
+    B.fm = B.foeTeam[B.fi]; B.stages.f = {atk:0,def:0,vit:0}; B.disp.f = B.fm.hp; S.seen[B.fm.id] = 1; B.torche.f = 0; B.part = new Set([B.pi]);
+    await wait(200); B.faint.f = 0; B.show.f = true; burstFx('f'); if (B.fm.shiny) sparkleFx('f');
+    await bmsg(`${B.trainer.name} envoie ${monName(B.fm)} !`, 900); await onEntry('f');
+  } else if (foeAct.type === 'potion'){
+    B.potions--; const st = calcStats(B.fm); await healFx('f'); B.fm.hp = Math.min(st.hp, B.fm.hp + Math.max(60, Math.floor(st.hp*0.5))); await tween('f');
+    await bmsg(`${B.trainer.name} utilise une Hyper Potion sur ${monName(B.fm)} !`, 1000);
+  }
   let order;
+  const fm2 = foeMove ? [['f',foeMove]] : [];
   if (action.type === 'move'){
     const mv = B.pm.moves.find(x => x.id === action.id); if (mv) mv.pp--;
     const pf = effStat('p','vit'), ff = effStat('f','vit');
-    order = (pf > ff || (pf === ff && Math.random() < 0.5)) ? [['p',action.id],['f',foeMove]] : [['f',foeMove],['p',action.id]];
-  } else order = [['f',foeMove]];
+    const pq = B.pm.item === 'griffe' && Math.random() < 0.2, fq = B.fm.item === 'griffe' && Math.random() < 0.2;
+    const pFirst = pq && !fq ? true : fq && !pq ? false : (pf > ff || (pf === ff && Math.random() < 0.5));
+    if (pq && pFirst) await bmsg(`La Vive Griffe de ${monName(B.pm)} lui permet d'agir en premier !`, 800);
+    if (fq && !pFirst) await bmsg(`La Vive Griffe de ${nameOf('f')} lui permet d'agir en premier !`, 800);
+    order = pFirst ? [['p',action.id]].concat(fm2) : fm2.concat([['p',action.id]]);
+  } else order = fm2;
   for (const [side, mid] of order){
     const user = side==='p' ? B.pm : B.fm, target = side==='p' ? B.fm : B.pm;
     if (user.hp <= 0 || target.hp <= 0) continue;
@@ -4517,7 +4663,51 @@ async function turn(){
       const r = await checkFaints(); if (r) return r === 'cont' ? null : r;
     }
   }
+  for (const side of ['p','f']){
+    const m = side==='p' ? B.pm : B.fm; if (m.hp <= 0) continue;
+    const st = calcStats(m), ab = abilityOf(m);
+    if ((m.item === 'restes' || ab === 'regeneration') && m.hp < st.hp){
+      m.hp = Math.min(st.hp, m.hp + Math.max(1, Math.floor(st.hp/16))); await tween(side);
+      await bmsg(m.item === 'restes' ? `${nameOf(side)} récupère des PV grâce aux Restes.` : `${nameOf(side)} se régénère.`, 700);
+    }
+    if (ab === 'turbo' && B.stages[side].vit < 6){ B.stages[side].vit++; await statFx(side, true); await bmsg(`Turbo : la Vitesse de ${nameOf(side)} augmente !`, 700); }
+    await checkBerries(side);
+  }
   return null;
+}
+async function onEntry(side){
+  const m = side==='p' ? B.pm : B.fm, o = side==='p' ? 'f' : 'p', om = side==='p' ? B.fm : B.pm;
+  if (!m || m.hp <= 0 || !om || om.hp <= 0) return;
+  if (abilityOf(m) === 'intimidation' && B.stages[o].atk > -6){
+    B.stages[o].atk--; await statFx(o, false); await bmsg(`Intimidation de ${nameOf(side)} : l'Attaque de ${nameOf(o)} baisse !`, 900);
+  }
+}
+async function checkBerries(side){
+  const m = side==='p' ? B.pm : B.fm; if (!m || m.hp <= 0) return;
+  const st = calcStats(m);
+  if (m.item === 'baiesoin' && m.hp <= st.hp/2){ m.item = null; await healFx(side); m.hp = Math.min(st.hp, m.hp + Math.floor(st.hp*0.3)); await tween(side); await bmsg(`${nameOf(side)} mange sa Baie Sève et récupère des PV !`, 900); }
+  if (m.item === 'baielum' && m.st){ m.item = null; m.st = null; m.slp = 0; await bmsg(`${nameOf(side)} mange sa Baie Lum et guérit !`, 900); }
+}
+function chooseFoeAction(){
+  const m = B.fm, p = B.pm;
+  if (B.smart && B.trainer){
+    B.swCD = Math.max(0, B.swCD - 1);
+    const threat = bestDmg(p, m, B.stages.p, B.stages.f).dmg, mine = bestDmg(m, p, B.stages.f, B.stages.p);
+    const faster = effStat('f','vit') >= effStat('p','vit');
+    const canKO = mine.dmg >= p.hp && faster;
+    // changer de créature quand la situation est mauvaise
+    if (!canKO && B.swCD === 0 && threat >= m.hp && Math.random() < 0.65){
+      let best = -1, bs = 0;
+      for (let j = B.fi+1; j < B.foeTeam.length; j++){ const c = B.foeTeam[j]; if (c.hp <= 0) continue;
+        const tin = bestDmg(p, c, B.stages.p, null).dmg / c.hp, out = bestDmg(c, p, null, B.stages.p).dmg / p.hp;
+        const sc = out - tin; if (tin < 0.45 && sc > bs){ bs = sc; best = j; } }
+      if (best > 0){ B.swCD = 3; return {type:'switch', j:best}; }
+    }
+    // potion quand il est presque K.O.
+    const st = calcStats(m);
+    if (B.potions > 0 && m.hp < st.hp*0.3 && !canKO && threat < m.hp + st.hp*0.5) return {type:'potion'};
+  }
+  return {type:'move', id:chooseFoeMove()};
 }
 function nameOf(side){ const m = side==='p' ? B.pm : B.fm; return side==='p' ? monName(m) : `${monName(m)} ${B.trainer?'ennemi':'sauvage'}`; }
 
@@ -4532,9 +4722,16 @@ function chooseFoeMove(){
     else if (e.heal) s = m.hp < calcStats(m).hp*0.4 ? 90 : 0;
     else { const k = Object.keys(e.self||e.foe||{})[0]; s = (e.self ? B.stages.f[k] < 2 : B.stages.p[k] > -2) ? 25 : 0; }
     return {id:mv.id, s: s + Math.random()*20}; });
-  const smart = B.trainer ? 0.75 : 0.35;
-  if (Math.random() < smart) { scored.sort((a,b) => b.s - a.s); var pick = scored[0].id; }
-  else pick = opts[rnd(opts.length)].id;
+  if (B.smart){
+    // une capacité qui met K.O. est prioritaire, sinon la plus rentable
+    const ko = opts.filter(mv => estDmgMon(m, tgt, mv.id, B.stages.f, B.stages.p) >= tgt.hp).sort((a,b) => MOVES[b.id][3] - MOVES[a.id][3]);
+    scored.forEach(o => { const d = MOVES[o.id]; if (d[2]) o.s = estDmgMon(m, tgt, o.id, B.stages.f, B.stages.p) * d[3]/100 / Math.max(1, tgt.hp) * 100 + Math.random()*6; });
+    var pick = ko.length ? ko[0].id : scored.sort((a,b) => b.s - a.s)[0].id;
+  } else {
+    const smart = B.trainer ? 0.75 : 0.35;
+    if (Math.random() < smart) { scored.sort((a,b) => b.s - a.s); pick = scored[0].id; }
+    else pick = opts[rnd(opts.length)].id;
+  }
   const mv = m.moves.find(x => x.id === pick); if (mv) mv.pp--;
   return pick;
 }
@@ -4551,22 +4748,37 @@ async function useMove(side, mid){
   if (user.st === 'par' && Math.random() < 0.25){ await bmsg(`${nameOf(side)} est paralysé ! Il ne peut pas attaquer !`, 900); return; }
   await bmsg(`${nameOf(side)} utilise ${d[0]} !`, 650);
   // précision
-  if (Math.random()*100 >= d[3]){ await bmsg('Mais ça rate !', 700); return; }
+  if (Math.random()*100 >= d[3] * (user.item === 'lentille' ? 1.1 : 1)){ await bmsg('Mais ça rate !', 700); return; }
   if (d[2] > 0){
     await lunge(side);
     await moveFx(side, d[1], d[2]);
     const ut = SPECIES[user.id].t, tt = SPECIES[target.id].t;
     const mul = typeMulMon(d[1], target.id);
     if (mul === 0){ await bmsg(`Ça n'affecte pas ${nameOf(tSide)}...`, 800); return; }
-    const crit = Math.random() < 0.0625;
+    const ta = abilityOf(target), ua = abilityOf(user);
+    if (ta==='absorbeau' && d[1]==='EAU'){ const st = calcStats(target); target.hp = Math.min(st.hp, target.hp + Math.floor(st.hp/4)); await tween(tSide); await bmsg(`Absorbe Eau : ${nameOf(tSide)} absorbe l'attaque !`, 900); return; }
+    if (ta==='paratonnerre' && d[1]==='FOU'){ B.stages[tSide].atk = Math.min(6, B.stages[tSide].atk+1); await statFx(tSide, true); await bmsg(`Paratonnerre : ${nameOf(tSide)} attire la foudre et son Attaque augmente !`, 1000); return; }
+    if (ta==='torche' && d[1]==='FEU'){ B.torche[tSide] = 1; await bmsg(`Torche : ${nameOf(tSide)} absorbe les flammes et se renforce !`, 1000); return; }
+    const crit = Math.random() < (ua==='chanceux' ? 0.125 : 0.0625);
     let atk = effStat(side,'atk'), def = effStat(tSide,'def');
     if (crit){ atk = Math.max(atk, calcStats(user).atk); def = Math.min(def, calcStats(target).def); }
     if (user.st === 'brn') atk *= 0.5;
     let dmg = ((2*user.lvl/5+2) * d[2] * atk/def)/50 + 2;
-    dmg *= (monTypes(user.id).includes(d[1]) ? 1.5 : 1) * mul * (crit?1.5:1) * (0.85 + Math.random()*0.15);
+    const stab = monTypes(user.id).includes(d[1]) ? (ua==='adaptabilite' ? 2 : 1.5) : 1;
+    dmg *= stab * mul * (crit?1.5:1) * (0.85 + Math.random()*0.15);
+    const ust = calcStats(user);
+    if (ABIL[ua].pinch === d[1] && user.hp <= ust.hp/3) dmg *= 1.5;
+    if (d[1]==='FEU' && B.torche[side]) dmg *= 1.5;
+    if (user.item === 'bandeau') dmg *= 1.2;
+    if (user.item === 'orbevie') dmg *= 1.3;
+    if (ITEMS[user.item] && ITEMS[user.item].boost === d[1]) dmg *= 1.2;
+    if (ta==='armure' && mul > 1) dmg *= 0.75;
     dmg = Math.max(1, Math.floor(dmg));
     if (side==='p' && S.admin && S.admin.oneShot) dmg = target.hp;
-    dmg = Math.min(dmg, target.hp);
+    let endure = null;
+    const tst = calcStats(target);
+    if (dmg >= target.hp && target.hp === tst.hp && !(side==='p' && S.admin && S.admin.oneShot)){ if (ta==='fermete') endure = 'Fermeté'; else if (target.item==='ceinture') endure = 'sa Ceinture Force'; }
+    dmg = Math.min(dmg, endure ? target.hp - 1 : target.hp);
     await hitAnim(tSide);
     target.hp -= dmg;
     await tween(tSide);
@@ -4574,9 +4786,15 @@ async function useMove(side, mid){
     if (crit) await bmsg('Coup critique !', 600);
     if (mul > 1) await bmsg('C\'est super efficace !', 700);
     if (mul < 1) await bmsg('Ce n\'est pas très efficace...', 700);
+    if (endure) await bmsg(`${nameOf(tSide)} tient bon grâce à ${endure} !`, 900);
+    if (target.item === 'casque' && user.hp > 0){ user.hp = Math.max(0, user.hp - Math.max(1, Math.floor(ust.hp/8))); await tween(side); await bmsg(`${nameOf(side)} est blessé par le Casque Brut !`, 800); }
+    if (user.item === 'orbevie' && user.hp > 0){ user.hp = Math.max(0, user.hp - Math.max(1, Math.floor(ust.hp/10))); await tween(side); await bmsg(`${nameOf(side)} perd un peu de PV à cause de l'Orbe Vie.`, 800); }
+    const contactSt = {statik:'par', corpsardent:'brn', pointpoison:'psn'}[ta];
+    if (contactSt && user.hp > 0 && !user.st && Math.random() < 0.3){ await bmsg(`${ABIL[ta].n} de ${nameOf(tSide)} !`, 700); await applyStatus(side, contactSt); }
     if (eff.drain && user.hp > 0){ const h = Math.max(1, Math.floor(dmg*eff.drain)); user.hp = Math.min(calcStats(user).hp, user.hp + h); await tween(side); await bmsg(`${nameOf(tSide)} a perdu de l'énergie !`, 700); }
     if (eff.recoil){ user.hp = Math.max(0, user.hp - Math.max(1, Math.floor(dmg*eff.recoil))); await tween(side); await bmsg(`${nameOf(side)} subit le contrecoup !`, 700); }
     if (eff.st && target.hp > 0 && !target.st && Math.random()*100 < eff.ch){ await applyStatus(tSide, eff.st); }
+    await checkBerries(tSide); await checkBerries(side);
     return;
   }
   // capacités de statut
@@ -4610,10 +4828,12 @@ async function applyStatus(side, st){
   const m = side==='p' ? B.pm : B.fm;
   if (st==='brn' && SPECIES[m.id].t==='FEU') return;
   if (st==='par' && SPECIES[m.id].t==='FOU') return;
+  if (st==='slp' && abilityOf(m)==='insomnie'){ await bmsg(`Insomnie : ${nameOf(side)} ne peut pas s'endormir !`, 800); return; }
   m.st = st; if (st==='slp') m.slp = 2 + rnd(3);
   await statusFx(side, st);
   const txt = {brn:'est brûlé', psn:'est empoisonné', par:'est paralysé', slp:'s\'endort'}[st];
   await bmsg(`${nameOf(side)} ${txt} !`, 800);
+  await checkBerries(side);
 }
 
 async function checkFaints(){
@@ -4628,7 +4848,8 @@ async function checkFaints(){
         B.fm = B.foeTeam[B.fi]; B.stages.f = {atk:0,def:0,vit:0}; B.disp.f = B.fm.hp; S.seen[B.fm.id] = 1;
         B.part = new Set([B.pi]);
         await bmsg(`${B.trainer.name} envoie ${monName(B.fm)} !`, 900);
-        B.faint.f = 0; B.show.f = true; burstFx('f'); if (B.fm.shiny) sparkleFx('f');
+        B.faint.f = 0; B.show.f = true; burstFx('f'); if (B.fm.shiny) sparkleFx('f'); B.torche.f = 0;
+        await onEntry('f');
         return 'cont';
       }
     }
@@ -4642,13 +4863,15 @@ async function checkFaints(){
     let i = -1;
     while (i < 0){ hideDialog(); i = await partyScreen({title:'Choisis la créature suivante', cancel:false}); if (i>=0 && S.party[i].hp <= 0){ i = -1; } }
     B.pi = i; B.pm = S.party[i]; B.stages.p = {atk:0,def:0,vit:0}; B.disp.p = B.pm.hp; B.part.add(i);
-    B.faint.p = 0; B.show.p = true; burstFx('p'); if (B.pm.shiny) sparkleFx('p'); await bmsg(`Vas-y, ${monName(B.pm)} !`, 700);
+    B.faint.p = 0; B.show.p = true; burstFx('p'); if (B.pm.shiny) sparkleFx('p'); B.torche.p = 0; await bmsg(`Vas-y, ${monName(B.pm)} !`, 700);
+    await onEntry('p');
     return 'cont';
   }
   return null;
 }
 
 async function giveXp(){
+  if (B.cfg.noXp) return;
   const f = B.fm, sp = SPECIES[f.id];
   const baseXp = Math.floor(sp.b.reduce((a,b)=>a+b,0) / 3.2);
   let total = Math.floor(baseXp * f.lvl / 6 * (B.trainer ? 1.5 : 1) * xpEventMul());
@@ -4658,7 +4881,7 @@ async function giveXp(){
   for (const i of parts){
     const m = S.party[i];
     if (m.lvl >= 100) continue;
-    const gain = Math.round(each * ((m.amitie||0) >= 150 ? 1.2 : 1));
+    const gain = Math.round(each * ((m.amitie||0) >= 150 ? 1.2 : 1) * (m.item === 'oeufchance' ? 1.5 : 1));
     m.xp += gain;
     await bmsg(`${monName(m)} gagne ${gain} points d'expérience !`, 800);
     while (m.lvl < 100 && m.xp >= xpFor(m.lvl+1)){
@@ -4912,9 +5135,10 @@ async function adminMenu(){
   while (true){
     const i = await menu([
       'Ajouter une créature', 'Modifier l\'équipe', 'Objets', 'Argent', 'Badges', 'Téléportation',
-      'Lumidex', 'Soigner l\'équipe', 'Options de jeu', 'Événements', 'Œufs et pension', 'Créer une fusion', 'Monde (saison, météo)', 'Fermer'
+      'Lumidex', 'Soigner l\'équipe', 'Options de jeu', 'Événements', 'Œufs et pension', 'Créer une fusion', 'Monde (saison, météo)', 'Histoire, quêtes, Tour', 'Fermer'
     ], {cls:'side admin', title:'MODE ADMIN'});
-    if (i < 0 || i === 13) return;
+    if (i < 0 || i === 14) return;
+    if (i === 13){ await adminStory(); continue; }
     if (i === 11){
       const a = await speciesPicker('Fusion — 1ʳᵉ créature (silhouette)'); if (!a) continue;
       const b = await speciesPicker('Fusion — 2ᵉ créature (couleurs)'); if (!b) continue;
@@ -5064,6 +5288,476 @@ async function adminEggs(){
     if (v === 1){ if (!S.eggs.length){ await say('Tu n\'as aucun œuf.'); continue; } S.eggs.forEach(e => e.steps = 1); await say('Les œufs écloront au prochain pas.'); }
     if (v === 2){ if (S.daycare.mons.length < 2){ await say('Il faut deux créatures à la pension de Cité-Galet.'); continue; } S.daycare.egg = true; await say('Un œuf t\'attend chez Mamie Pension (si les deux créatures sont compatibles, ou avec Morphix).'); }
     if (v === 3){ while (S.daycare.mons.length){ const m = S.daycare.mons.pop(); (S.party.length < 6 ? S.party : S.box).push(m); } S.daycare.egg = false; await say('Les créatures de la pension sont revenues (équipe ou PC).'); }
+  }
+}
+
+// ====================== LUMITERRA — HISTOIRE, QUÊTES, TROPHÉES, TOUR, DÉFIS, RÉSERVE ======================
+function ensureMeta(){
+  if (!S) return;
+  S.story = S.story || 0; S.quests = S.quests || {}; S.trophies = S.trophies || {};
+  S.tower = S.tower || {streak:0, best:0, pc:0, wins:0}; S.challenges = S.challenges || {}; S.rematch = S.rematch || {};
+  S.rematchWins = S.rematchWins || {}; S.hatched = S.hatched || 0; S.fished = S.fished || 0;
+}
+function dayKey(){ const d = new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+const sidx = name => { const i = SPECIES.findIndex(s => s && s.n === name); return i > 0 ? i : 13; };
+
+// case libre proche d'un point (hors bâtiments, PNJ, eau, arbres)
+function freeNear(m, x0, y0, minD, maxD){
+  minD = minD || 0; maxD = maxD || 12;
+  const ok = (x,y) => {
+    if (x<1 || y<1 || x>=m.w-1 || y>=m.h-1) return false;
+    const t = m.rows[y][x]; if (SOLID.has(t) || t==='x') return false;
+    if (m.buildings.some(b => x>=b.x-1 && x<b.x+b.w+1 && y>=b.y && y<b.y+b.h+1)) return false;
+    if (m.npcs.some(n => (n.sx===x && n.sy===y) || (n.x===x && n.y===y))) return false;
+    if (P && P.x===x && P.y===y && M===m) return false;
+    return true;
+  };
+  for (let r=minD; r<=maxD; r++) for (let dy=-r; dy<=r; dy++) for (let dx=-r; dx<=r; dx++){
+    if (Math.max(Math.abs(dx),Math.abs(dy)) !== r) continue;
+    if (ok(x0+dx, y0+dy)) return [x0+dx, y0+dy];
+  }
+  return [x0, y0];
+}
+
+// ---------------- apparences de l'Ordre de l'Éclipse ----------------
+Object.assign(LOOKS, {
+  grunt:{hair:'#1a1424', shirt:'#2c2440', pants:'#1a1424', cap:'#5a3a9a', skin:'#e8b890', emblem:true},
+  grunt2:{hair:'#5a3a9a', shirt:'#2c2440', pants:'#2c2440', long:true, dress:true, skin:'#f2c8a0', emblem:true},
+  lyra:{hair:'#b07ae8', shirt:'#2c2440', pants:'#3a2a5a', long:true, dress:true, skin:'#f6d0ac', emblem:true},
+  corvus:{hair:'#d8d8e8', shirt:'#2c2440', pants:'#1a1424', coat:true, skin:'#e0b896', emblem:true},
+  vesper:{hair:'#ece6f6', shirt:'#120e1e', pants:'#120e1e', coat:true, skin:'#e8c8b0', emblem:true},
+  ranger:{hair:'#5a3a22', shirt:'#4a7a3a', pants:'#5a4a2e', cap:'#3a5a2a', skin:'#e0b08a'}
+});
+
+// ---------------- crochets sur le moteur ----------------
+function extraNpcs(m){
+  if (!S) return; ensureMeta();
+  const add = (n, x, y) => { const [fx, fy] = freeNear(m, x, y); const o = Object.assign({dir:'d', text:[]}, n, {x:fx, y:fy, sx:fx, sy:fy}); m.npcs.push(o); return o; };
+  // histoire
+  STORY.forEach(ev => {
+    if (ev.map !== m.id || S.story !== ev.step || !ev.cond(S)) return;
+    const sp = SPAWN[m.id] || [Math.floor(m.w/2), Math.floor(m.h/2)];
+    const n = add({look:ev.look, name:ev.who, show: S2 => S2.story === ev.step && ev.cond(S2), onTalk: () => storyTalk(ev)}, sp[0], sp[1]);
+    n.zone = (x, y) => { if (STORY_RUNNING) return false; if (!n._placed){ const [px, py] = freeNear(M, x, y, 2, 6); n.x = px; n.y = py; n._placed = 1; n.dir = 'd'; } return true; };
+  });
+  // quêtes
+  QUESTS.forEach(q => { if (q.map === m.id) add({look:q.look, name:q.who, wander:false, onTalk: () => questTalk(q)}, q.at[0], q.at[1]); });
+  // Tour de combat
+  if (m.interior && m.def.b && m.def.b.k === 'tour'){
+    m.npcs.push({x:2, y:1, sx:2, sy:1, look:'clerk', dir:'d', text:[], onTalk: towerTalk});
+    m.npcs.push({x:8, y:1, sx:8, sy:1, look:'nurse', dir:'d', text:[], onTalk: towerShop});
+    m.npcs.push({x:5, y:5, sx:5, sy:5, look:'ace2', dir:'d', wander:true, text:['Mes créatures sont redescendues à 50 pour la Tour...','C\'est le talent et les objets tenus qui font la différence ici !']});
+  }
+  // Réserve sauvage
+  if (m.id === 'ville8') add({look:'ranger', name:'Garde', show: S2 => !!S2.flags.champion, onTalk: reserveGuide}, 6, 14);
+  if (m.id === 'reserve'){ const sp = SPAWN.reserve; add({look:'ranger', name:'Garde', onTalk: reserveExit}, sp[0]+2, sp[1]); }
+}
+async function talkHook(n){ if (n.onTalk){ await n.onTalk(n); return true; } return false; }
+function extraShinyMul(){ let r = 1; if (S && S.bag && S.bag.charmechroma) r *= 3; if (M && M.id === 'reserve') r *= 4; return r; }
+
+// ---------------- notifications (trophées) ----------------
+function toast(html){
+  let box = document.getElementById('toasts'); if (!box){ box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
+  const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = html; box.appendChild(t);
+  requestAnimationFrame(() => t.classList.add('in'));
+  setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 500); }, 3600);
+}
+function infoPanel(title, html){
+  return new Promise(resolve => {
+    const el = panel(`<div class="ptitle">${title}</div><div class="journal">${html}</div><div class="hint">A / B : retour</div>`, 'journalp');
+    const close = document.createElement('div'); close.className = 'closebtn'; close.textContent = '✕';
+    const h = k => { if (k==='A'||k==='B'||k==='start'){ popHandler(h); el.remove(); resolve(); } };
+    close.addEventListener('pointerdown', e => { e.preventDefault(); h('B'); }); el.appendChild(close);
+    pushHandler(h);
+  });
+}
+
+// =====================================================================
+//                           HISTOIRE
+// =====================================================================
+const STORY = [
+  {step:0, map:'route2', cond:S=>S.badges>=1, look:'grunt', who:'Sbire de l\'Éclipse', where:'Route 2',
+   run: async () => {
+     await say(['Sbire : Halte ! Cette route est réquisitionnée par l\'Ordre de l\'Éclipse !', 'Sbire : Un gamin avec des Lumis ? Parfait, je vais te les prendre !']);
+     if (await storyBattle('Sbire de l\'Éclipse', 'grunt', [[sidx('Nyctail'),11],[sidx('Grignot'),12]], 400) !== 'win') return false;
+     await say(['Sbire : Grr... Tu as de la chance !', 'Sbire : Notre maître, Vesper, plongera bientôt Lumiterra dans la Nuit éternelle. Tu ne pourras rien y faire !', 'Le sbire s\'enfuit vers l\'est, en direction de Port-Écume.']);
+     return true; }},
+  {step:1, map:'ville2', cond:S=>S.badges>=1, look:'lyra', who:'Lyra', where:'Port-Écume',
+   run: async () => {
+     await say(['??? : Tiens, tiens... C\'est toi qui as humilié mon sbire sur la Route 2 ?', 'Lyra : Je suis Lyra, commandante de l\'Ordre de l\'Éclipse.', 'Lyra : On raconte qu\'une créature légendaire, Hydrélia, dort sous les vagues de ce port. Elle nous appartiendra.', 'Lyra : Mais d\'abord, je vais t\'apprendre à te mêler de tes affaires !']);
+     if (await storyBattle('Commandante Lyra', 'lyra', [[sidx('Corbelet'),16],[sidx('Méduline'),17],[sidx('Nyctail'),18,'baiesoin']], 900, 1) !== 'win') return false;
+     await say(['Lyra : Impossible... Tu es plus coriace que prévu.', 'Lyra : Profite de ta victoire. Corvus t\'attend dans la Grotte Écho, et il est bien moins patient que moi.', 'Lyra disparaît dans la brume du port.']);
+     return true; }},
+  {step:2, map:'grotte', cond:S=>S.badges>=2, look:'corvus', who:'Corvus', where:'Grotte Écho',
+   run: async () => {
+     await say(['Corvus : Alors c\'est toi, l\'enfant dont parle Lyra.', 'Corvus : Écoute bien. Quatre gardiens veillent sur Lumiterra : Pyronix le feu, Hydrélia l\'eau, Voltaris la foudre et Umbrax l\'ombre.', 'Corvus : Réunies, leurs énergies réveilleront Éclipsia, la créature qui avale la lumière.', 'Corvus : Et avec elle, l\'Ordre éteindra le soleil. Personne ne nous en empêchera.']);
+     if (await storyBattle('Commandant Corvus', 'corvus', [[sidx('Araignoir'),22],[sidx('Ombrin'),23],[sidx('Chatombre'),24,'voileombre']], 1300, 1) !== 'win') return false;
+     await say(['Corvus : ... Tu as du talent. Dommage que tu sois du mauvais côté.', 'Corvus : Vesper finira par te remarquer. Ce jour-là, tu regretteras d\'être né.']);
+     return true; }},
+  {step:3, map:'route4', cond:S=>S.badges>=3, look:'lyra', who:'Lyra', where:'Route 4',
+   run: async () => {
+     await say(['Sbire : Commandante ! C\'est encore ce dresseur !', 'Lyra : Occupe-toi de lui. Je dois capter l\'énergie de Voltaris avant l\'orage.']);
+     if (await storyBattle('Sbire de l\'Éclipse', 'grunt2', [[sidx('Tisseuse'),28],[sidx('Corbelet'),28]], 700) !== 'win') return false;
+     await say(['Garde forestière : Tenez bon ! Je soigne vos créatures !']); await healAnim(); healParty();
+     await say(['Lyra : Encore toi... Cette fois, je ne retiendrai pas mes coups !']);
+     if (await storyBattle('Commandante Lyra', 'lyra', [[sidx('Méduroi'),30],[sidx('Corvinoir'),31],[sidx('Nocturaile'),32,'restes']], 1800, 1) !== 'win') return false;
+     await say(['Lyra : Le piège à foudre est détruit... Vesper ne va pas aimer ça.', 'Lyra : Mais l\'Ordre a d\'autres plans. Au désert, l\'Autel de Dunéa garde les secrets de la fusion.']);
+     return true; }},
+  {step:4, map:'ville5', cond:S=>S.badges>=4, look:'corvus', who:'Corvus', where:'Dunéa',
+   run: async () => {
+     await say(['Corvus : L\'Alchimiste refuse de nous livrer les secrets de la fusion.', 'Corvus : Fusionner les quatre gardiens en un seul... ce serait si simple.', 'Corvus : Et te revoilà. Finissons-en, ici et maintenant !']);
+     if (await storyBattle('Commandant Corvus', 'corvus', [[sidx('Félinuit'),37],[sidx('Hantise'),38],[sidx('Tisseuse'),38],[sidx('Spectrell'),40,'bandeau']], 2600, 2) !== 'win') return false;
+     await say(['Corvus : ... Je me suis trompé sur toi.', 'Corvus : Vesper est à Brumeval. Si tu veux l\'arrêter, c\'est là-bas que tout se jouera.', 'Alchimiste Nova : Merci ! Sans toi, l\'autel aurait été pillé.']);
+     return true; }},
+  {step:5, map:'ville7', cond:S=>S.badges>=6, look:'vesper', who:'Vesper', where:'Brumeval',
+   run: async () => {
+     await say(['??? : Voici donc le dresseur qui contrarie mes plans.', 'Vesper : Je suis Vesper, maître de l\'Ordre de l\'Éclipse.', 'Vesper : Tu crois protéger Lumiterra ? La lumière n\'apporte que l\'éblouissement. Dans la nuit, tout est calme.', 'Vesper : Montre-moi ce que vaut ta lumière.']);
+     if (await storyBattle('Maître Vesper', 'vesper', [[sidx('Umbrelune') > 13 ? sidx('Umbrelune') : sidx('Ombrelune'),45],[sidx('Spectrell'),45],[sidx('Corvinoir'),46],[sidx('Nocturaile'),46],[sidx('Félinuit'),47,'orbevie']], 4500, 2) !== 'win') return false;
+     await say(['Vesper : Intéressant... Ta lumière est tenace.', 'Vesper : Mais il est trop tard. Le rituel aura lieu au sommet du Mont Céleste.', 'Vesper : Viens si tu l\'oses, quand tu auras tes huit badges.', 'Vesper disparaît dans la brume du marais.']);
+     return true; }},
+  {step:6, map:'mont', cond:S=>S.badges>=8, look:'vesper', who:'Vesper', where:'Mont Céleste',
+   run: async () => {
+     await say(['Vesper : Tu es venu. Je savais que tu viendrais.', 'Vesper : Lyra et Corvus m\'ont quitté. Ils disent que tu leur as ouvert les yeux.', 'Vesper : Peu importe. Je réveillerai Éclipsia seul !', 'Vesper : Ce combat décidera si Lumiterra connaîtra la nuit éternelle !']);
+     if (await storyBattle('Maître Vesper', 'vesper', [[sidx('Spectrell'),55,'restes'],[sidx('Corvinoir'),55,'becpointu'],[sidx('Nocturaile'),56,'casque'],[sidx('Hantise'),56,'baiesoin'],[sidx('Félinuit'),57,'griffe'],[34,58,'ceinture']], 9000, 3) !== 'win') return false;
+     await say(['Vesper : ... La lumière... est si chaude.', 'Vesper : J\'ai cru que l\'obscurité apporterait la paix. Je me suis trompé.', 'Vesper : L\'Ordre de l\'Éclipse est dissous. Je te laisse ceci : une Ultra Capsule. Elle était destinée à Éclipsia.', 'Vesper : Si un jour Éclipsia se montre à toi, traite-la avec respect.']);
+     S.bag.ultracapsule = (S.bag.ultracapsule||0) + 1; await say('Tu reçois une Ultra Capsule !');
+     await say(['Professeur Chêneclair : {name} ! J\'ai tout vu depuis le labo grâce au Lumidex. Tu as sauvé Lumiterra !', 'Professeur : La Ligue t\'attend, juste là. Va devenir Champion !']);
+     return true; }}
+];
+async function storyBattle(name, look, team, money, potions){
+  const r = await runBattle({trainer:{name, look, team, money, potions: potions||0, smart: true}, boss:true});
+  busy = true; return r;
+}
+let STORY_RUNNING = false;
+async function storyTalk(ev){
+  if (STORY_RUNNING) return; STORY_RUNNING = true;
+  busy = true;
+  let ok = false;
+  try { ok = await ev.run(); } finally { STORY_RUNNING = false; }
+  if (ok){ S.story = ev.step + 1; syncPos(); saveGame(); toast(`<b>Histoire</b><br>${STORY_TITLES[ev.step]}`); checkTrophies(); }
+  busy = false;
+}
+const STORY_TITLES = ['L\'Ordre de l\'Éclipse se montre','Lyra, la commandante','Les quatre gardiens','Le piège à foudre','L\'Autel de Dunéa','Vesper','La nuit repoussée'];
+function storyHint(){
+  ensureMeta();
+  if (S.story >= STORY.length) return 'L\'Ordre de l\'Éclipse est dissous. Lumiterra est en paix… pour l\'instant.';
+  const ev = STORY[S.story];
+  const need = {0:1,1:1,2:2,3:3,4:4,5:6,6:8}[S.story];
+  return S.badges < need ? `Prochaine étape : ${ev.where} (il te faut ${need} badge${need>1?'s':''}).` : `Prochaine étape : rends-toi à ${ev.where}.`;
+}
+
+// =====================================================================
+//                            QUÊTES
+// =====================================================================
+const partyHasType = t => S.party.some(m => monTypes(m.id).includes(t));
+const caughtCount = () => Object.keys(S.caught).filter(k => +k <= DEX_N).length;
+const caughtType = t => Object.keys(S.caught).filter(k => +k <= DEX_N && SPECIES[+k] && monTypes(+k).includes(t)).length;
+const QUESTS = [
+  {id:'q1', map:'ville1', at:[16,14], look:'boy', who:'Petit Marin', title:'Le rêve du petit marin',
+   ask:['Je rêve de devenir marin, mais je n\'ai jamais vu de Lumi de type Eau !', 'Tu pourrais m\'en montrer un ? Mets-le dans ton équipe et reviens me voir.'], goal:'Montrer un Lumi de type Eau au Petit Marin de Cité-Galet.',
+   check:()=>partyHasType('EAU'), reward:[['supercapsule',5]], thanks:['Waouh ! Il est magnifique ! Un jour, je naviguerai avec un Lumi comme lui.', 'Tiens, prends mes Super Capsules, tu en feras meilleur usage que moi.']},
+  {id:'q2', map:'ville2', at:[18,14], look:'girl', who:'Ornithologue Amélie', title:'Plumes et ailes',
+   ask:['J\'étudie les Lumis volants. Capture au moins 4 espèces de type Air et reviens me voir !'], goal:'Capturer 4 espèces de type Air (Ornithologue Amélie, Port-Écume).',
+   check:()=>caughtType('AIR')>=4, reward:[['lentille',1]], thanks:['Quelle belle collection ! Ces données vont m\'aider énormément.', 'Voici une Lentille Zoom : fais-la tenir à une créature, elle visera mieux.']},
+  {id:'q3', map:'ville2', at:[6,15], look:'old', who:'Pêcheur Marcel', title:'Le vieux pêcheur',
+   ask:['Ah, la pêche... Rien ne vaut le calme de l\'eau.', 'Attrape 5 Lumis à la canne à pêche et raconte-moi ça !'], goal:'Pêcher 5 Lumis avec la canne (Pêcheur Marcel, Port-Écume).',
+   check:()=>(S.fished||0)>=5, reward:[['eaumystique',1],['hypercapsule',3]], thanks:['Cinq prises ! Tu as la patience d\'un vrai pêcheur.', 'Prends cette Eau Mystique et ces Hyper Capsules.']},
+  {id:'q4', map:'ville3', at:[16,14], look:'worker', who:'Ingénieur Volt', title:'Énergie maximale',
+   ask:['Mes générateurs ont besoin d\'un Lumi très entraîné pour démarrer.', 'Amène-moi une créature de niveau 30 ou plus dans ton équipe !'], goal:'Avoir une créature de niveau 30+ (Ingénieur Volt, Volterre).',
+   check:()=>S.party.some(m => m.lvl >= 30), reward:[['restes',1]], thanks:['Les générateurs tournent ! Merci !', 'Voici des Restes : fais-les tenir, ta créature récupérera des PV à chaque tour.']},
+  {id:'q5', map:'ville4', at:[16,14], look:'bug', who:'Cueilleuse Flora', title:'La cueillette',
+   ask:['Je prépare une tisane pour les Lumis malades, mais il me manque des Baies.', 'Rapporte-m\'en 5 ! Les vergers du village en produisent.'], goal:'Rapporter 5 Baies (Cueilleuse Flora, Sylvaria).',
+   check:()=>(S.bag.baie||0)>=5, take:()=>{ S.bag.baie -= 5; }, reward:[['bandeau',1],['baiesoin',3]], thanks:['Merci ! Mes petits patients vont se régaler.', 'Tiens, un Bandeau Muscle et quelques Baies Sève pour tes combats.']},
+  {id:'q6', map:'ville5', at:[16,14], look:'mystic', who:'Apprentie Alchimiste', title:'Le secret de la fusion',
+   ask:['Je suis l\'apprentie de Nova. Je n\'ai jamais vu de créature fusionnée de mes yeux !', 'Fusionne deux créatures à l\'autel et montre-moi le résultat.'], goal:'Montrer une créature fusionnée (Apprentie Alchimiste, Dunéa).',
+   check:()=>S.party.some(m => SPECIES[m.id].fusion), reward:[['orbevie',1]], thanks:['Incroyable ! Les deux âmes ne font plus qu\'une...', 'Cet Orbe Vie décuplera sa puissance. Attention, il coûte un peu d\'énergie.']},
+  {id:'q7', map:'ville6', at:[16,14], look:'old', who:'Mamie Gertrude', title:'Un lien indéfectible',
+   ask:['Les Lumis qui adorent leur dresseur ont un regard particulier...', 'Montre-moi une créature qui t\'aime de tout son cœur. Marche longtemps avec elle, ça viendra.'], goal:'Montrer une créature à l\'amitié maximale (Mamie Gertrude, Givrebourg).',
+   check:()=>S.party.some(m => (m.amitie||0) >= 220), reward:[['oeufchance',1]], thanks:['Oh, ce regard... Vous êtes inséparables.', 'Prends cet Œuf Chance : celle qui le tient gagne plus d\'expérience.']},
+  {id:'q8', map:'ville7', at:[16,14], look:'clerk', who:'Chercheur Elio', title:'Le grand recensement',
+   ask:['Je recense les espèces de Lumiterra. Capture-en 70 et je te récompenserai !'], goal:'Capturer 70 espèces (Chercheur Elio, Brumeval).',
+   check:()=>caughtCount()>=70, reward:[['griffe',1],['superbonbon',3]], thanks:['70 espèces ! Ton Lumidex est une mine d\'or.', 'Voici une Vive Griffe et des Super Bonbons.']},
+  {id:'q9', map:'ville8', at:[16,15], look:'ace', who:'Vétéran Maxime', title:'L\'épreuve de la Tour',
+   ask:['La Tour de combat de Solaria est le vrai test d\'un Champion.', 'Remporte 7 combats d\'affilée là-bas et reviens me voir.'], goal:'Enchaîner 7 victoires à la Tour de combat (Vétéran Maxime, Solaria).',
+   check:()=>(S.tower && S.tower.best>=7), reward:[['ceinture',1]], thanks:['Sept victoires ! Tu es digne de ce titre.', 'Cette Ceinture Force t\'aidera à tenir un coup de plus.']},
+  {id:'q10', map:'bourg', at:[13,12], look:'girl', who:'Voisine Lise', title:'Une famille nombreuse',
+   ask:['J\'adore les bébés Lumis ! Fais éclore 3 œufs et viens me raconter.', 'La pension, sur la route du village, s\'occupe des œufs.'], goal:'Faire éclore 3 œufs (Voisine Lise, Bourg-Aurore).',
+   check:()=>(S.hatched||0)>=3, reward:[['baielum',3],['baiesoin',3]], thanks:['Trois petits ! Ils doivent être adorables.', 'Tiens, des baies pour les faire grandir en bonne santé.']}
+];
+async function questTalk(q){
+  ensureMeta();
+  const st = S.quests[q.id];
+  if (st === 'done'){ await say(`${q.who} : Merci encore pour ton aide !`); return; }
+  if (!st){ await say(q.ask.map(l => `${q.who} : ${l}`)); S.quests[q.id] = 'on'; toast(`<b>Nouvelle quête</b><br>${q.title}`); return; }
+  if (!q.check()){ await say(`${q.who} : ${q.ask[q.ask.length-1]}`); return; }
+  if (q.take) q.take();
+  await say(q.thanks.map(l => `${q.who} : ${l}`));
+  for (const [k, n] of q.reward){ S.bag[k] = (S.bag[k]||0) + n; await say(`Tu reçois ${n > 1 ? n + ' × ' : ''}${ITEMS[k].n} !`); }
+  S.quests[q.id] = 'done'; toast(`<b>Quête terminée</b><br>${q.title}`); checkTrophies(); saveGame();
+}
+
+// =====================================================================
+//                           TROPHÉES
+// =====================================================================
+const LEGEND_IDS = () => [40,50,51,52,53,ECLIPSIA];
+const TROPHIES = [
+  ['capture1','Premier compagnon','Capturer un Lumi sauvage.', ()=>caughtCount()>=2],
+  ['dex25','Collectionneur','Capturer 25 espèces.', ()=>caughtCount()>=25],
+  ['dex75','Chercheur','Capturer 75 espèces.', ()=>caughtCount()>=75],
+  ['dex154','Lumidex complet','Capturer les 154 espèces.', ()=>caughtCount()>=DEX_N],
+  ['badge1','Premier badge','Gagner un badge d\'arène.', ()=>S.badges>=1],
+  ['badge8','Huit badges','Gagner les huit badges.', ()=>S.badges>=8],
+  ['champion','Champion de Lumiterra','Battre le Champion de la Ligue.', ()=>!!S.flags.champion],
+  ['eclipse','Lumière retrouvée','Dissoudre l\'Ordre de l\'Éclipse.', ()=>S.story>=STORY.length],
+  ['legend1','Rencontre légendaire','Capturer une créature légendaire.', ()=>LEGEND_IDS().some(i => S.caught[i])],
+  ['legendall','Gardien des légendes','Capturer toutes les créatures légendaires.', ()=>LEGEND_IDS().every(i => S.caught[i])],
+  ['shiny','Éclat rare','Obtenir une créature chromatique.', ()=>Object.keys(S.shinies||{}).length>=1],
+  ['fusion','Alchimiste','Créer une fusion.', ()=>(S.fusionCount||0)>=1],
+  ['egg','Nouvelle vie','Faire éclore un œuf.', ()=>(S.hatched||0)>=1],
+  ['fish','Ça mord !','Pêcher un Lumi.', ()=>(S.fished||0)>=1],
+  ['lvl100','Au sommet','Amener une créature au niveau 100.', ()=>S.party.concat(S.box).some(m => m.lvl>=100)],
+  ['quests','Ami de tous','Terminer toutes les quêtes.', ()=>QUESTS.every(q => S.quests[q.id]==='done')],
+  ['tower7','Grimpeur','Enchaîner 7 victoires à la Tour.', ()=>S.tower.best>=7],
+  ['tower21','Maître de la Tour','Enchaîner 21 victoires à la Tour.', ()=>S.tower.best>=21],
+  ['rematch','Revanche !','Battre tous les champions d\'arène en revanche.', ()=>Object.keys(S.rematchWins).length>=8],
+  ['defi','Défi relevé','Gagner un défi contre l\'équipe d\'un proche.', ()=>Object.values(S.challenges).some(c => c.w>0)],
+  ['marcheur','Grand marcheur','Faire 10 000 pas.', ()=>(S.steps||0)>=10000],
+  ['riche','Fortune','Posséder 100 000 Éclats.', ()=>S.money>=100000],
+  ['amitie','Inséparables','Avoir une créature à l\'amitié maximale.', ()=>S.party.some(m => (m.amitie||0)>=255)]
+];
+function checkTrophies(){
+  if (!S) return; ensureMeta();
+  for (const [id, n] of TROPHIES){
+    if (S.trophies[id]) continue;
+    let ok = false; try { ok = TROPHIES.find(t => t[0]===id)[3](); } catch(e){}
+    if (ok){ S.trophies[id] = Date.now(); toast(`<b>🏆 Trophée débloqué</b><br>${n}`); }
+  }
+}
+
+// =====================================================================
+//                        RÉCOMPENSES DU LUMIDEX
+// =====================================================================
+const DEX_REWARDS = [[25,'superbonbon',3],[50,'oeufchance',1],[75,'hypercapsule',10],[100,'ultracapsule',1],[DEX_N,'charmechroma',1]];
+const _profTalk = profTalk;
+profTalk = async function(){
+  await _profTalk();
+  if (!S.flags.starter) return;
+  const c = caughtCount();
+  for (const [n, k, q] of DEX_REWARDS){
+    if (c >= n && !S.flags['dexR'+n]){
+      S.flags['dexR'+n] = 1;
+      await say([`Professeur : ${n} espèces capturées ! Voici ta récompense.`]);
+      S.bag[k] = (S.bag[k]||0) + q; await say(`Tu reçois ${q > 1 ? q + ' × ' : ''}${ITEMS[k].n} !`);
+      if (k === 'charmechroma') await say('Professeur : Ce charme attire les créatures chromatiques. Tu le mérites, Maître du Lumidex !');
+    }
+  }
+  const next = DEX_REWARDS.find(([n]) => c < n);
+  if (next) await say(`Professeur : Prochaine récompense à ${next[0]} espèces capturées.`);
+};
+
+// =====================================================================
+//                    REVANCHES (champions d'arène, Hugo)
+// =====================================================================
+const REMATCH_ITEMS = ['restes','bandeau','ceinture','orbevie','baiesoin','casque','griffe','lentille'];
+const _leaderTalk = leaderTalk;
+leaderTalk = async function(gi){
+  ensureMeta();
+  const g = GYMS[gi];
+  if (!S.flags.champion || S.badges <= gi) return _leaderTalk(gi);
+  if (S.rematch['g'+gi] === dayKey()){ await say(`${g.leader} : Belle revanche aujourd'hui ! Reviens demain, je serai encore plus forte... ou plus fort !`); return; }
+  if (await ask(`${g.leader} : Champion ! Tu viens pour une revanche ? Mes créatures se sont entraînées dur.`) !== 0) return;
+  const team = g.team.map(([id, l], i) => [SPECIES[id].evo && SPECIES[SPECIES[id].evo[1]] ? SPECIES[id].evo[1] : id, 60 + gi*2 + i, REMATCH_ITEMS[(gi+i) % REMATCH_ITEMS.length]]);
+  const res = await runBattle({trainer:{name:`${g.leader} (revanche)`, look:g.look, team, money:g.money*3, potions:3, smart:true}, gym:true});
+  if (res === 'win'){ S.rematch['g'+gi] = dayKey(); S.rematchWins['g'+gi] = 1; S.tower.pc += 6; await say([`${g.leader} : Tu es toujours aussi fort ! Bravo.`, 'Tu gagnes aussi 6 Points Combat, utilisables à la Tour de Solaria.']); checkTrophies(); }
+};
+const _championTalk = championTalk;
+championTalk = async function(){
+  ensureMeta();
+  if (!S.flags.champion) return _championTalk();
+  if (S.rematch.hugo === dayKey()){ await say('Hugo : On a déjà combattu aujourd\'hui. Reviens demain, je ne lâcherai rien !'); return; }
+  if (await ask('Hugo : Champion ! Une revanche ? Je me suis entraîné à la Tour !') !== 0) return;
+  const rs = RIVAL_OF[S.starter];
+  const team = [[12,72,'becpointu'],[36,72,'restes'],[sidx('Draconyx'),73,'bandeau'],[34,73,'baiesoin'],[22,74,'casque'],[rs+2,76,'ceinture']];
+  const res = await runBattle({trainer:{name:'Champion Hugo (revanche)', look:'champion', team, money:20000, potions:3, smart:true}, rival:true, champion:true});
+  if (res === 'win'){ S.rematch.hugo = dayKey(); S.tower.pc += 10; await say(['Hugo : Toujours imbattable... Un jour, je te dépasserai !', 'Tu gagnes 10 Points Combat.']); }
+};
+
+// =====================================================================
+//                          TOUR DE COMBAT
+// =====================================================================
+BUILD_SIZE.tour = [6,4];
+INTERIORS.tour = {rows:['wwwwwwwwwww','wqoooooooqw','wkkkoookkkw','wooooooooow','wgoooooooow','woooooooogw','wqoooooooqw','wwwwwxwwwww']};
+MAPS.ville8.buildings.push({k:'tour', x:13, y:8});
+const TOWER_CLASSES = ['Dresseur','Dresseuse','Ace','Scientifique','Karatéka','Mage','Pilote','Danseuse','Chevalier','Botaniste','Marin','Aventurière'];
+const TOWER_NAMES = ['Théo','Inès','Rayan','Léa','Malo','Jade','Nolan','Lou','Sacha','Zoé','Hugo','Mila','Axel','Nina','Enzo','Lina','Tom','Emma','Noé','Chloé'];
+const TOWER_POOL = (() => { const out = []; for (let i=1;i<=DEX_N;i++){ const s = SPECIES[i]; if (!s || s.leg || s.fusion || i===MORPHIX || s.evo) continue; out.push(i); } return out.sort((a,b) => SPECIES[a].b.reduce((x,y)=>x+y,0) - SPECIES[b].b.reduce((x,y)=>x+y,0)); })();
+function towerTeam(n){
+  const boss = (n+1) % 7 === 0, k = TOWER_POOL.length;
+  const lo = n < 7 ? 0 : n < 14 ? Math.floor(k*0.25) : Math.floor(k*0.45), hi = n < 7 ? Math.floor(k*0.7) : k;
+  const picks = []; while (picks.length < 3){ const id = TOWER_POOL[lo + rnd(Math.max(1, hi-lo))]; if (!picks.includes(id)) picks.push(id); }
+  if (boss){ picks[2] = TOWER_POOL[k-1-rnd(4)]; }
+  const lvl = 50 + (n >= 21 ? 2 : 0);
+  return picks.map((id, i) => { const m = makeMon(id, lvl, {shiny:false}); m.iv = boss || n >= 14 ? [15,15,15,15] : [10+rnd(6),10+rnd(6),10+rnd(6),10+rnd(6)]; m.hp = calcStats(m).hp;
+    m.item = boss ? ['restes','ceinture','orbevie'][i] : (n >= 3 ? HELD_LIST.filter(h => !ITEMS[h].berry || Math.random()<0.5)[rnd(HELD_LIST.length-2)] : (Math.random()<0.5 ? 'baiesoin' : null)); return m; });
+}
+function cloneForTower(m){ const o = JSON.parse(JSON.stringify(m)); o.lvl = 50; o.xp = xpFor(50); o.st = null; o.slp = 0; o.hp = calcStats(o).hp; o.moves.forEach(mv => mv.pp = MOVES[mv.id][4]); delete o.evoPending; return o; }
+async function towerTalk(){
+  ensureMeta();
+  if (!S.flags.champion){ await say(['Réceptionniste : Bienvenue à la Tour de combat de Solaria !', 'Réceptionniste : Elle est réservée aux Champions de la Ligue. Reviens quand tu auras le titre !']); return; }
+  while (true){
+    const T = S.tower;
+    const c = await menu([T.streak ? `Reprendre la série (${T.streak} victoire${T.streak>1?'s':''})` : 'Défier la Tour', 'Règles', 'Records', 'Au revoir'], {cls:'side', title:`Tour de combat — ${T.pc} Points Combat`});
+    if (c < 0 || c === 3) return;
+    if (c === 1){ await say(['Choisis 3 créatures. Pendant leur séjour dans la Tour, elles passent toutes au niveau 50.', 'Tu enchaînes les combats contre des dresseurs de plus en plus forts. Tous les 7 combats, la Gardienne de la Tour t\'attend.', 'Chaque victoire rapporte des Points Combat, à échanger contre des objets tenus auprès de ma collègue.', 'Tes créatures ne gagnent pas d\'expérience ici, et leurs baies consommées te sont rendues.']); continue; }
+    if (c === 2){ await say([`Meilleure série : ${T.best} victoire${T.best>1?'s':''}.`, `Victoires au total : ${T.wins}. Points Combat : ${T.pc}.`]); continue; }
+    if (S.party.length < 3){ await say('Il te faut au moins 3 créatures dans ton équipe.'); continue; }
+    const picks = [];
+    while (picks.length < 3){
+      const i = await partyScreen({title:`Tour — créature ${picks.length+1} sur 3`, filter: m => !picks.includes(S.party.indexOf(m)), allowDisabled:false});
+      if (i < 0){ picks.length = 0; break; }
+      if (picks.includes(i)) continue; picks.push(i);
+    }
+    if (picks.length < 3) continue;
+    await towerRun(picks.map(i => S.party[i]));
+    saveGame();
+  }
+}
+async function towerRun(chosen){
+  const T = S.tower, saved = S.party;
+  const team = chosen.map(cloneForTower);
+  try {
+    while (true){
+      const n = T.streak, boss = (n+1) % 7 === 0;
+      const name = boss ? 'Gardienne Séléné' : `${TOWER_CLASSES[rnd(TOWER_CLASSES.length)]} ${TOWER_NAMES[rnd(TOWER_NAMES.length)]}`;
+      await say(boss ? [`Combat n°${n+1} — La Gardienne de la Tour se dresse devant toi !`, 'Séléné : Montre-moi que tu mérites de monter plus haut.'] : `Combat n°${n+1} de ta série.`);
+      team.forEach(m => { m.hp = calcStats(m).hp; m.st = null; m.slp = 0; m.moves.forEach(mv => mv.pp = MOVES[mv.id][4]); });
+      S.party = team;
+      const res = await runBattle({trainer:{name, look: boss ? 'leader3' : ['boy','girl','ace','ace2','clerk','worker','mystic','old'][rnd(8)], mons: towerTeam(n), money:0, potions: boss ? 2 : 0, smart:true}, tower:true, noLose:true, noXp:true, noEvo:true});
+      S.party = saved;
+      if (res !== 'win'){
+        T.best = Math.max(T.best, T.streak); await say([`Ta série s'arrête à ${T.streak} victoire${T.streak>1?'s':''}.`, `Meilleure série : ${T.best}.`]); T.streak = 0; checkTrophies(); return;
+      }
+      T.streak++; T.wins++; const gain = boss ? 10 : 3 + Math.floor(n/7); T.pc += gain; T.best = Math.max(T.best, T.streak);
+      await say(`Victoire ! Tu gagnes ${gain} Points Combat (total : ${T.pc}).`);
+      checkTrophies();
+      const c = await menu(['Combat suivant', 'Faire une pause (la série est gardée)'], {cls:'side', title:`Série : ${T.streak}`});
+      if (c !== 0){ await say('Ta série est sauvegardée. Reviens quand tu veux !'); return; }
+    }
+  } finally { S.party = saved; healParty(); }
+}
+const TOWER_SHOP = [['baiesoin',4],['baielum',4],['superbonbon',8],['lentille',16],['charbon',16],['eaumystique',16],['grainmiracle',16],['aimant',16],['pierredure',16],['becpointu',16],['voileombre',16],['prismeclair',16],['ruban',16],['griffe',24],['bandeau',32],['casque',32],['ceinture',32],['restes',48],['orbevie',48],['oeufchance',48]];
+async function towerShop(){
+  ensureMeta();
+  if (!S.flags.champion){ await say('Boutique de la Tour : les Points Combat se gagnent en haut de la Tour, réservée aux Champions.'); return; }
+  while (true){
+    const el = panel(`<div class="ptitle">Échange de Points Combat — ${S.tower.pc} PC</div><div class="bdesc"></div>`, 'bag'); const desc = el.querySelector('.bdesc');
+    const i = await menu(TOWER_SHOP.map(([k,p]) => ({label:ITEMS[k].n, right:p+' PC', disabled: S.tower.pc < p})), {cls:'blist', parent:el, allowDisabled:true, onFocus: s => desc.textContent = ITEMS[TOWER_SHOP[s][0]].d + (S.bag[TOWER_SHOP[s][0]] ? ` (tu en as ${S.bag[TOWER_SHOP[s][0]]})` : '')});
+    el.remove(); if (i < 0) return;
+    const [k, p] = TOWER_SHOP[i];
+    if (S.tower.pc < p){ await say('Tu n\'as pas assez de Points Combat.'); continue; }
+    S.tower.pc -= p; S.bag[k] = (S.bag[k]||0) + 1; await say(`Tu obtiens : ${ITEMS[k].n} !`);
+  }
+}
+
+// =====================================================================
+//                    DÉFIS PAR CODE (équipes de proches)
+// =====================================================================
+async function challengeBattle(d){
+  ensureMeta();
+  const from = (d.from || 'Rival').slice(0, 20);
+  let team = d.team.map(unpackMon).filter(Boolean).slice(0,6);
+  if (!team.length){ await say('Équipe vide ou inconnue.'); return; }
+  team.forEach((m, i) => { const o = d.team[i]; if (o && o.it && ITEMS[o.it] && ITEMS[o.it].held) m.item = o.it; });
+  const c = await menu(['Tout le monde au niveau 50 (équitable)', 'Niveaux réels', 'Annuler'], {cls:'side', title:`Défi de ${from}`});
+  if (c < 0 || c === 2) return;
+  const saved = S.party; let res;
+  busy = true;
+  try {
+    if (c === 0){ team = team.map(cloneForTower); S.party = S.party.map(cloneForTower); }
+    else S.party = S.party.map(m => { const o = JSON.parse(JSON.stringify(m)); return o; });
+    if (!S.party.some(m => m.hp > 0)) S.party.forEach(m => { m.hp = calcStats(m).hp; });
+    await say(`${from} te lance un défi !`);
+    res = await runBattle({trainer:{name:`${from} (défi)`, look:'ace', team:[], money:0, mons:team, smart:true}, challenge:true, noLose:true, noXp:true, noEvo:true});
+  } finally { S.party = saved; busy = false; }
+  const rec = S.challenges[from] = S.challenges[from] || {w:0, l:0};
+  if (res === 'win'){ rec.w++; await say(`Victoire contre l'équipe de ${from} ! Bilan : ${rec.w} victoire${rec.w>1?'s':''}, ${rec.l} défaite${rec.l>1?'s':''}.`); }
+  else { rec.l++; await say(`L'équipe de ${from} l'emporte ! Bilan : ${rec.w} victoire${rec.w>1?'s':''}, ${rec.l} défaite${rec.l>1?'s':''}.`); }
+  checkTrophies(); saveGame();
+}
+
+// =====================================================================
+//                        RÉSERVE SAUVAGE
+// =====================================================================
+(function(){
+  const pool = TOWER_POOL.slice(-16).map((id, i) => [id, 50, 58, i < 8 ? 3 : 2]);
+  pool.push([MORPHIX, 45, 55, 3]);
+  defineRoute('reserve', 'Réserve Sauvage', {w:44, h:40, seed:99, entries:[{side:'s', at:20, span:3},{side:'n', at:20}], lakes:4, forest:65, grass:32, rocks:200,
+    wild: pool, lv:[50,58], items:['hypercapsule','superbonbon','restes','hypercapsule','superbonbon'], branches:5, sign:['Réserve Sauvage','Créatures rares. Les chromatiques y sont plus fréquentes.']});
+  SPAWN.reserve = findFree(MAPS.reserve.rows, 21, 36);
+})();
+async function reserveGuide(){
+  if (await ask('Garde : Champion ! La Réserve Sauvage abrite des créatures rares, et les chromatiques y sont 4 fois plus fréquentes. Je t\'y emmène ?') !== 0) return;
+  busy = true; await fadeTo(async () => { const [x,y] = SPAWN.reserve; gotoMap('reserve', x, y, 'u'); }); busy = false;
+}
+async function reserveExit(){
+  if (await ask('Garde : Tu veux retourner à Solaria ?') !== 0) return;
+  busy = true; await fadeTo(async () => { const [x,y] = SPAWN.ville8; gotoMap('ville8', x, y, 'd'); }); busy = false;
+}
+
+// =====================================================================
+//                            JOURNAL
+// =====================================================================
+async function journalMenu(){
+  ensureMeta(); checkTrophies();
+  while (true){
+    const nq = QUESTS.filter(q => S.quests[q.id]==='done').length, nt = Object.keys(S.trophies).length;
+    const c = await menu([`Histoire`, `Quêtes (${nq}/${QUESTS.length})`, `Trophées (${nt}/${TROPHIES.length})`, 'Tour et défis', 'Retour'], {cls:'side', title:'Journal'});
+    if (c < 0 || c === 4) return;
+    if (c === 0){
+      const done = STORY_TITLES.slice(0, S.story).map((t,i) => `<div class="jrow done"><b>Chapitre ${i+1}</b> — ${t}</div>`).join('');
+      await infoPanel('Histoire — L\'Ordre de l\'Éclipse', (done || '<div class="jrow">Rien de particulier pour l\'instant… mais des rumeurs circulent sur la Route 2.</div>') + `<div class="jrow next">${storyHint()}</div>`);
+    }
+    if (c === 1){
+      const rows = QUESTS.map(q => { const st = S.quests[q.id]; if (!st) return `<div class="jrow locked"><b>???</b> — Parle aux habitants pour découvrir cette quête.</div>`;
+        return `<div class="jrow ${st==='done'?'done':''}"><b>${q.title}</b>${st==='done' ? ' ✔︎' : q.check() ? ' <span class="ready">objectif atteint !</span>' : ''}<br>${q.goal}</div>`; }).join('');
+      await infoPanel('Quêtes', rows);
+    }
+    if (c === 2){
+      const rows = TROPHIES.map(([id, n, d]) => `<div class="jrow ${S.trophies[id]?'done':'locked'}">${S.trophies[id] ? '🏆' : '🔒'} <b>${n}</b><br>${d}</div>`).join('');
+      await infoPanel('Trophées', rows);
+    }
+    if (c === 3){
+      const T = S.tower, ch = Object.entries(S.challenges);
+      const rows = `<div class="jrow"><b>Tour de combat</b><br>Série en cours : ${T.streak} · Meilleure série : ${T.best} · Points Combat : ${T.pc}</div>` +
+        `<div class="jrow"><b>Revanches d'arène</b><br>${Object.keys(S.rematchWins).length} champion${Object.keys(S.rematchWins).length>1?'s':''} sur 8 battus en revanche</div>` +
+        `<div class="jrow"><b>Défis entre proches</b><br>${ch.length ? ch.map(([n, r]) => `${n} : ${r.w} V / ${r.l} D`).join('<br>') : 'Aucun défi pour l\'instant. Menu Échanges → Partager mon équipe.'}</div>`;
+      await infoPanel('Tour et défis', rows);
+    }
+  }
+}
+
+// =====================================================================
+//                         APRÈS CHAQUE COMBAT
+// =====================================================================
+const _runBattle = runBattle;
+runBattle = async function(cfg){
+  const r = await _runBattle(cfg);
+  try { checkTrophies(); } catch(e){}
+  return r;
+};
+
+// ---------------- Admin ----------------
+async function adminStory(){
+  ensureMeta();
+  while (true){
+    const v = await menu([`Étape de l'histoire : ${S.story}/${STORY.length}`, 'Terminer toutes les quêtes', 'Débloquer tous les trophées', 'Points Combat +100', 'Réinitialiser la série de la Tour', 'Revanches disponibles aujourd\'hui', 'Retour'], {cls:'side', title:'Histoire, quêtes, Tour'});
+    if (v < 0 || v === 6) return;
+    if (v === 0){ const n = await numberInput('Étape de l\'histoire (0 à 7)', S.story, 0, STORY.length); if (n !== null){ S.story = n; await say('Étape mise à jour. Change de carte pour voir l\'effet.'); } }
+    if (v === 1){ QUESTS.forEach(q => S.quests[q.id] = 'done'); await say('Toutes les quêtes sont terminées.'); }
+    if (v === 2){ TROPHIES.forEach(t => S.trophies[t[0]] = S.trophies[t[0]] || Date.now()); await say('Tous les trophées sont débloqués.'); }
+    if (v === 3){ S.tower.pc += 100; await say(`Points Combat : ${S.tower.pc}.`); }
+    if (v === 4){ S.tower.streak = 0; await say('Série remise à zéro.'); }
+    if (v === 5){ S.rematch = {}; await say('Champions et Hugo acceptent de nouveau une revanche aujourd\'hui.'); }
   }
 }
 
