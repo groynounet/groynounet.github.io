@@ -143,6 +143,25 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
   .rb{width:min(10vh,70px);height:min(10vh,70px)}
 }
 
+.shinystar{color:#e8a010;font-weight:900;margin-left:2px;text-shadow:0 0 4px rgba(255,210,80,.8)}
+.dc.shiny{box-shadow:inset 0 0 0 calc(var(--u)*1) #f0c040}
+.dc.shiny::after{content:'✦';position:absolute;margin:calc(var(--u)*-26) 0 0 calc(var(--u)*-6);color:#e8a010;font-size:1.2em}
+.dc{position:relative}
+.eggline{display:flex;align-items:center;gap:calc(var(--u)*2);margin:0 calc(var(--u)*3) calc(var(--u)*3);font-size:.7em;color:#5a5070;flex-wrap:wrap}
+.eggline img{width:calc(var(--u)*16);height:calc(var(--u)*16)}
+.menu.plist{max-height:calc(100% - var(--u)*36)}
+.mappanel{padding:calc(var(--u)*4)}
+.wmap{display:block;width:100%;height:calc(100% - var(--u)*48);border-radius:calc(var(--u)*4);box-shadow:inset 0 0 0 2px #8a6a3a}
+.wminfo{margin-top:calc(var(--u)*3);background:#fffdf4;border:calc(var(--u)*1.2) solid #b8b0d0;border-radius:calc(var(--u)*3);padding:calc(var(--u)*2) calc(var(--u)*5);font-size:.72em;line-height:1.35;min-height:calc(var(--u)*26)}
+.hatchp{background:radial-gradient(circle,#fff8e0,#d8c8f0);display:grid;place-items:center}
+.hatch{position:relative;width:calc(var(--u)*100);height:calc(var(--u)*100)}
+.hatch img{position:absolute;inset:0;width:100%;height:100%}
+.hatch .egg{animation:wob .5s infinite ease-in-out}
+.hatch .baby{opacity:0;transform:scale(.4);transition:all .5s}
+.hatchp.flash{background:#fff}
+.hatchp.born .egg{display:none}.hatchp.born .baby{opacity:1;transform:scale(1)}
+@keyframes wob{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+
 </style>
 </head>
 <body>
@@ -1161,8 +1180,14 @@ function charCanvas(look, dir, step, mult){
 // ======================================================================
 const MON_CACHE = {};
 const FURRY = new Set(['quad','biped','bat','bird','bug']);
-function monCanvas(id, back, size){
-  size = size || 128; const key = id+'|'+(back?1:0)+'|'+size;
+function hueShift(hex, deg){ let n=parseInt(hex.slice(1),16), r=(n>>16)/255, g=((n>>8)&255)/255, b=(n&255)/255; const mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2; let h=0, s=0;
+  if (mx!==mn){ const d=mx-mn; s = l>0.5 ? d/(2-mx-mn) : d/(mx+mn); h = mx===r ? (g-b)/d+(g<b?6:0) : mx===g ? (b-r)/d+2 : (r-g)/d+4; h/=6; }
+  h = (h + deg/360) % 1; s = Math.min(1, s*1.1 + 0.08);
+  const q = l<0.5 ? l*(1+s) : l+s-l*s, p = 2*l-q, f = t => { t=(t+1)%1; return t<1/6 ? p+(q-p)*6*t : t<1/2 ? q : t<2/3 ? p+(q-p)*(2/3-t)*6 : p; };
+  return '#'+[f(h+1/3),f(h),f(h-1/3)].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join(''); }
+function shinyStyle(id){ const s = SPECIES[id].s, d = 120 + (id*37)%120; return Object.assign({}, s, {c: hueShift(s.c, d), c2: hueShift(s.c2, d*0.6)}); }
+function monCanvas(id, back, size, shiny){
+  size = size || 128; const key = id+'|'+(back?1:0)+'|'+size+(shiny?'s':'');
   if (MON_CACHE[key]) return MON_CACHE[key];
   const cv = mkCanvas(size,size), c = cv.getContext('2d');
   const sp = SPECIES[id];
@@ -1171,9 +1196,10 @@ function monCanvas(id, back, size){
   c.translate(50,96); c.scale(sc,sc); c.translate(-50,-96);
   if (back){ c.translate(100,0); c.scale(-1,1); }
   if (sp.leg){ const tc = TYPES[sp.t].c; const g = c.createRadialGradient(50,58,4,50,58,48); g.addColorStop(0, rgba(shade(tc,0.5),0.55)); g.addColorStop(0.6, rgba(tc,0.22)); g.addColorStop(1, rgba(tc,0)); c.fillStyle=g; c.beginPath(); c.arc(50,58,48,0,7); c.fill(); }
-  drawMon(c, sp.s, back, id, size);
+  const sty = shiny ? shinyStyle(id) : sp.s;
+  drawMon(c, sty, back, id, size);
   c.restore();
-  finishMon(c, size, sp.s, id);
+  finishMon(c, size, sty, id);
   MON_CACHE[key]=cv; return cv;
 }
 function finishMon(c, size, s, id){
@@ -1298,6 +1324,8 @@ function drawMon(c, s, back, id, px){
       if (X.has('spiral') && !back){ c.strokeStyle=rgba(shade(C,-0.4),0.6); c.lineWidth=1.2; c.beginPath(); for(let a=0;a<12;a+=0.3){ const r=a*1.1; c.lineTo(50+Math.cos(a)*r, 76+Math.sin(a)*r); } c.stroke(); }
       if (X.has('flamehead')) { flame(50,44,1.5,0); flame(37,48,0.95,-0.5); flame(63,48,0.95,0.5); }
       if (X.has('halo')) halo(50,36);
+      if (X.has('crown')) glow('#ffd84a',10,()=>P([[36,46],[37,32],[43,40],[50,29],[57,40],[63,32],[64,46]],'#ffd84a'));
+      if (X.has('dots')) { [[36,58],[62,56],[56,82],[40,80]].forEach(([x,y])=>E(x,y,3,2.4,shade(C2,0.2))); }
       E(32,90,8,4.5,D); E(68,90,8,4.5,D);
       eyes(50,62,9,5);
       mouth(50,72,4.5);
@@ -1316,6 +1344,8 @@ function drawMon(c, s, back, id, px){
       if (X.has('horns')) horns(50,26,8);
       if (X.has('spikes')) { P([[34,20],[38,30],[30,30]],'#ffb040'); P([[66,20],[70,30],[62,30]],'#ffb040'); }
       E(50,36,16,15,C);
+      if (X.has('leafhead')) { P([[50,22],[44,8],[56,14]],'#5ab048'); E(50,24,12,5,shade(C,-0.2)); }
+      if (X.has('crown')) glow('#ffd84a',10,()=>P([[38,24],[39,12],[44,18],[50,9],[56,18],[61,12],[62,24]],'#ffd84a'));
       if (X.has('flamehead')) flame(50,22,1.25,0);
       if (X.has('halo')) halo(50,16);
       if (X.has('spiral') && !back){ c.strokeStyle=rgba(shade(C,-0.4),0.6); c.lineWidth=1.1; c.beginPath(); for(let a=0;a<10;a+=0.3){ const r=a*0.9; c.lineTo(50+Math.cos(a)*r, 72+Math.sin(a)*r); } c.stroke(); }
@@ -1339,7 +1369,9 @@ function drawMon(c, s, back, id, px){
       eyes(33,44,0.1,4);
     } break;
     case 'bug': {
+      if (X.has('wings')) { c.save(); c.globalAlpha=0.6; E(52,50,10,16,'#e8f4ff',-0.5); E(66,52,9,14,'#e8f4ff',0.4); c.restore(); }
       [[70,74],[58,70],[46,68]].forEach(([x,y],i)=>E(x,y,12-i,12-i,i%2?C2:C));
+      if (X.has('stripes')) { c.fillStyle=rgba('#1a1a1a',0.75); [[66,64],[56,62]].forEach(([x,y])=>{ c.beginPath(); c.ellipse(x,y+8,2.2,9,0,0,7); c.fill(); }); }
       c.strokeStyle=rgba(OUT,0.7); c.lineWidth=1.6; for(let i=0;i<4;i++){ c.beginPath(); c.moveTo(44+i*9,80); c.lineTo(42+i*9,88); c.stroke(); }
       E(32,62,15,15,C);
       if (X.has('antenna')) { c.strokeStyle=rgba(OUT,0.8); c.lineWidth=1.2; c.beginPath(); c.moveTo(26,49); c.quadraticCurveTo(20,40,20,34); c.moveTo(36,48); c.quadraticCurveTo(40,40,40,32); c.stroke(); E(20,33,3,3,'#e04848'); E(40,31,3,3,'#e04848'); }
@@ -1422,6 +1454,40 @@ function drawMon(c, s, back, id, px){
         c.strokeStyle='rgba(255,255,255,0.3)'; c.lineWidth=0.8; c.beginPath(); c.moveTo(56,90); c.quadraticCurveTo(41+i*6, 60, 21+i*14,44+Math.abs(i-2.5)*8); c.stroke(); }
       if (X.has('spikes')) { [[40,44],[56,36],[72,44]].forEach(([x,y])=>P([[x-5,y+4],[x,y-12],[x+5,y+4]],'#fff0e0')); }
       eyes(26,68,5,3.6); blush(20,76);
+    } break;
+    case 'fish': {
+      P([[74,62],[96,44],[90,64],[96,84]], shade(C,-0.1));
+      if (X.has('crest')) P([[36,48],[50,24],[66,30],[70,50]], shade(C2,-0.1)); else P([[44,50],[56,36],[64,50]], shade(C,-0.15));
+      E(50,64,30,19,C);
+      belly(46,72,20,8);
+      c.strokeStyle=rgba(shade(C,-0.4),0.45); c.lineWidth=0.8; for (let i=0;i<5;i++) for (let j=0;j<3;j++){ c.beginPath(); c.arc(46+i*6, 56+j*7, 3.5, -0.9, 0.9); c.stroke(); }
+      if (X.has('fin')) { P([[48,74],[56,90],[62,76]], shade(C2,-0.2)); }
+      if (X.has('spikes')) { [[40,48],[48,44],[56,44]].forEach(([x,y])=>P([[x-3,y+3],[x,y-8],[x+3,y+3]],'#fff0e0')); }
+      c.strokeStyle=rgba(shade(C,-0.5),0.6); c.lineWidth=1; c.beginPath(); c.moveTo(32,56); c.quadraticCurveTo(29,64,32,72); c.stroke();
+      eyes(26,60,0.1,4.2);
+      if (!back){ c.strokeStyle=rgba(shade(C,-0.7),0.8); c.lineWidth=1; c.beginPath(); c.moveTo(19,68); c.quadraticCurveTo(22,70,25,68); c.stroke(); }
+      c.fillStyle='rgba(255,255,255,0.3)'; c.beginPath(); c.ellipse(42,52,10,3,-0.2,0,7); c.fill();
+    } break;
+    case 'jelly': {
+      c.save(); c.globalAlpha=0.85;
+      c.strokeStyle=rgba(shade(C,-0.2),0.8); c.lineWidth=2.4;
+      for (let i=0;i<6;i++){ const x = 32+i*7; c.beginPath(); c.moveTo(x,62); c.bezierCurveTo(x-5,72,x+5,80,x-2,94); c.stroke(); }
+      glow(shade(C,0.3), 22, () => { c.beginPath(); c.moveTo(20,62); c.bezierCurveTo(20,20,80,20,80,62); c.quadraticCurveTo(70,68,60,63); c.quadraticCurveTo(50,70,40,63); c.quadraticCurveTo(30,68,20,62); c.closePath(); c.fillStyle=shadeFill(20,26,80,66,C); c.fill(); outline(C); });
+      c.restore();
+      c.fillStyle='rgba(255,255,255,0.45)'; c.beginPath(); c.ellipse(36,38,8,4,-0.6,0,7); c.fill();
+      E(50,48,7,5,shade(C2,0.1));
+      if (X.has('crown')) glow('#ffd84a',10,()=>P([[38,28],[39,16],[44,22],[50,13],[56,22],[61,16],[62,28]],'#ffd84a'));
+      eyes(50,50,8,3.6); mouth(50,57,3);
+    } break;
+    case 'flower': {
+      c.strokeStyle='#3a8a2a'; c.lineWidth=4; c.beginPath(); c.moveTo(50,94); c.quadraticCurveTo(46,74,50,58); c.stroke();
+      E(38,82,10,4,'#4fae46',0.5); E(62,78,10,4,'#5fc04a',-0.5);
+      if (X.has('vine')) { c.strokeStyle='#2f7a2a'; c.lineWidth=1.6; c.beginPath(); c.moveTo(50,88); c.bezierCurveTo(26,84,22,62,30,52); c.moveTo(50,86); c.bezierCurveTo(74,82,78,60,70,50); c.stroke(); E(30,52,4,2.6,'#5fc04a',0.8); E(70,50,4,2.6,'#5fc04a',-0.8); }
+      const np = X.has('crown') ? 10 : 7, pr = X.has('crown') ? 15 : 12;
+      for (let k=0;k<np;k++){ const a = k/np*Math.PI*2; E(50+Math.cos(a)*pr, 44+Math.sin(a)*pr, 9, 6, C, a); }
+      E(50,44,12,12,C2);
+      if (X.has('crown')) glow('#ffd84a',10,()=>P([[40,24],[41,14],[45,19],[50,11],[55,19],[59,14],[60,24]],'#ffd84a'));
+      eyes(50,43,5,3.2); mouth(50,49,2.6); blush(42,48); blush(58,48);
     } break;
     case 'serpent': {
       if (X.has('wings')) wings(54,46,'#e8fff8');
@@ -1506,6 +1572,137 @@ function vignette(W,H){
   const v = c.createRadialGradient(W/2,H/2,H*0.35,W/2,H/2,W*0.75); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(10,5,20,0.35)'); c.fillStyle=v; c.fillRect(0,0,W,H);
   VIGNETTE = cv; return cv;
 }
+
+// ====================== LUMITERRA — EXTENSION (plus de 150 créatures) ======================
+// [noms des stades], type, silhouette, couleur, couleur 2, attributs (cumulés par stade), évolution ('n' niveau | nom de pierre pour le dernier stade), habitats, description
+// habitat : 'carte' (stade 1) ou 'carte:i' (stade i+1) ; 'peche:carte' pour la pêche
+const FAMILIES = [
+ [['Fumeron','Cendreux','Volcaste'],'FEU','quad','#8a6a5a','#ffb060',[['flametail'],['ears'],['horns','mane']],'n','route2,route4:1,mont:2','Il crache des volutes de fumée quand il est content.'],
+ [['Flammelle','Pyrolys'],'FEU','butterfly','#ff8a3a','#ffe07a',[['antenna'],[]],'n','route4,mont:1','Ses ailes laissent derrière elle une traînée d\'étincelles.'],
+ [['Lézarde','Brasaurus'],'FEU','biped','#d8602a','#ffd27a',[['tail'],['flamehead','spikes']],'n','grotte,mont:1','Ce petit lézard aime dormir sur les pierres chaudes.'],
+ [['Chandelin','Lustrembre'],'FEU','blob','#f4ead0','#ffb040',[['flamehead'],['halo']],'pierrefeu','grotte','Sa petite flamme ne s\'éteint jamais, même sous la pluie.'],
+ [['Dragonnet','Draconyx'],'FEU','serpent','#c83a2a','#ffd060',[['crest'],['wings']],'n','mont','Un jeune dragon très rare qui vit sur les hauteurs.'],
+ [['Fretin','Barbillon','Poissonor'],'EAU','fish','#e8a040','#fff0c0',[[],['fin'],['crest']],'n','peche:bourg,peche:ville1,peche:route2:1,peche:ville2:1','Le poisson le plus courant des rivières de Lumiterra.'],
+ [['Méduline','Méduroi'],'EAU','jelly','#c8a8f8','#ffffff',[[],['crown']],'pierreeau','peche:ville2','Elle dérive au gré des courants en brillant doucement.'],
+ [['Crabouille','Pinçor'],'EAU','shell','#e86a4a','#ffe0c8',[[],['spikes']],'n','route2,peche:ville2','Il marche de travers et pince tout ce qui bouge.'],
+ [['Loutrin','Loutrage'],'EAU','quad','#8a6040','#f0dcc0',[['ears','tail'],['whisk']],'n','route2,route4:1','Joueur, il glisse sur les berges boueuses.'],
+ [['Anguilux','Murénor'],'EAU','serpent','#4a8a9a','#c8f0e8',[[],['crest']],'n','peche:ville2,peche:route2','Une anguille qui produit de petites lueurs dans l\'eau sombre.'],
+ [['Corailou','Récifor'],'EAU','crystal','#ff8aa0','#fff0f4',[[],['gem']],'n','peche:ville2:0','Il pousse lentement sur les récifs, comme un corail vivant.'],
+ [['Carpeau','Dragocarpe'],'EAU','fish','#e84a3a','#ffd8a0',[[],['crest','spikes']],'n','peche:bourg,peche:ville1,peche:route2','Faible et maladroit... mais sa forme évoluée est redoutée de tous.'],
+ [['Manchotin','Manchoroi'],'EAU','biped','#2a2a3a','#ffffff',[[],['crown']],'n','peche:ville2,mont:1','Il plonge dans l\'eau glacée sans jamais avoir froid.'],
+ [['Bourgeon','Floralie','Floréa'],'PLA','flower','#ff8ac0','#ffe060',[[],['vine'],['crown']],'pierreplante','route1,route2:1','Un bourgeon timide qui s\'ouvre au premier rayon de soleil.'],
+ [['Cactou','Cactoros'],'PLA','rock','#5aa848','#f0ff90',[['spikes'],['arms']],'n','route4','Ses épines sont douces au toucher... sauf quand il est fâché.'],
+ [['Glandou','Chênor'],'PLA','biped','#9a6a3a','#7ac850',[['leafhead'],['horns']],'n','route1,route2,route4:1','Il se déguise en gland pour échapper aux prédateurs.'],
+ [['Brindille','Ramure'],'PLA','bug','#8a6a3a','#a8c870',[['antenna'],['wings']],'n','route2','On le confond avec une branche morte.'],
+ [['Mousseline','Lichenor'],'PLA','blob','#6a9a4a','#c8e8a0',[['sprout'],['dots']],'n','grotte,route4:1','Une boule de mousse qui adore l\'humidité des grottes.'],
+ [['Ampoulin','Lumandre'],'FOU','blob','#fff0a0','#ffd020',[['bolt'],['halo']],'pierrefoudre','route2,route4','Il s\'allume quand il est content, comme une ampoule.'],
+ [['Bzzbeille','Reinvolt'],'FOU','bug','#f0c820','#2a2a2a',[['wings','stripes'],['antenna','crown']],'n','route1,route4:1','Ses ailes vibrent si vite qu\'elles produisent de l\'électricité.'],
+ [['Dynamouse','Turbinor'],'FOU','quad','#9aa0b0','#f0e060',[['ears','bolt'],['stripes']],'n','route4','Il court dans une roue invisible pour se recharger.'],
+ [['Gravillon','Granitor','Basaltor'],'ROC','rock','#b0a898','#e0d8c8',[[],['arms'],['spikes']],'n','route1,grotte,mont:1','Un petit galet vivant qui roule le long des chemins.'],
+ [['Fossilou','Ptérolithe'],'ROC','bird','#9a8a70','#d8c8a8',[['crest'],['longtail']],'n','grotte','Une créature disparue... qu\'on croise pourtant encore dans les grottes.'],
+ [['Taupinet','Taupéroc'],'ROC','quad','#7a5a4a','#e8b0a0',[['ears'],['horns']],'n','route2,grotte','Il creuse des galeries à toute vitesse.'],
+ [['Pépiaile','Rapaçon','Aigleroi'],'AIR','bird','#a8784a','#f8e8d0',[[],['crest'],['longtail']],'n','route1,route4:1,mont:2','Un oisillon courageux qui défie même les plus grands.'],
+ [['Nimbule','Cumulor'],'AIR','blob','#f4f8ff','#c8d8f0',[[],['halo']],'n','mont,route4','Un petit nuage vivant qui pleure quand il est triste.'],
+ [['Plumetis','Plumenvol'],'AIR','butterfly','#a8d8f0','#ffffff',[['antenna'],[]],'n','route1,route4','Si léger qu\'il se laisse porter par la moindre brise.'],
+ [['Fantômette','Hantise'],'OMB','ghost','#a898c8','#f0e8ff',[[],['arms','horns']],'pierrelune','grotte,route4','Elle aime faire sursauter les promeneurs la nuit.'],
+ [['Corbelet','Corvinoir'],'OMB','bird','#2a2a3a','#6a5a8a',[['crest'],['longtail']],'n','route1,route2,route4:1','On dit qu\'il collectionne les objets brillants.'],
+ [['Araignoir','Tisseuse'],'OMB','bug','#3a2a4a','#c83a5a',[['antenna'],['stripes']],'n','grotte,route4','Elle tisse des toiles invisibles dans l\'obscurité.'],
+ [['Chatombre','Félinuit'],'OMB','quad','#3a3050','#c8a0f0',[['ears','tail'],['gem']],'n','route2,route4','Il disparaît dans l\'ombre dès qu\'on le regarde.'],
+ [['Lucion','Lucilia'],'LUM','butterfly','#fff0b0','#ffb8e0',[['antenna'],['halo']],'pierresoleil','route4,mont','Ses ailes s\'illuminent comme des lucioles au crépuscule.'],
+ [['Étoilin','Stellaris'],'LUM','crystal','#ffe070','#ffffff',[[],['halo']],'n','mont,grotte','Il serait tombé du ciel lors d\'une pluie d\'étoiles.'],
+ [['Agnelux','Aurimouton'],'LUM','quad','#fffaf0','#f0d870',[['mane'],['halo','horns']],'n','route1,route4:1','Sa laine brille si fort qu\'il éclaire les nuits d\'hiver.'],
+ [['Pixlune','Fééria'],'LUM','biped','#ffc8e8','#ffffff',[['wings'],['halo']],'n','route4,mont','Une petite fée espiègle qui adore les fleurs.'],
+ [['Lapinou','Lapinade'],'NOR','quad','#e8e0d8','#ffc8c8',[['ears','tail'],['whisk']],'n','route1,route2','Il bondit partout et ne tient jamais en place.'],
+ [['Ourson','Ursaroc','Grizzlor'],'NOR','biped','#9a6a40','#e8c898',[['ears'],['tail'],['spikes']],'n','route2,route4:1,mont:2','Un ourson gourmand qui adore le miel des Bzzbeille.'],
+ [['Chaton','Félinor'],'NOR','quad','#f0b060','#fff0d8',[['ears','tail'],['whisk','stripes']],'n','route1,ville1','Il ronronne si fort qu\'on l\'entend de loin.'],
+ [['Porcinet','Sanglor'],'NOR','quad','#f0a8b0','#ffe0e0',[['ears'],['teeth','horns']],'n','route2,route4','Il fouille la terre à la recherche de truffes.'],
+ [['Morphix'],'NOR','blob','#d8a0f0','#f4e0ff',[[]],'','route4,mont','Il peut prendre l\'apparence de n\'importe quelle créature. À la pension, il s\'entend avec tout le monde.'],
+ [['Pigeonnet','Colombelle'],'NOR','bird','#a8a8b8','#f0f0f8',[[],['crest']],'n','route1,ville1,ville2','On le voit dans toutes les villes, picorant les miettes.'],
+ [['Escarbot','Coquimace'],'PLA','shell','#c8a070','#a8d870',[[],['spikes']],'n','route1,route2','Il avance lentement mais sûrement, sa maison sur le dos.'],
+ [['Piquelin','Hérissor'],'NOR','quad','#8a7060','#f0e0c8',[['ears','spikes'],['mane']],'n','route2,route4','Il se roule en boule hérissée au moindre danger.'],
+ [['Tortillon','Tortoroc'],'EAU','shell','#5a9a6a','#e8e0a0',[[],['spikes']],'n','route2,peche:ville1','Il peut rester des heures sous l\'eau sans respirer.'],
+ [['Rainette','Crapaudor'],'EAU','blob','#5ac86a','#f0ffc0',[[],['crown']],'n','route2,peche:bourg,route4:1','Elle chante à la tombée de la nuit près des mares.'],
+ [['Amanite','Amanitor'],'OMB','mush','#8a3ac8','#f4e8ff',[['dots'],['crown']],'n','grotte,route4','Ne la touchez surtout pas : ses spores font dormir.'],
+ [['Quartzou','Quartzor'],'ROC','crystal','#e8e8f0','#c8c8e0',[[],['gem']],'n','grotte,mont','Ses cristaux chantent quand le vent passe dessus.'],
+ [['Éclipsia'],'LUM','crystal','#2a2a4a','#ffd84a',[['halo','gem']],'','','Créature mythique. On ne la voit qu\'une fois toutes les éclipses, au sommet du Mont Céleste.']
+];
+const SHAPE_PROFILE = { quad:[1,1.2,0.9,1.1], blob:[1.3,0.9,1,0.8], biped:[1.1,1.1,1,0.9], bird:[0.9,1,0.8,1.3], bug:[0.9,1,1,1.1], rock:[1,1.1,1.5,0.5],
+  fish:[0.9,1,0.8,1.3], jelly:[1.1,0.8,1.2,0.9], flower:[1,1,1.2,0.9], crystal:[1,0.9,1.4,0.7], ghost:[0.8,1,0.8,1.4], butterfly:[0.9,0.9,0.8,1.3], serpent:[1.1,1.2,0.9,1], shell:[0.9,1,1.5,0.6], mush:[1,1.1,1.1,0.8], bat:[0.9,1,0.8,1.3] };
+const FAMILY_START = SPECIES.length;
+const HABITATS = [];
+FAMILIES.forEach((F, fi) => {
+  const [names, t, sh, c, c2, xs, evo, hab, desc] = F;
+  const ids = names.map((_,k) => SPECIES.length + k);
+  const n = names.length, totals = n===3 ? [290,390,500] : n===2 ? [300,430] : [300];
+  const prof = SHAPE_PROFILE[sh] || [1,1,1,1], ps = prof.reduce((a,b)=>a+b,0);
+  let acc = [];
+  names.forEach((nm, k) => {
+    acc = acc.concat(xs[k] || []);
+    const tot = totals[k];
+    const b = prof.map(p => Math.round(tot * p / ps));
+    const sp = { n:nm, t, b, cr: n===1 ? 35 : [190,90,45][k], s:{sh, c: k ? shade(c, -0.08*k) : c, c2, x:acc.slice()},
+      d: k===0 ? desc : desc + (k===n-1 ? ' Sa forme évoluée est bien plus puissante.' : ' Il grandit et gagne en force.') };
+    if (k < n-1){
+      const last = k === n-2;
+      if (last && evo && evo !== 'n') sp.evoItem = {[evo]: ids[k+1]};
+      else sp.evo = [n===3 ? (k===0 ? 16 : 34) : 18 + (fi*7)%14, ids[k+1]];
+    }
+    SPECIES.push(sp);
+  });
+  if (names[0]==='Éclipsia'){ SPECIES[ids[0]].leg = true; SPECIES[ids[0]].cr = 3; SPECIES[ids[0]].b = [105,115,105,115]; }
+  (hab ? hab.split(',') : []).forEach(h => { const p = h.split(':'); if (p[0]==='peche') HABITATS.push({fish:true, map:p[1], id:ids[+(p[2]||0)] || ids[0]}); else HABITATS.push({map:p[0], id:ids[+(p[1]||0)] || ids[0]}); });
+});
+const MORPHIX = SPECIES.findIndex(s => s && s.n==='Morphix');
+const ECLIPSIA = SPECIES.findIndex(s => s && s.n==='Éclipsia');
+// stades / formes de base
+(function(){ SPECIES.forEach((s,i)=>{ if(!s || i < FAMILY_START) return; if(!s.stage) s.stage=1; if(s.evo) SPECIES[s.evo[1]].stage = s.stage+1; if(s.evoItem) Object.values(s.evoItem).forEach(t => SPECIES[t].stage = s.stage+1); if (s.leg) s.stage = 3; });
+  SPECIES.forEach((s,i)=>{ if(!s) return; if(s.evo) PREVO[s.evo[1]] = i; if(s.evoItem) Object.values(s.evoItem).forEach(t => PREVO[t] = i); }); })();
+function baseForm(id){ let g = 0; while (PREVO[id] && g++ < 5) id = PREVO[id]; return id; }
+
+// tables de rencontres : les nouvelles créatures rejoignent les cartes
+const FISH = { bourg:{lv:[5,10], list:[]}, ville1:{lv:[8,14], list:[]}, route2:{lv:[10,16], list:[]}, ville2:{lv:[15,26], list:[]} };
+HABITATS.forEach(h => {
+  if (h.fish){ if (FISH[h.map]) FISH[h.map].list.push([h.id, SPECIES[h.id].stage > 1 ? 4 : 12]); return; }
+  const m = MAPS[h.map]; if (!m) return;
+  if (!m.wild){ m.wild = []; m.lv = m.lv || [4,8]; }
+  const lv = m.lv || [5,10], st = SPECIES[h.id].stage;
+  const lo = Math.max(2, lv[0] + (st-1)*4), hi = lv[1] + (st-1)*4;
+  m.wild.push([h.id, lo, hi, h.id===MORPHIX ? 3 : st > 1 ? 4 : 9]);
+});
+// les villes ont des hautes herbes ? non : on garde leurs habitants pour la pêche uniquement
+['ville1','ville2'].forEach(k => { delete MAPS[k].wild; });
+
+// capacités supplémentaires
+MOVES.vol = ['Vol','AIR',90,95,15];
+MOVES.morphose = ['Morphose','NOR',0,100,10,{transform:true}];
+const _learnset = learnset;
+learnset = function(id){
+  if (id === MORPHIX) return [[1,'morphose']];
+  if (id === ECLIPSIA) return [[1,'lumsacree'],[1,'neant'],[1,'soin'],[1,'astral']];
+  return _learnset(id);
+};
+
+// objets clés et nouveaux objets
+Object.assign(ITEMS, {
+  canne:{n:'Canne à pêche', p:0, key:true, d:'Face à l\'eau, appuie sur A pour pêcher.'},
+  velo:{n:'Vélo', p:6000, key:true, ride:'velo', d:'Pour rouler deux fois plus vite. Utilise-le depuis le sac.'},
+  voiture:{n:'Voiture', p:35000, key:true, ride:'voiture', d:'Trois fois plus rapide, mais pas dans les hautes herbes.'},
+  csvol:{n:'CS Vol', p:0, key:true, cs:'vol', d:'Apprend Vol à une créature. Elle pourra te transporter vers une ville déjà visitée.'},
+  repousse:{n:'Repousse', p:350, repel:120, d:'Éloigne les créatures sauvages pendant 120 pas.'},
+  superrepousse:{n:'Super Repousse', p:700, repel:250, d:'Éloigne les créatures sauvages pendant 250 pas.'}
+});
+SHOPS[0].push('repousse','velo');
+SHOPS[1].push('repousse','superrepousse');
+SHOPS[2].push('superrepousse');
+SHOPS[3].push('repousse','voiture');
+GYMS[2].gift = 'csvol';
+
+// PNJ supplémentaires
+MAPS.ville2.npcs.push({x:7,y:12,look:'old',dir:'d',gift:'canne',giftFlag:'canne',giftOne:true,text:['Ah, un jeune dresseur ! Tu aimes la pêche ?','Tiens, prends ma vieille canne. Face à l\'eau, appuie sur A pour la lancer !']});
+MAPS.ville1.buildings[3].npc = {name:'Mamie Pension', look:'old', role:'pension', text:[]};
+MAPS.mont.npcs.push({x:17,y:3,look:'legend',dir:'d',show:S=>S.flags.champion && Object.keys(S.caught).length >= 100 && !S.flags['leg'+ECLIPSIA],legend:ECLIPSIA,lvl:60,text:[]});
+MAPS.bourg.npcs.push({x:13,y:11,look:'boy',dir:'l',wander:true,text:['Mon grand frère dit qu\'il existe des créatures aux couleurs différentes.','Il les appelle les chromatiques. Elles brillent quand elles apparaissent !']});
+const TOWNS = ['bourg','ville1','ville2','ville3','ville4','mont'];
 
 // ====================== LUMITERRA — EFFETS VISUELS ======================
 // Particules de combat (coordonnées logiques 240×176)
@@ -1687,6 +1884,14 @@ function cloudShadows(c, camX, camY, t){
   c.restore();
 }
 
+function sparkleFx(side){
+  const at = POS[side], r = Math.random;
+  for (let i=0;i<14;i++){ const a = r()*Math.PI*2, d = 14+r()*26, dl = r()*0.6; addP({life:1.4, draw:(c,p,k)=>{ const kk = clamp((k*1.4-dl)/0.6,0,1); if (kk<=0||kk>=1) return;
+    const x = at.x + Math.cos(a)*d, y = at.y + Math.sin(a)*d*0.8, sz = 4*Math.sin(kk*Math.PI);
+    c.globalCompositeOperation='lighter'; c.fillStyle=`rgba(255,250,200,${Math.sin(kk*Math.PI)})`; c.translate(x,y); c.rotate(kk*2);
+    c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
+}
+
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -1729,9 +1934,12 @@ function movesAt(id, lvl){
   const uniq = []; ls.forEach(m => { const i = uniq.indexOf(m); if (i>=0) uniq.splice(i,1); uniq.push(m); });
   return uniq.slice(-4);
 }
-function makeMon(id, lvl){
+function shinyRate(){ return (S && S.admin && S.admin.shinyBoost) ? 0.25 : 1/256; }
+function makeMon(id, lvl, opts){
+  opts = opts || {};
   const m = { id, lvl, xp: xpFor(lvl), iv:[rnd(16),rnd(16),rnd(16),rnd(16)], st:null, slp:0,
     moves: movesAt(id,lvl).map(k => ({id:k, pp:MOVES[k][4]})) };
+  m.shiny = opts.shiny !== undefined ? !!opts.shiny : (!SPECIES[id].leg || Math.random() < 0.5) && Math.random() < shinyRate() * (opts.shinyMul || 1);
   m.hp = calcStats(m).hp; return m;
 }
 function monName(m){ return SPECIES[m.id].n; }
@@ -1754,7 +1962,7 @@ function buildMap(id){
     const tpl = INTERIORS[b.k];
     def = { name: ({center:'Centre de soins', shop:'Boutique', house:'Maison', lab:'Laboratoire', gym:'Arène', ligue:'Ligue de Lumiterra'})[b.k], rows: tpl.rows, interior:true, parent:pm, bIndex:+bi, b };
     const npcs = [];
-    if (b.k === 'house'){ const n = b.npc || {}; npcs.push({x:tpl.npc.x, y:tpl.npc.y, look:n.look||'mom', dir:'d', text:n.text||['Bonjour !'], heal:n.heal, gift:n.gift, giftFlag:n.giftFlag, name:n.name}); }
+    if (b.k === 'house'){ const n = b.npc || {}; npcs.push({x:tpl.npc.x, y:tpl.npc.y, look:n.look||'mom', dir:'d', text:n.text||['Bonjour !'], heal:n.heal, gift:n.gift, giftFlag:n.giftFlag, name:n.name, role:n.role}); }
     else if (tpl.npc) npcs.push(Object.assign({dir:'d'}, tpl.npc, {shop:b.shop}));
     const trainers = [];
     if (b.k === 'gym'){
@@ -1805,6 +2013,8 @@ function gotoMap(id, x, y, dir){
   M = buildMap(id); S.map = id; P.x = x; P.y = y; P.dir = dir || P.dir; P.moving = false;
   S.x = x; S.y = y; S.dir = P.dir;
   M.npcs.forEach(n => { n.x = n.sx; n.y = n.sy; });
+  if (TOWNS.includes(id)){ S.visited = S.visited || {}; S.visited[id] = 1; }
+  if ((M.interior || M.cave) && S.ride) S.ride = null;
   renderMapLayer(M);
   showMapName();
 }
@@ -1951,18 +2161,19 @@ const ST_NAMES = {brn:'BRÛ', psn:'PSN', par:'PAR', slp:'SOM'};
 function stTag(m){ return m.hp<=0 ? '<span class="st ko">K.O.</span>' : m.st ? `<span class="st ${m.st}">${ST_NAMES[m.st]}</span>` : ''; }
 function monImg(id, size, back){ return monCanvas(id, back, size*2).toDataURL(); }
 const IMG_CACHE = {};
-function monSrc(id, back){ const k = id+(back?'b':''); return IMG_CACHE[k] || (IMG_CACHE[k] = monCanvas(id, back, 192).toDataURL()); }
+function monSrc(id, back, shiny){ const k = id+(back?'b':'')+(shiny?'s':''); return IMG_CACHE[k] || (IMG_CACHE[k] = monCanvas(id, back, 192, shiny).toDataURL()); }
+const STAR = '<span class="shinystar" title="Chromatique">✦</span>';
 
 // Équipe : retourne l'index choisi, ou -1
 async function partyScreen(opts){
   opts = opts || {};
   const el = panel('', 'party');
   const draw = () => {
-    el.innerHTML = `<div class="ptitle">${opts.title || 'Équipe'}</div>`;
+    el.innerHTML = `<div class="ptitle">${opts.title || 'Équipe'}</div>` + (S.eggs && S.eggs.length && !opts.noEggs ? `<div class="eggline">${S.eggs.map(e => `<img src="${eggSrc(e.id)}" title="Œuf">`).join('')}<span>${S.eggs.length} œuf${S.eggs.length>1?'s':''} · ${Math.min(...S.eggs.map(e=>e.steps)) < 60 ? 'un œuf va bientôt éclore !' : 'continue à marcher pour les faire éclore'}</span></div>` : '');
   };
   draw();
   const items = S.party.map((m) => { const st = calcStats(m);
-    return { html: `<img src="${monSrc(m.id)}"><div class="pinfo"><div><b>${monName(m)}</b> <span class="lv">Nv.${m.lvl}</span> ${stTag(m)}</div>${hpBar(m.hp, st.hp)}<div class="hpt">${m.hp}/${st.hp} PV</div></div>`,
+    return { html: `<img src="${monSrc(m.id,false,m.shiny)}"><div class="pinfo"><div><b>${monName(m)}</b>${m.shiny?STAR:''} <span class="lv">Nv.${m.lvl}</span> ${stTag(m)}</div>${hpBar(m.hp, st.hp)}<div class="hpt">${m.hp}/${st.hp} PV</div></div>`,
       disabled: opts.filter ? !opts.filter(m) : false }; });
   const r = await menu(items, {cls:'plist', parent:el, cancel: opts.cancel!==false, allowDisabled: !!opts.allowDisabled});
   el.remove(); return r;
@@ -1971,7 +2182,7 @@ function summaryScreen(m){
   return new Promise(resolve => {
     const sp = SPECIES[m.id], st = calcStats(m);
     const next = m.lvl>=100 ? 0 : xpFor(m.lvl+1) - m.xp;
-    const el = panel(`<div class="sum"><div class="sl"><img src="${monSrc(m.id)}"><div><b>${sp.n}</b> Nv.${m.lvl}</div>${typeTag(sp.t)} ${stTag(m)}
+    const el = panel(`<div class="sum"><div class="sl"><img src="${monSrc(m.id,false,m.shiny)}"><div><b>${sp.n}</b>${m.shiny?STAR:''} Nv.${m.lvl}</div>${typeTag(sp.t)} ${stTag(m)}
       <div class="xp">XP avant Nv.${m.lvl+1} : ${next}</div><div class="xp">${evoText(m.id)}</div></div>
       <div class="sr"><table>
       <tr><td>PV</td><td>${m.hp}/${st.hp}</td></tr><tr><td>Attaque</td><td>${st.atk}</td></tr><tr><td>Défense</td><td>${st.def}</td></tr><tr><td>Vitesse</td><td>${st.vit}</td></tr></table>
@@ -2018,6 +2229,10 @@ async function bagMenu(inBattleCtx){
       if (!inBattleCtx){ await say('Ce n\'est pas le moment d\'utiliser ça !'); continue; }
       return {item:k};
     }
+    if (it.key || it.repel){
+      if (inBattleCtx){ await say('Ce n\'est pas le moment d\'utiliser ça !'); continue; }
+      const r = await useKeyItem(k); if (r === 'close') return null; continue;
+    }
     if (it.stone || it.candy){
       if (inBattleCtx){ await say('Ce n\'est pas le moment d\'utiliser ça !'); continue; }
       const ti = await partyScreen({title:`Utiliser ${it.n} sur…`, filter: it.stone ? (m => !!(SPECIES[m.id].evoItem && SPECIES[m.id].evoItem[k])) : (m => m.lvl < 100), allowDisabled:true});
@@ -2047,7 +2262,7 @@ function dexScreen(){
     let sel = 1;
     const cells = [];
     for (let id=1; id<=total; id++){
-      const c = document.createElement('div'); c.className = 'dc' + (S.caught[id]?' got':'');
+      const c = document.createElement('div'); c.className = 'dc' + (S.caught[id]?' got':'') + (SPECIES[id].leg?' leg':'') + (S.shinies && S.shinies[id] ? ' shiny' : '');
       const img = S.seen[id] ? monSrc(id) : silhouette(id,128).toDataURL();
       c.innerHTML = `<img src="${img}"><span>${String(id).padStart(3,'0')}</span>`;
       c.addEventListener('pointerdown', e => { e.preventDefault(); sel = id; show(); });
@@ -2078,6 +2293,8 @@ function cardScreen(){
       <div class="crow"><span>Nom</span><b>${S.name}</b></div>
       <div class="crow"><span>Éclats</span><b>${S.money}</b></div>
       <div class="crow"><span>Lumidex</span><b>${Object.keys(S.caught).length} / ${SPECIES.length-1}</b></div>
+      <div class="crow"><span>Chromatiques</span><b>${Object.keys(S.shinies||{}).length}</b></div>
+      <div class="crow"><span>Pas effectués</span><b>${S.steps||0}</b></div>
       <div class="crow"><span>Temps de jeu</span><b>${hh} h ${String(mm).padStart(2,'0')}</b></div>
       <div class="badges">${BADGES.map((b,i) => `<div class="badge ${i<S.badges?'on':''}" style="--bc:${b.c}"><i></i><span>${b.n.replace('Badge ','')}</span></div>`).join('')}</div>
       ${S.flags.champion ? '<div class="champ">★ Champion de Lumiterra ★</div>' : ''}</div>`, 'cardp');
@@ -2085,21 +2302,6 @@ function cardScreen(){
     el.addEventListener('pointerdown', () => h('B'));
     pushHandler(h);
   });
-}
-async function startMenu(){
-  busy = true;
-  while (true){
-    const opts = ['Équipe','Sac','Lumidex','Carte','Sauvegarder','Fermer',{label:'Admin', color:'#e04848'}];
-    const i = await menu(opts, {cls:'side start'});
-    if (i === 6){ if (await adminMenu() === 'close') break; continue; }
-    if (i === 0){ if (!S.party.length) await say('Tu n\'as pas encore de créature.'); else await partyMenu(); }
-    else if (i === 1) await bagMenu(false);
-    else if (i === 2){ if (!S.flags.dex) await say('Tu n\'as pas encore de Lumidex.'); else await dexScreen(); }
-    else if (i === 3) await cardScreen();
-    else if (i === 4){ syncPos(); const ok = saveGame(); await say(ok ? 'Partie sauvegardée !' : 'La sauvegarde a échoué sur cet appareil.'); }
-    else break;
-  }
-  busy = false;
 }
 function syncPos(){ S.x = P.x; S.y = P.y; S.dir = P.dir; S.map = M.id; }
 
@@ -2166,6 +2368,7 @@ async function interact(){
   const sg = M.signs.find(s => s.x===fx && s.y===fy);
   if (sg){ await say(sg.text); return; }
   if (tileAt(fx,fy) === 'p'){ await pcScreen(); return; }
+  if (tileAt(fx,fy) === '~'){ await fishing(); return; }
   if (tileAt(fx,fy) === 'b'){ await say('Plein de livres sur les créatures de Lumiterra.'); return; }
 }
 async function talkTo(n){
@@ -2179,7 +2382,9 @@ async function talkTo(n){
   if (n.role === 'champion'){ await championTalk(); return; }
   if (n.legend){ await legendEvent(n); return; }
   if (n.rival){ await rivalEvent(n); return; }
-  if (n.gift && !S.flags[n.giftFlag]){ await say(n.text); S.flags[n.giftFlag] = 1; S.bag[n.gift] = (S.bag[n.gift]||0) + 3; await say(`Tiens, prends ça ! Tu reçois 3 ${ITEMS[n.gift].n}s.`); return; }
+  if (n.gift && !S.flags[n.giftFlag]){ await say(n.text); S.flags[n.giftFlag] = 1; const q = n.giftOne ? 1 : 3; S.bag[n.gift] = (S.bag[n.gift]||0) + q; await say(q===1 ? `Tu reçois : ${ITEMS[n.gift].n} !` : `Tiens, prends ça ! Tu reçois ${q} ${ITEMS[n.gift].n}s.`); return; }
+  if (n.giftOne && S.flags[n.giftFlag]){ await say('Alors, ça mord ? Les meilleurs coins sont au bord de la mer et des étangs.'); return; }
+  if (n.role === 'pension'){ await pensionTalk(); return; }
   await say(n.text);
   if (n.heal && S.party.length){ await healAnim(); healParty(); S.lastHeal = {map:M.id, x:P.x, y:P.y}; }
 }
@@ -2232,6 +2437,7 @@ async function leaderTalk(gi){
     await say(g.post.map(l => `${g.leader} : ${l}`));
     await say(`Tu obtiens le ${BADGES[gi].n} !`);
     if (gi === 0){ S.bag.superpotion = (S.bag.superpotion||0)+2; await say('Et voici 2 Super Potions pour la route.'); }
+    if (g.gift){ S.bag[g.gift] = 1; await say([`Prends aussi cette ${ITEMS[g.gift].n} !`, 'Apprends Vol à une de tes créatures depuis le sac : elle pourra te porter jusqu\'aux villes que tu as déjà visitées.']); }
   }
 }
 async function rivalEvent(n){
@@ -2256,7 +2462,7 @@ async function championTalk(){
   }
 }
 async function hallOfFame(){
-  const el = panel(`<div class="hof"><div class="ptitle">Panthéon de la Ligue</div><div class="hofname">${S.name}</div><div class="hofteam">${S.party.map(m => `<div><img src="${monSrc(m.id)}"><span>${monName(m)} Nv.${m.lvl}</span></div>`).join('')}</div><div class="hint">Félicitations ! A pour continuer</div></div>`, 'hofp');
+  const el = panel(`<div class="hof"><div class="ptitle">Panthéon de la Ligue</div><div class="hofname">${S.name}</div><div class="hofteam">${S.party.map(m => `<div><img src="${monSrc(m.id,false,m.shiny)}"><span>${monName(m)} Nv.${m.lvl}</span></div>`).join('')}</div><div class="hint">Félicitations ! A pour continuer</div></div>`, 'hofp');
   await new Promise(r => { const h = k => { if (k==='A'||k==='B'){ popHandler(h); r(); } }; el.addEventListener('pointerdown', ()=>h('A')); pushHandler(h); });
   el.remove();
 }
@@ -2384,6 +2590,7 @@ function tryMove(dir){
     return;
   }
   if (S.admin && S.admin.noclip ? npcAt(nx,ny) : !passable(nx,ny)) return;
+  if (S.ride === 'voiture' && tileAt(nx,ny) === 'h' && !(S.admin && S.admin.noclip)) return;
   P.moving = true; P.t = 0; P.fx = P.x; P.fy = P.y; P.x = nx; P.y = ny; P.step++;
 }
 async function onStepDone(){
@@ -2403,13 +2610,15 @@ async function onStepDone(){
   if (await checkTrainers()) return;
   // rencontres
   const t = tileAt(P.x,P.y);
+  if (await stepHooks()) return;
   const wildOk = M.def.wild && ((t==='h') || (M.cave && t===':'));
-  if (wildOk && S.party.length && aliveCount() && !(S.admin && S.admin.noEnc)){
+  if (wildOk && S.party.length && aliveCount() && !(S.admin && S.admin.noEnc) && !(S.repel > 0)){
     if (P.noEnc > 0) { P.noEnc--; return; }
     const rate = M.cave ? (M.def.rate||0.08) : 0.13;
     if (Math.random() < rate){
-      const tot = M.def.wild.reduce((a,w) => a+w[3], 0); let r = Math.random()*tot, pick = M.def.wild[0];
-      for (const w of M.def.wild){ r -= w[3]; if (r <= 0){ pick = w; break; } }
+      const night = isNight(), wt = w => w[3] * (night && SPECIES[w[0]].t==='OMB' ? 3 : 1);
+      const tot = M.def.wild.reduce((a,w) => a+wt(w), 0); let r = Math.random()*tot, pick = M.def.wild[0];
+      for (const w of M.def.wild){ r -= wt(w); if (r <= 0){ pick = w; break; } }
       const lvl = pick[1] + rnd(pick[2]-pick[1]+1);
       busy = true;
       await runBattle({wild: makeMon(pick[0], lvl)});
@@ -2468,7 +2677,7 @@ function drawWorld(){
   }}); });
   ents.push({y:P.y, o:2, draw:() => {
     const st = P.moving ? (P.step%2 ? (P.t<0.5?1:0) : (P.t<0.5?3:0)) : 0;
-    c.drawImage(charCanvas('player', P.dir, st), ppx-camX, ppy-7-camY, 16, 22);
+    drawPlayerRide(c, ppx-camX, ppy-camY, st);
     if (!M.interior && tileAt(P.x,P.y)==='h' && !P.moving){ c.drawImage(tallGrassImg((P.x*7+P.y*3)%3, true), ppx-2-camX, ppy-5-camY, 20, 22); }
   }});
   ents.sort((a,b) => a.y-b.y || a.o-b.o).forEach(e => e.draw());
@@ -2478,7 +2687,7 @@ function drawWorld(){
   if (M.cave){
     const g = c.createRadialGradient(ppx+8-camX, ppy+8-camY, 26, ppx+8-camX, ppy+8-camY, 130);
     g.addColorStop(0,'rgba(255,190,110,0.06)'); g.addColorStop(0.4,'rgba(10,5,0,0.25)'); g.addColorStop(1,'rgba(8,4,0,0.82)'); c.fillStyle = g; c.fillRect(0,0,VW,VH);
-  } else c.drawImage(vignette(VW*2,VH*2), 0, 0, VW, VH);
+  } else { drawDayNight(c, camX, camY); c.drawImage(vignette(VW*2,VH*2), 0, 0, VW, VH); }
   c.restore();
 }
 
@@ -2489,7 +2698,7 @@ function loop(now){
   if (S && !inBattle){
     S.time += dt/1000;
     if (P.moving){
-      P.t += dt / ((held.b ? 95 : 165) / (S.admin && S.admin.fast ? 2.2 : 1));
+      P.t += dt / ((held.b && !S.ride ? 95 : 165) / ((S.admin && S.admin.fast ? 2.2 : 1) * (S.ride === 'voiture' ? 3.2 : S.ride === 'velo' ? 2.2 : 1)));
       if (P.t >= 1){ P.moving = false; P.t = 0; onStepDone().then(() => { if (!busy && !handlers.length) continueWalk(); }); }
     } else if (!busy && !handlers.length) continueWalk();
     updateNPCs();
@@ -2511,11 +2720,11 @@ async function titleScreen(){
   const el = panel(`<div class="title"><div class="logo">LUMITERRA</div><div class="subt">L'aventure des créatures de lumière</div><div class="tmons">${[1,4,7].map(id=>`<img src="${monSrc(id)}">`).join('')}</div></div>`, 'titlep');
   const opts = sv ? ['Continuer', 'Nouvelle partie'] : ['Nouvelle partie'];
   let i = await menu(opts, {cls:'center', parent:el, cancel:false});
-  if (sv && i === 0){ el.remove(); S = sv; gotoMap(S.map, S.x, S.y, S.dir); return; }
+  if (sv && i === 0){ el.remove(); S = normalizeState(sv); gotoMap(S.map, S.x, S.y, S.dir); return; }
   if (sv){ const c = await menu(['Effacer et recommencer','Annuler'], {cls:'center', parent:el, title:'La sauvegarde actuelle sera écrasée.'}); if (c !== 0){ el.remove(); return titleScreen(); } }
   el.remove();
   const name = await nameEntry();
-  S = newState(name);
+  S = normalizeState(newState(name));
   gotoMap('bourg@0_in', 6, 4, 'l');
   S.lastHeal = {map:'bourg@0_in', x:6, y:4};
   busy = true;
@@ -2540,6 +2749,318 @@ async function blackout(){
   S.money = Math.floor(S.money/2);
   healParty();
   await fadeTo(async () => { gotoMap(S.lastHeal.map, S.lastHeal.x, S.lastHeal.y, 'u'); });
+}
+
+// ====================== LUMITERRA — MONDE : carte, pêche, montures, vol, pension, œufs, jour/nuit ======================
+function normalizeState(s){
+  s.visited = s.visited || {bourg:1}; s.eggs = s.eggs || []; s.daycare = s.daycare || {mons:[], egg:false, acc:0};
+  s.shinies = s.shinies || {}; s.steps = s.steps || 0; s.repel = s.repel || 0; s.ride = s.ride || null;
+  return s;
+}
+
+// ---------------- menu principal ----------------
+async function startMenu(){
+  busy = true;
+  while (true){
+    const canFly = S.party.some(m => m.moves.some(mv => mv.id === 'vol')) && !M.interior && !M.cave;
+    const items = [['Équipe','party'],['Sac','bag'],['Lumidex','dex'],['Carte du monde','map']];
+    if (canFly) items.push(['Vol','fly']);
+    if (S.ride) items.push([S.ride==='voiture' ? 'Sortir de la voiture' : 'Descendre du vélo','dismount']);
+    items.push(['Dresseur','card'],['Sauvegarder','save'],['Fermer','close'],['Admin','admin']);
+    const i = await menu(items.map(([l,k]) => k==='admin' ? {label:l, color:'#e04848'} : l), {cls:'side start'});
+    const k = i < 0 ? 'close' : items[i][1];
+    if (k === 'close') break;
+    if (k === 'admin'){ if (await adminMenu() === 'close') break; continue; }
+    if (k === 'party'){ if (!S.party.length) await say('Tu n\'as pas encore de créature.'); else await partyMenu(); }
+    if (k === 'bag'){ const r = await bagMenu(false); if (r === 'close' || S._closeMenu){ S._closeMenu = false; break; } }
+    if (k === 'dex'){ if (!S.flags.dex) await say('Tu n\'as pas encore de Lumidex.'); else await dexScreen(); }
+    if (k === 'map') await worldMapScreen();
+    if (k === 'fly'){ if (await flyMenu()) break; }
+    if (k === 'dismount'){ S.ride = null; break; }
+    if (k === 'card') await cardScreen();
+    if (k === 'save'){ syncPos(); const ok = saveGame(); await say(ok ? 'Partie sauvegardée !' : 'La sauvegarde a échoué sur cet appareil.'); }
+  }
+  busy = false;
+}
+
+// ---------------- carte du monde ----------------
+const WORLD_NODES = {
+  bourg:[0.10,0.90,'town'], route1:[0.10,0.74,'route'], ville1:[0.10,0.58,'town'], route2:[0.30,0.58,'route'], ville2:[0.52,0.58,'town'],
+  grotte:[0.52,0.42,'cave'], ville3:[0.52,0.27,'town'], route4:[0.71,0.27,'route'], ville4:[0.90,0.27,'town'], mont:[0.90,0.09,'peak']
+};
+const WORLD_LINKS = [['bourg','route1'],['route1','ville1'],['ville1','route2'],['route2','ville2'],['ville2','grotte'],['grotte','ville3'],['ville3','route4'],['route4','ville4'],['ville4','mont']];
+function currentWorldNode(){ let id = M.id; if (M.interior) id = M.def.parent; return id; }
+function worldMapScreen(pickMode){
+  return new Promise(resolve => {
+    const el = panel(`<div class="ptitle">${pickMode ? 'Vol — touche une ville visitée' : 'Carte de Lumiterra'}</div><canvas class="wmap"></canvas><div class="wminfo"></div>`, 'mappanel');
+    const cv = el.querySelector('canvas'), info = el.querySelector('.wminfo');
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    let W, H;
+    const here = currentWorldNode();
+    let sel = here in WORLD_NODES ? here : 'bourg';
+    const order = Object.keys(WORLD_NODES);
+    const legendSpots = [];
+    if (S.badges >= 4){ if (!S.flags.leg50) legendSpots.push('grotte'); if (!S.flags.leg51) legendSpots.push('ville2'); if (!S.flags.leg52) legendSpots.push('route4'); }
+    if (S.flags.champion && !S.flags.astralis) legendSpots.push('mont');
+    let t0 = performance.now(), raf = 0;
+    function size(){ const r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W*dpr; cv.height = H*dpr; }
+    function draw(){
+      const c = cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0);
+      const t = (performance.now()-t0)/1000;
+      // parchemin
+      const g = c.createLinearGradient(0,0,W,H); g.addColorStop(0,'#f3e6c4'); g.addColorStop(1,'#dcc796'); c.fillStyle=g; c.fillRect(0,0,W,H);
+      // mer au sud-est
+      c.fillStyle='#8ec3e0'; c.beginPath(); c.moveTo(W*0.3, H); c.bezierCurveTo(W*0.35, H*0.78, W*0.6, H*0.7, W*0.75, H*0.72); c.bezierCurveTo(W*0.9, H*0.74, W, H*0.6, W, H*0.55); c.lineTo(W,H); c.fill();
+      c.strokeStyle='rgba(255,255,255,0.6)'; c.lineWidth=1; for (let i=0;i<6;i++){ const x = W*(0.5+i*0.08), y = H*(0.86+((i*37)%7)/100); c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo(x+6,y-3,x+12,y); c.stroke(); }
+      // rivière du bourg
+      c.strokeStyle='#8ec3e0'; c.lineWidth=5; c.beginPath(); c.moveTo(0,H*0.97); c.quadraticCurveTo(W*0.2,H*0.95,W*0.32,H*0.99); c.stroke();
+      // forêts
+      const tree = (x,y,s) => { c.fillStyle='#5a8a4a'; c.beginPath(); c.arc(x,y,s,0,7); c.fill(); c.fillStyle='#7aa860'; c.beginPath(); c.arc(x-s*0.3,y-s*0.3,s*0.5,0,7); c.fill(); };
+      const rr = srand(7); for (let i=0;i<70;i++){ const x = rr()*W, y = rr()*H; let near = false; for (const k of order){ const n = WORLD_NODES[k]; if (Math.hypot(n[0]*W-x, n[1]*H-y) < 28) near = true; } if (!near && y < H*0.82) tree(x,y,4+rr()*3); }
+      // montagnes
+      [[0.78,0.08],[0.84,0.04],[0.97,0.06],[0.72,0.12]].forEach(([x,y]) => { c.fillStyle='#9a8a78'; c.beginPath(); c.moveTo(x*W-16, y*H+16); c.lineTo(x*W, y*H-10); c.lineTo(x*W+16, y*H+16); c.fill(); c.fillStyle='#fff'; c.beginPath(); c.moveTo(x*W-5, y*H-2); c.lineTo(x*W, y*H-10); c.lineTo(x*W+5, y*H-2); c.fill(); });
+      // routes
+      WORLD_LINKS.forEach(([a,b]) => { const A = WORLD_NODES[a], Bn = WORLD_NODES[b];
+        c.strokeStyle='#8a6a3a'; c.lineWidth=7; c.lineCap='round'; c.beginPath(); c.moveTo(A[0]*W, A[1]*H); c.lineTo(Bn[0]*W, Bn[1]*H); c.stroke();
+        c.strokeStyle='#e8d29a'; c.lineWidth=4; c.stroke(); });
+      // lieux
+      order.forEach(k => {
+        const [x0,y0,kind] = WORLD_NODES[k], x = x0*W, y = y0*H, visited = S.visited[k] || k===here;
+        if (kind === 'town' || kind === 'peak'){
+          c.fillStyle='rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(x+2, y+9, 13, 4, 0, 0, 7); c.fill();
+          c.fillStyle = visited ? (kind==='peak' ? '#7a5ad8' : '#d8483e') : '#a8a098'; c.fillRect(x-10, y-4, 20, 12);
+          c.fillStyle = visited ? '#f6f0e0' : '#ccc6bc'; c.fillRect(x-8, y-1, 16, 9);
+          c.fillStyle = visited ? (kind==='peak' ? '#4a2f8a' : '#9a2e28') : '#888'; c.beginPath(); c.moveTo(x-12, y-3); c.lineTo(x, y-12); c.lineTo(x+12, y-3); c.fill();
+        } else if (kind === 'cave'){
+          c.fillStyle='#6a5a48'; c.beginPath(); c.arc(x, y+2, 11, Math.PI, 0); c.fill(); c.fillStyle='#2a2018'; c.beginPath(); c.arc(x, y+3, 6, Math.PI, 0); c.fill();
+        } else { c.fillStyle='#8a6a3a'; c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill(); }
+        c.font = (kind==='route' ? '600 10px' : '800 11px') + ' -apple-system, "Segoe UI", sans-serif'; c.textAlign='center';
+        const label = MAPS[k].name; const ly = kind==='route' ? y+15 : y+22;
+        c.lineWidth=3; c.strokeStyle='rgba(243,230,196,0.9)'; c.strokeText(label, x, ly); c.fillStyle = visited ? '#3a2a1a' : '#8a8070'; c.fillText(label, x, ly);
+        if (sel === k){ c.strokeStyle='#e04848'; c.lineWidth=2; c.setLineDash([3,3]); c.beginPath(); c.arc(x, y, 18, 0, 7); c.stroke(); c.setLineDash([]); }
+      });
+      legendSpots.forEach(k => { const [x0,y0] = WORLD_NODES[k]; const x = x0*W+16, y = y0*H-14, a = 0.6+0.4*Math.sin(t*3);
+        c.fillStyle=`rgba(255,200,40,${a})`; c.font='900 14px sans-serif'; c.textAlign='center'; c.fillText('✦', x, y); });
+      // vous êtes ici
+      if (WORLD_NODES[here]){ const [x0,y0] = WORLD_NODES[here], x = x0*W, y = y0*H, p = (Math.sin(t*4)+1)/2;
+        c.fillStyle=`rgba(224,72,72,${0.25+0.25*p})`; c.beginPath(); c.arc(x, y, 10+6*p, 0, 7); c.fill();
+        c.drawImage(charCanvas('player','d',0,1), x-8, y-20, 16, 22); }
+      // rose des vents
+      c.save(); c.translate(W-24, H-24); c.fillStyle='#8a6a3a'; c.beginPath(); c.moveTo(0,-14); c.lineTo(4,0); c.lineTo(0,14); c.lineTo(-4,0); c.fill(); c.fillStyle='#3a2a1a'; c.font='800 9px sans-serif'; c.textAlign='center'; c.fillText('N', 0, -17); c.restore();
+      raf = requestAnimationFrame(draw);
+    }
+    function showInfo(){ const k = sel, nm = MAPS[k].name;
+      const extra = { bourg:'Ta ville natale. Le labo du Professeur Chêneclair s\'y trouve.', ville1:'Arène Roche · Pension · Boutique', ville2:'Arène Eau · Port de pêche', ville3:'Arène Foudre · Boutique (voiture)', ville4:'Arène Ombre', mont:'Ligue de Lumiterra', grotte:'Grotte sombre, riche en créatures Roche et Ombre', route1:'', route2:'', route4:'' }[k] || '';
+      info.innerHTML = `<b>${nm}</b>${k===here ? ' — tu es ici' : ''}${!S.visited[k] && TOWNS.includes(k) ? ' — pas encore visité' : ''}<br>${extra}${pickMode && TOWNS.includes(k) && S.visited[k] ? '<br><i>A ou toucher à nouveau : s\'envoler ici</i>' : ''}`; }
+    const done = v => { cancelAnimationFrame(raf); popHandler(h); el.remove(); resolve(v); };
+    const choose = () => { if (pickMode){ if (TOWNS.includes(sel) && S.visited[sel]) done(sel); } else done(null); };
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      let best = null, bd = 30; for (const k of order){ const n = WORLD_NODES[k], d = Math.hypot(n[0]*W - x, n[1]*H - y); if (d < bd){ bd = d; best = k; } }
+      if (best){ if (best === sel && pickMode) return choose(); sel = best; showInfo(); } });
+    const h = k => { const i = order.indexOf(sel);
+      if (k==='r' || k==='u') sel = order[Math.min(order.length-1, i+1)]; if (k==='l' || k==='d') sel = order[Math.max(0, i-1)];
+      if (k==='A') return choose(); if (k==='B' || k==='start') return done(null); showInfo(); };
+    const close = document.createElement('div'); close.className='closebtn'; close.textContent='✕'; close.addEventListener('pointerdown', e => { e.preventDefault(); done(null); }); el.appendChild(close);
+    pushHandler(h);
+    requestAnimationFrame(() => { size(); showInfo(); draw(); });
+  });
+}
+async function flyMenu(){
+  const m = S.party.find(x => x.moves.some(mv => mv.id === 'vol'));
+  const dest = await worldMapScreen(true);
+  if (!dest) return false;
+  await say(`${monName(m)} utilise Vol !`);
+  await fadeTo(async () => { const [x,y] = SPAWN[dest]; gotoMap(dest, x, y, 'd'); S.ride = null; });
+  return true;
+}
+
+// ---------------- pêche ----------------
+function timedPress(ms){
+  return new Promise(res => { let done = false; const h = k => { if (k==='A' && !done){ done = true; popHandler(h); res(true); } };
+    pushHandler(h); dlg.onclick = () => h('A'); setTimeout(() => { if (!done){ done = true; popHandler(h); res(false); } }, ms); });
+}
+async function fishing(){
+  if (!S.bag.canne){ await say('L\'eau est calme et claire. On pourrait sûrement y pêcher avec une canne.'); return; }
+  const F = FISH[M.id];
+  if (!F || !F.list.length){ await say('Rien ne semble mordre ici...'); return; }
+  if (!aliveCount()){ await say('Tes créatures sont trop fatiguées.'); return; }
+  busy = true;
+  await say('Tu lances ta ligne...', {keep:true, noWait:true});
+  const waitMs = 1000 + Math.random()*2500;
+  // annuler avec B pendant l'attente
+  const cancelled = await new Promise(res => { let fin = false; const h = k => { if (k==='B' && !fin){ fin = true; popHandler(h); res(true); } }; pushHandler(h); setTimeout(() => { if (!fin){ fin = true; popHandler(h); res(false); } }, waitMs); });
+  if (cancelled){ hideDialog(); await say('Tu ranges ta canne.'); busy = false; return; }
+  if (Math.random() < 0.2){ hideDialog(); await say('Pas une touche...'); busy = false; return; }
+  dlgText.textContent = '!!! Ça mord ! Vite, appuie sur A !'; dlgArrow.style.visibility = 'hidden';
+  const ok = await timedPress(1100);
+  hideDialog();
+  if (!ok){ await say('Trop tard, ça a filé...'); busy = false; return; }
+  const tot = F.list.reduce((a,w) => a+w[1], 0); let r = Math.random()*tot, pick = F.list[0][0];
+  for (const [id,w] of F.list){ r -= w; if (r <= 0){ pick = id; break; } }
+  const lvl = F.lv[0] + rnd(F.lv[1]-F.lv[0]+1);
+  await say('Tu as ferré quelque chose !');
+  await runBattle({wild: makeMon(pick, lvl)});
+  busy = false;
+}
+
+// ---------------- objets clés ----------------
+async function useKeyItem(k){
+  const it = ITEMS[k];
+  if (it.repel){ S.bag[k]--; S.repel = it.repel; await say(`${it.n} activé : pas de créature sauvage pendant ${it.repel} pas.`); return; }
+  if (it.ride){
+    if (M.interior || M.cave){ await say('Ce n\'est pas possible ici.'); return; }
+    if (S.ride === it.ride){ S.ride = null; await say(it.ride==='voiture' ? 'Tu sors de la voiture.' : 'Tu descends du vélo.'); }
+    else { if (it.ride==='voiture' && tileAt(P.x,P.y)==='h'){ await say('Impossible de garer la voiture dans les hautes herbes.'); return; } S.ride = it.ride; await say(it.ride==='voiture' ? 'Tu montes dans ta voiture. Vroum !' : 'Tu enfourches ton vélo !'); }
+    S._closeMenu = true; return 'close';
+  }
+  if (it.cs){
+    const mid = it.cs, i = await partyScreen({title:`Apprendre ${MOVES[mid][0]} à…`});
+    if (i < 0) return;
+    const m = S.party[i];
+    if (m.moves.some(x => x.id === mid)){ await say(`${monName(m)} connaît déjà ${MOVES[mid][0]}.`); return; }
+    await learnMove(m, mid);
+    return;
+  }
+  if (k === 'canne'){ await say('Place-toi face à l\'eau et appuie sur A pour pêcher.'); return; }
+  await say(it.d);
+}
+
+// ---------------- monture : dessin ----------------
+const RIDE_CACHE = {};
+function carCanvas(dir){
+  const key = 'car'+dir; if (RIDE_CACHE[key]) return RIDE_CACHE[key];
+  const horiz = dir==='l' || dir==='r', w = horiz ? 26 : 16, h = horiz ? 16 : 26, cv = mkCanvas(w*R, h*R), c = cv.getContext('2d');
+  c.scale(R,R);
+  if (horiz && dir==='l'){ c.translate(w,0); c.scale(-1,1); }
+  if (!horiz && dir==='u'){ c.translate(0,h); c.scale(1,-1); }
+  c.fillStyle='rgba(0,0,0,0.3)'; roundRectPath(c, 1.5, 2.5, w-2, h-2, 4); c.fill();
+  const body = horiz ? c.createLinearGradient(0,1,0,h-1) : c.createLinearGradient(1,0,w-1,0); body.addColorStop(0,'#ff6a5a'); body.addColorStop(0.5,'#d8302a'); body.addColorStop(1,'#8a1a16');
+  // roues
+  c.fillStyle='#1a1a1e'; if (horiz){ [[5,1],[19,1],[5,h-3],[19,h-3]].forEach(([x,y])=>{ c.fillRect(x-2.5,y-1,5,3); }); } else { [[1,5],[w-1,5],[1,h-6],[w-1,h-6]].forEach(([x,y])=>{ c.fillRect(x-1.5,y-2.5,3,5); }); }
+  c.fillStyle=body; roundRectPath(c, 1, 1.5, w-2, h-3, 4); c.fill();
+  c.strokeStyle='rgba(60,0,0,0.6)'; c.lineWidth=0.5; c.stroke();
+  // vitres
+  const glass = c.createLinearGradient(0,0,w,h); glass.addColorStop(0,'#cfeaff'); glass.addColorStop(1,'#3a5a7a'); c.fillStyle=glass;
+  if (horiz){ roundRectPath(c, 9, 3.5, 6, h-7, 1.5); c.fill(); roundRectPath(c, 16, 3.5, 4, h-7, 1.5); c.fill(); c.fillStyle='#fff7c0'; c.fillRect(w-2.2, 3, 1.2, 2.5); c.fillRect(w-2.2, h-5.5, 1.2, 2.5); }
+  else { roundRectPath(c, 3.5, 13, w-7, 6, 1.5); c.fill(); roundRectPath(c, 3.5, 7, w-7, 4, 1.5); c.fill(); c.fillStyle='#fff7c0'; c.fillRect(3, h-2.2, 2.5, 1.2); c.fillRect(w-5.5, h-2.2, 2.5, 1.2); }
+  c.fillStyle='rgba(255,255,255,0.35)'; if (horiz) c.fillRect(4, 2.5, w-9, 1); else c.fillRect(2.5, 4, 1, h-9);
+  RIDE_CACHE[key]=cv; return cv;
+}
+function drawPlayerRide(c, x, y, st){
+  if (S.ride === 'voiture'){
+    const img = carCanvas(P.dir), w = img.width/R, h = img.height/R;
+    c.drawImage(img, x + 8 - w/2, y + 9 - h/2, w, h); return;
+  }
+  if (S.ride === 'velo'){
+    const horiz = P.dir==='l' || P.dir==='r', rot = (performance.now()/80) % (Math.PI*2);
+    c.save(); c.strokeStyle='#22222a'; c.lineWidth=1.1;
+    if (horiz){ [3.5,12.5].forEach(wx => { c.beginPath(); c.arc(x+wx, y+15, 3.4, 0, 7); c.stroke(); c.beginPath(); c.moveTo(x+wx+Math.cos(rot)*3, y+15+Math.sin(rot)*3); c.lineTo(x+wx-Math.cos(rot)*3, y+15-Math.sin(rot)*3); c.stroke(); });
+      c.strokeStyle='#2a7ad8'; c.lineWidth=1.2; c.beginPath(); c.moveTo(x+3.5,y+15); c.lineTo(x+7,y+10.5); c.lineTo(x+12.5,y+15); c.moveTo(x+7,y+10.5); c.lineTo(x+11,y+10); c.stroke(); }
+    else { c.fillStyle='#22222a'; c.fillRect(x+7, y+(P.dir==='u'?8:14), 2, 6); c.strokeStyle='#2a7ad8'; c.lineWidth=1.2; c.beginPath(); c.moveTo(x+4,y+11); c.lineTo(x+12,y+11); c.stroke(); }
+    c.restore();
+    c.drawImage(charCanvas('player', P.dir, 0), x, y-9, 16, 22); return;
+  }
+  c.drawImage(charCanvas('player', P.dir, st), x, y-7, 16, 22);
+}
+
+// ---------------- jour / nuit ----------------
+function timePhase(){
+  const mode = S.admin && S.admin.time;
+  if (mode === 'jour') return 'day'; if (mode === 'nuit') return 'night'; if (mode === 'soir') return 'dusk';
+  const h = new Date().getHours();
+  return (h >= 21 || h < 6) ? 'night' : (h >= 18 || h < 8) ? 'dusk' : 'day';
+}
+function isNight(){ return timePhase() === 'night'; }
+function drawDayNight(c, camX, camY){
+  const ph = timePhase(); if (ph === 'day') return;
+  c.save();
+  c.globalCompositeOperation = 'multiply';
+  c.fillStyle = ph === 'night' ? '#4a5aa0' : '#f0b890'; c.fillRect(0,0,VW,VH);
+  c.globalCompositeOperation = 'lighter';
+  if (ph === 'night'){
+    M.buildings.forEach(b => { const [w] = BUILD_SIZE[b.k]; const doorCol = (b.k==='lab'||b.k==='center'||b.k==='gym'||b.k==='ligue') ? 2 : 1;
+      for (let i=0;i<w;i++){ const wx = b.x*TS + i*TS + 8 - camX, wy = (b.y+b.h)*TS - b.h*TS*0.5 - camY;
+        if (wx < -30 || wx > VW+30 || wy < -30 || wy > VH+30) continue;
+        const g = c.createRadialGradient(wx, wy, 1, wx, wy, i===doorCol ? 16 : 11); g.addColorStop(0,'rgba(255,200,110,0.55)'); g.addColorStop(1,'rgba(255,170,80,0)'); c.fillStyle=g; c.fillRect(wx-18, wy-18, 36, 36); } });
+    const px = P.x*TS+8-camX, py = P.y*TS+8-camY; const g = c.createRadialGradient(px, py, 2, px, py, 46); g.addColorStop(0,'rgba(255,230,180,0.3)'); g.addColorStop(1,'rgba(255,230,180,0)'); c.fillStyle=g; c.fillRect(px-50, py-50, 100, 100);
+  }
+  c.restore();
+}
+
+// ---------------- pas : repousse, pension, œufs ----------------
+function canBreed(a, b){
+  if (!a || !b) return false;
+  if (SPECIES[a.id].leg || SPECIES[b.id].leg) return false;
+  if (a.id === MORPHIX && b.id === MORPHIX) return false;
+  if (a.id === MORPHIX || b.id === MORPHIX) return true;
+  return baseForm(a.id) === baseForm(b.id);
+}
+function eggSpecies(a, b){ return baseForm(a.id === MORPHIX ? b.id : a.id); }
+async function stepHooks(){
+  S.steps = (S.steps||0) + 1;
+  if (S.repel > 0){ S.repel--; if (S.repel === 0){ busy = true; await say('L\'effet du Repousse s\'est dissipé.'); busy = false; } }
+  const dc = S.daycare;
+  dc.mons.forEach(m => { if (m.lvl < 100){ m.xp += 1; while (m.lvl < 100 && m.xp >= xpFor(m.lvl+1)) m.lvl++; } });
+  if (dc.mons.length === 2 && !dc.egg && canBreed(dc.mons[0], dc.mons[1])){ dc.acc = (dc.acc||0) + 1; if (dc.acc >= 150){ dc.acc = 0; if (Math.random() < 0.7) dc.egg = true; } }
+  for (const e of S.eggs) e.steps--;
+  const ready = S.eggs.find(e => e.steps <= 0);
+  if (ready){ S.eggs.splice(S.eggs.indexOf(ready), 1); busy = true; await hatchEgg(ready); busy = false; return true; }
+  return false;
+}
+const EGG_CACHE = {};
+function eggSrc(id){
+  if (EGG_CACHE[id]) return EGG_CACHE[id];
+  const cv = mkCanvas(128,128), c = cv.getContext('2d'), tc = TYPES[SPECIES[id].t].c;
+  c.fillStyle='rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(64,114,30,7,0,0,7); c.fill();
+  c.beginPath(); c.moveTo(64,16); c.bezierCurveTo(100,16,108,80,100,96); c.bezierCurveTo(92,114,36,114,28,96); c.bezierCurveTo(20,80,28,16,64,16); c.closePath();
+  const g = c.createRadialGradient(50,44,6,64,70,60); g.addColorStop(0,'#ffffff'); g.addColorStop(0.6,'#f4ecd8'); g.addColorStop(1,'#c8b898'); c.fillStyle=g; c.fill();
+  c.save(); c.clip(); const r = srand(id*31); for (let i=0;i<7;i++){ const x = 34+r()*60, y = 30+r()*70, s = 5+r()*8; const sg = c.createRadialGradient(x-2,y-2,1,x,y,s); sg.addColorStop(0, shade(tc,0.3)); sg.addColorStop(1, shade(tc,-0.2)); c.fillStyle=sg; c.beginPath(); c.ellipse(x,y,s,s*0.8,r()*3,0,7); c.fill(); } c.restore();
+  c.strokeStyle='rgba(90,70,40,0.5)'; c.lineWidth=2; c.stroke();
+  return EGG_CACHE[id] = cv.toDataURL();
+}
+async function hatchEgg(e){
+  await say('Oh ? Un œuf bouge !');
+  const el = panel(`<div class="hatch"><img class="egg" src="${eggSrc(e.id)}"><img class="baby" src="${monSrc(e.id,false,e.shiny)}"></div>`, 'hatchp');
+  await wait(1800); el.classList.add('flash'); await wait(500); el.classList.remove('flash'); el.classList.add('born'); await wait(600);
+  const m = makeMon(e.id, 5, {shiny:e.shiny}); addCaught(e.id); if (m.shiny){ S.shinies[e.id] = 1; }
+  await say(`${SPECIES[e.id].n} est sorti de l'œuf !` + (m.shiny ? ' Et il est chromatique !' : ''));
+  el.remove();
+  if (S.party.length < 6){ S.party.push(m); await say(`${SPECIES[e.id].n} rejoint ton équipe.`); }
+  else { S.box.push(m); await say(`Ton équipe est complète : ${SPECIES[e.id].n} est envoyé dans la boîte du PC.`); }
+}
+async function pensionTalk(){
+  const dc = S.daycare;
+  if (dc.egg && dc.mons.length === 2){
+    await say('Mamie Pension : Oh ! Tes protégés ont eu un œuf ! Je ne sais pas d\'où il vient, mais il est à toi.');
+    if (S.eggs.length >= 6){ await say('Mamie Pension : Mais tu portes déjà 6 œufs... Reviens plus tard !'); }
+    else { const sp = eggSpecies(dc.mons[0], dc.mons[1]); S.eggs.push({id:sp, steps:250 + rnd(200), shiny: Math.random() < shinyRate()*2}); dc.egg = false; await say('Tu reçois un œuf ! Marche un peu et il finira par éclore.'); }
+  }
+  while (true){
+    const status = dc.mons.length ? dc.mons.map(m => `${monName(m)} (Nv.${m.lvl})`).join(' et ') : 'personne';
+    let mood = '';
+    if (dc.mons.length === 2) mood = canBreed(dc.mons[0], dc.mons[1]) ? ' Ils s\'entendent très bien !' : ' Ils ne s\'intéressent pas l\'un à l\'autre.';
+    await say(`Mamie Pension : Je garde en ce moment ${status}.${mood}`, {keep:true, noWait:true});
+    const c = await menu(['Confier une créature','Reprendre une créature','Comment ça marche ?','Au revoir'], {cls:'side small'});
+    hideDialog();
+    if (c === 0){
+      if (dc.mons.length >= 2){ await say('Mamie Pension : Je ne peux garder que deux créatures à la fois.'); continue; }
+      if (S.party.length <= 1){ await say('Mamie Pension : Garde au moins une créature avec toi pour la route !'); continue; }
+      const i = await partyScreen({title:'Confier quelle créature ?'}); if (i < 0) continue;
+      if (S.party.filter((m,j) => j!==i && m.hp>0).length === 0){ await say('Il te faut au moins une créature en forme avec toi.'); continue; }
+      const m = S.party.splice(i,1)[0]; healMon(m); dc.mons.push(m); dc.acc = 0;
+      await say(`Mamie Pension : Je m'occupe bien de ${monName(m)}. Elle gagnera aussi un peu d'expérience pendant que tu marches.`);
+    } else if (c === 1){
+      if (!dc.mons.length){ await say('Mamie Pension : Je ne garde aucune de tes créatures.'); continue; }
+      if (S.party.length >= 6){ await say('Mamie Pension : Ton équipe est complète !'); continue; }
+      const k = await menu(dc.mons.map(m => ({label:monName(m), right:'Nv.'+m.lvl})), {cls:'side', title:'Reprendre…'}); if (k < 0) continue;
+      const m = dc.mons.splice(k,1)[0]; m.moves = m.moves.length ? m.moves : movesAt(m.id, m.lvl).map(x => ({id:x, pp:MOVES[x][4]})); healMon(m); S.party.push(m); dc.egg = false;
+      await say(`Tu récupères ${monName(m)} !`);
+    } else if (c === 2){
+      await say(['Mamie Pension : Confie-moi deux créatures de la même famille, et en marchant un peu, tu trouveras peut-être un œuf !',
+        'Le petit Morphix, lui, s\'entend avec presque tout le monde : il peut faire un œuf avec n\'importe quelle créature, sauf les légendaires.',
+        'Le bébé sera toujours la forme de base de son parent. Et qui sait... parfois, il naît avec des couleurs chromatiques !']);
+    } else break;
+  }
 }
 
 // ====================== LUMITERRA — COMBATS ======================
@@ -2574,7 +3095,8 @@ async function runBattle(cfg){
     B.trainerVis = false; B.show.f = true; S.seen[B.fm.id] = 1; burstFx('f');
     await bmsg(`${trainer.name} envoie ${monName(B.fm)} !`);
   } else await bmsg(`Un ${monName(B.fm)} sauvage apparaît !`, 1000);
-  B.show.p = true; burstFx('p');
+  if (B.fm.shiny){ sparkleFx('f'); await bmsg('Oh ! Ses couleurs sont différentes... C\'est une créature chromatique !', 1400); }
+  B.show.p = true; burstFx('p'); if (B.pm.shiny) sparkleFx('p');
   await bmsg(`Vas-y, ${monName(B.pm)} !`, 700);
   let result = null;
   while (!result){
@@ -2596,6 +3118,7 @@ async function runBattle(cfg){
     if (m.evoPending && ev && m.lvl >= ev[0] && m.hp >= 0){ await evolveScene(m, ev[1]); }
     delete m.evoPending;
   }
+  S.party.concat(S.box).forEach(m => { if (m.tfFrom){ m.id = m.tfFrom.id; m.moves = m.tfFrom.moves; delete m.tfFrom; m.hp = Math.min(m.hp, calcStats(m).hp); } });
   inBattle = false; B = null; busy = false;
   return result;
 }
@@ -2644,7 +3167,7 @@ async function turn(){
   if (action.type === 'switch'){
     await bmsg(`Reviens, ${monName(B.pm)} !`, 600); B.show.p = false;
     B.pi = action.i; B.pm = S.party[B.pi]; B.stages.p = {atk:0,def:0,vit:0}; B.disp.p = B.pm.hp; B.part.add(B.pi);
-    await wait(200); B.faint.p = 0; B.show.p = true; burstFx('p'); await bmsg(`Vas-y, ${monName(B.pm)} !`, 700);
+    await wait(200); B.faint.p = 0; B.show.p = true; burstFx('p'); if (B.pm.shiny) sparkleFx('p'); await bmsg(`Vas-y, ${monName(B.pm)} !`, 700);
   } else if (action.type === 'ball'){
     const caught = await throwBall(action.item);
     if (caught) return 'caught';
@@ -2739,6 +3262,14 @@ async function useMove(side, mid){
     if (target.st){ await bmsg('Mais ça n\'a aucun effet...', 700); return; }
     await applyStatus(tSide, eff.status); return;
   }
+  if (eff.transform){
+    if (user.tfFrom){ await bmsg('Mais ça échoue...', 700); return; }
+    burstFx(side);
+    user.tfFrom = {id:user.id, moves:user.moves};
+    user.id = target.id; user.moves = target.moves.map(mv => ({id:mv.id, pp:5}));
+    user.hp = Math.min(user.hp, calcStats(user).hp); B.disp[side] = user.hp;
+    await bmsg(`${nameOf(side)} prend l'apparence de ${SPECIES[target.id].n} !`, 1000); return;
+  }
   if (eff.heal){
     const st = calcStats(user); if (user.hp >= st.hp){ await bmsg('Mais ses PV sont déjà au max !', 700); return; }
     await healFx(side); user.hp = Math.min(st.hp, user.hp + Math.floor(st.hp*eff.heal)); await tween(side); await bmsg(`${nameOf(side)} récupère des PV !`, 700); return;
@@ -2775,7 +3306,7 @@ async function checkFaints(){
         B.fm = B.foeTeam[B.fi]; B.stages.f = {atk:0,def:0,vit:0}; B.disp.f = B.fm.hp; S.seen[B.fm.id] = 1;
         B.part = new Set([B.pi]);
         await bmsg(`${B.trainer.name} envoie ${monName(B.fm)} !`, 900);
-        B.faint.f = 0; B.show.f = true; burstFx('f');
+        B.faint.f = 0; B.show.f = true; burstFx('f'); if (B.fm.shiny) sparkleFx('f');
         return 'cont';
       }
     }
@@ -2789,7 +3320,7 @@ async function checkFaints(){
     let i = -1;
     while (i < 0){ hideDialog(); i = await partyScreen({title:'Choisis la créature suivante', cancel:false}); if (i>=0 && S.party[i].hp <= 0){ i = -1; } }
     B.pi = i; B.pm = S.party[i]; B.stages.p = {atk:0,def:0,vit:0}; B.disp.p = B.pm.hp; B.part.add(i);
-    B.faint.p = 0; B.show.p = true; burstFx('p'); await bmsg(`Vas-y, ${monName(B.pm)} !`, 700);
+    B.faint.p = 0; B.show.p = true; burstFx('p'); if (B.pm.shiny) sparkleFx('p'); await bmsg(`Vas-y, ${monName(B.pm)} !`, 700);
     return 'cont';
   }
   return null;
@@ -2852,6 +3383,7 @@ async function throwBall(item){
     B.ball = {t:1, shake:0, done:true};
     await say(`Gotcha ! ${sp.n} a été capturé !`);
     const isNew = !S.caught[f.id];
+    if (f.shiny){ S.shinies = S.shinies || {}; S.shinies[f.id] = 1; }
     addCaught(f.id);
     if (isNew) await say(`Les données de ${sp.n} sont ajoutées au Lumidex.`);
     f.st = null;
@@ -2933,7 +3465,7 @@ function drawBattle(){
     c.beginPath(); c.rect(cx-W, base-W*1.3, W*2, W*1.3+ (back?4:3)); c.clip();
     c.globalAlpha = 1 - fa*0.9;
     const h = W*br, y = base - (back?78:62)*Z*br + fa*W;
-    c.drawImage(monCanvas(m.id, back, size), cx - W/2, y, W, h);
+    c.drawImage(monCanvas(m.id, back, size, m.shiny && !m.tfFrom), cx - W/2, y, W, h);
     if (B.flash[side]) { c.globalCompositeOperation='lighter'; c.globalAlpha = 0.85; c.drawImage(whiteMon(m.id, back, size), cx - W/2, y, W, h); }
     c.restore();
   };
@@ -2965,6 +3497,9 @@ function drawBattle(){
     c.strokeStyle='rgba(60,55,90,0.85)'; c.lineWidth=1; roundRect(c,x,y,102,h,6); c.stroke();
     const tc = TYPES[SPECIES[m.id].t].c; c.fillStyle=tc; roundRect(c,x+3,y+3,3,h-6,1.5); c.fill();
     c.fillStyle='#24203a'; c.font='800 8.5px -apple-system, "Segoe UI", sans-serif'; c.textAlign='left'; c.fillText(monName(m), x+10, y+11);
+    let ix = x + 12 + c.measureText(monName(m)).width;
+    if (m.shiny){ c.fillStyle='#e8a010'; c.font='900 8px sans-serif'; c.fillText('✦', ix, y+11); ix += 9; }
+    if (!showHp && !B.trainer && S.caught[baseForm(m.id)===m.id ? m.id : m.id]){ const g = c.createRadialGradient(ix+2, y+6, 0.3, ix+3, y+7.5, 3.6); g.addColorStop(0,'#ff9a8a'); g.addColorStop(1,'#b81e1e'); c.fillStyle=g; c.beginPath(); c.arc(ix+3, y+7.6, 3.2, Math.PI, 0); c.fill(); c.fillStyle='#f4f4f8'; c.beginPath(); c.arc(ix+3, y+7.6, 3.2, 0, Math.PI); c.fill(); c.strokeStyle='#2a2638'; c.lineWidth=0.6; c.beginPath(); c.arc(ix+3, y+7.6, 3.2, 0, 7); c.moveTo(ix-0.2, y+7.6); c.lineTo(ix+6.2, y+7.6); c.stroke(); c.fillStyle='#fff'; c.beginPath(); c.arc(ix+3,y+7.6,1,0,7); c.fill(); c.stroke(); }
     c.textAlign='right'; c.font='700 7px -apple-system, "Segoe UI", sans-serif'; c.fillStyle='#5a5470'; c.fillText('Nv.'+m.lvl, x+97, y+11);
     if (m.st){ const col={brn:'#e86a2a',psn:'#a04ad0',par:'#d8b020',slp:'#8a8a9a'}[m.st]; c.fillStyle=col; roundRect(c,x+10,y+14,16,7,2); c.fill(); c.fillStyle='#fff'; c.font='800 5px sans-serif'; c.textAlign='center'; c.fillText(ST_NAMES[m.st], x+18, y+19.3); }
     const st = calcStats(m), r = clamp(disp/st.hp,0,1);
@@ -3051,13 +3586,15 @@ async function adminMenu(){
   while (true){
     const i = await menu([
       'Ajouter une créature', 'Modifier l\'équipe', 'Objets', 'Argent', 'Badges', 'Téléportation',
-      'Lumidex', 'Soigner l\'équipe', 'Options de jeu', 'Événements', 'Fermer'
+      'Lumidex', 'Soigner l\'équipe', 'Options de jeu', 'Événements', 'Œufs et pension', 'Fermer'
     ], {cls:'side admin', title:'MODE ADMIN'});
-    if (i < 0 || i === 10) return;
+    if (i < 0 || i === 11) return;
+    if (i === 10) await adminEggs();
     if (i === 0){
       const id = await speciesPicker('Ajouter une créature'); if (!id) continue;
       const lvl = await numberInput(`Niveau de ${SPECIES[id].n}`, 5, 1, 100); if (lvl === null) continue;
-      const m = makeMon(id, lvl); addCaught(id);
+      const sh = await menu(['Normale','Chromatique ✦'], {cls:'side small', title:'Couleur'}); if (sh < 0) continue;
+      const m = makeMon(id, lvl, {shiny: sh === 1}); addCaught(id); if (m.shiny) S.shinies[id] = 1;
       if (S.party.length < 6){ S.party.push(m); await say(`${SPECIES[id].n} (Nv.${lvl}) rejoint ton équipe !`); }
       else { S.box.push(m); await say(`Équipe complète : ${SPECIES[id].n} (Nv.${lvl}) est rangé dans la boîte du PC.`); }
       if (!S.flags.starter){ S.flags.starter = 1; S.flags.dex = 1; if (!S.starter) S.starter = 1; }
@@ -3085,16 +3622,20 @@ async function adminMenu(){
           {html:`<span class="l">Pas de rencontres sauvages</span><span class="r">${onOff(A.noEnc)}</span>`},
           {html:`<span class="l">Marche rapide</span><span class="r">${onOff(A.fast)}</span>`},
           {html:`<span class="l">Mes attaques mettent K.O.</span><span class="r">${onOff(A.oneShot)}</span>`},
+          {html:`<span class="l">Chromatiques fréquents (1 sur 4)</span><span class="r">${onOff(A.shinyBoost)}</span>`},
+          {html:`<span class="l">Heure du jeu</span><span class="r"><b>${({auto:'Réelle',jour:'Jour',soir:'Soir',nuit:'Nuit'})[A.time||'auto']}</b></span>`},
           'Retour'], {cls:'side', title:'Options de jeu'});
-        if (v < 0 || v === 4) break;
-        const key = ['noclip','noEnc','fast','oneShot'][v]; A[key] = !A[key];
+        if (v < 0 || v === 6) break;
+        if (v === 5){ const cyc = ['auto','jour','soir','nuit']; A.time = cyc[(cyc.indexOf(A.time||'auto')+1)%4]; continue; }
+        const key = ['noclip','noEnc','fast','oneShot','shinyBoost'][v]; A[key] = !A[key];
       }
     }
     if (i === 9){
-      const v = await menu(['Tout débloquer (badges, Ligue)','Réinitialiser les dresseurs','Faire réapparaître les légendaires','Revoir le rival dans la grotte','Retour'], {cls:'side', title:'Événements'});
+      const v = await menu(['Tout débloquer (badges, Ligue)','Réinitialiser les dresseurs','Faire réapparaître les légendaires','Revoir le rival dans la grotte','Débloquer toutes les villes pour Vol','Retour'], {cls:'side', title:'Événements'});
+      if (v === 4){ TOWNS.forEach(t => S.visited[t] = 1); await say('Toutes les villes sont accessibles avec Vol.'); }
       if (v === 0){ S.flags.starter = 1; S.flags.dex = 1; if (!S.starter) S.starter = 1; S.badges = 4; S.flags.champion = 1; S.flags.rival2 = 1; await say('Tout est débloqué : 4 badges, titre de Champion. Les légendaires sont accessibles.'); }
       if (v === 1){ S.defeated = {}; await say('Tous les dresseurs sont prêts à se battre de nouveau.'); }
-      if (v === 2){ delete S.flags.astralis; ['leg50','leg51','leg52','leg53'].forEach(k => delete S.flags[k]); await say('Les légendaires sont revenus : Grotte Écho, Port-Écume, route 4 (4 badges) ; Mont Céleste et fond de la grotte (Champion).'); }
+      if (v === 2){ delete S.flags.astralis; ['leg50','leg51','leg52','leg53','leg'+ECLIPSIA].forEach(k => delete S.flags[k]); await say('Les légendaires sont revenus : Grotte Écho, Port-Écume, route 4 (4 badges) ; Mont Céleste et fond de la grotte (Champion).'); }
       if (v === 3){ S.flags.rival2 = 0; await say('Hugo t\'attend de nouveau dans la Grotte Écho.'); }
     }
   }
@@ -3107,8 +3648,9 @@ async function adminParty(){
     if (pi < 0) return;
     const m = S.party[pi];
     while (true){
-      const v = await menu(['Niveau','Évoluer','Capacités','Changer d\'espèce','Soigner','Retirer de l\'équipe','Retour'], {cls:'side', title:`${monName(m)} Nv.${m.lvl}`});
-      if (v < 0 || v === 6) break;
+      const v = await menu(['Niveau','Évoluer','Capacités','Changer d\'espèce','Soigner','Retirer de l\'équipe', m.shiny ? 'Couleur normale' : 'Rendre chromatique ✦','Retour'], {cls:'side', title:`${monName(m)} Nv.${m.lvl}`});
+      if (v < 0 || v === 7) break;
+      if (v === 6){ m.shiny = !m.shiny; if (m.shiny) S.shinies[m.id] = 1; await say(m.shiny ? `${monName(m)} brille de mille feux !` : `${monName(m)} retrouve ses couleurs habituelles.`); }
       if (v === 0){
         const lvl = await numberInput(`Niveau de ${monName(m)}`, m.lvl, 1, 100); if (lvl === null) continue;
         const r = m.hp / calcStats(m).hp; m.lvl = lvl; m.xp = xpFor(lvl); m.hp = Math.max(m.hp>0?1:0, Math.round(calcStats(m).hp * r));
@@ -3160,6 +3702,22 @@ async function adminItems(){
     if (i < 0) return;
     const v = await numberInput(`Quantité de ${ITEMS[keys[i]].n}`, S.bag[keys[i]]||0, 0, 999);
     if (v !== null) S.bag[keys[i]] = v;
+  }
+}
+
+async function adminEggs(){
+  while (true){
+    const v = await menu(['Recevoir un œuf…','Faire éclore les œufs maintenant','Œuf prêt à la pension','Vider la pension (rendre les créatures)','Retour'], {cls:'side', title:'Œufs et pension'});
+    if (v < 0 || v === 4) return;
+    if (v === 0){
+      if (S.eggs.length >= 6){ await say('Tu portes déjà 6 œufs.'); continue; }
+      const id = await speciesPicker('Œuf de quelle créature ?'); if (!id) continue;
+      const sh = await menu(['Normale','Chromatique ✦'], {cls:'side small', title:'Couleur du bébé'}); if (sh < 0) continue;
+      S.eggs.push({id, steps:40, shiny: sh===1}); await say(`Tu reçois un œuf de ${SPECIES[id].n}. Il éclora dans 40 pas.`);
+    }
+    if (v === 1){ if (!S.eggs.length){ await say('Tu n\'as aucun œuf.'); continue; } S.eggs.forEach(e => e.steps = 1); await say('Les œufs écloront au prochain pas.'); }
+    if (v === 2){ if (S.daycare.mons.length < 2){ await say('Il faut deux créatures à la pension de Cité-Galet.'); continue; } S.daycare.egg = true; await say('Un œuf t\'attend chez Mamie Pension (si les deux créatures sont compatibles, ou avec Morphix).'); }
+    if (v === 3){ while (S.daycare.mons.length){ const m = S.daycare.mons.pop(); (S.party.length < 6 ? S.party : S.box).push(m); } S.daycare.egg = false; await say('Les créatures de la pension sont revenues (équipe ou PC).'); }
   }
 }
 
