@@ -221,6 +221,37 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
 .paywall .pwprice{font-weight:700;color:#4a3a8a;font-size:1.1em}
 .swatch{display:inline-block;width:.9em;height:.9em;border-radius:50%;margin-right:6px;vertical-align:-2px;border:1px solid rgba(0,0,0,.3)}
 
+.pcp{display:flex;flex-direction:column;gap:calc(var(--u)*2)}
+.pcp .pctop .ptitle{margin-bottom:0}
+.pclabel{font-size:.62em;font-weight:800;color:#6a5a9a;letter-spacing:.05em;text-transform:uppercase}
+.pcparty{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(var(--u)*1.5);padding:calc(var(--u)*1.5);background:#efe8ff;border-radius:calc(var(--u)*3)}
+.pcboxbar{display:flex;align-items:center;gap:calc(var(--u)*2);font-size:.7em;font-weight:700;color:#3a2e5a}
+.pcboxbar span{flex:1;text-align:center}
+.pcnav,.pcsort{font:inherit;border:calc(var(--u)*1) solid #c8c0e0;background:#fffdf4;border-radius:calc(var(--u)*4);padding:calc(var(--u)*1) calc(var(--u)*3);color:#4a3a8a}
+.pcsort{font-weight:600;font-size:.9em}
+.pcgrid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:max-content;gap:calc(var(--u)*1.5);overflow-y:auto;padding:calc(var(--u)*1.5);background:linear-gradient(#dfe8f8,#cfdcf2);border-radius:calc(var(--u)*3)}
+.pcc{position:relative;aspect-ratio:1;border-radius:calc(var(--u)*2.5);background:#fffdf4;border:calc(var(--u)*1) solid #d0c8e8;box-shadow:inset 0 calc(var(--u)*-2) 0 var(--tc,transparent);overflow:hidden}
+.pcc.empty{background:rgba(255,255,255,.35);border-style:dashed;box-shadow:none}
+.pcc img{position:absolute;inset:4%;width:92%;height:92%;object-fit:contain}
+.pcc.sel{border-color:#e04848;box-shadow:0 0 0 calc(var(--u)*1) #e04848,inset 0 calc(var(--u)*-2) 0 var(--tc,transparent)}
+.pcc.leg{background:radial-gradient(circle,#fff6d8,#fffdf4 70%)}
+.pcc.shiny{background:radial-gradient(circle,#fff3c0,#fffdf4 70%)}
+.pclv{position:absolute;left:2px;bottom:calc(var(--u)*2);font-size:.5em;font-weight:800;color:#fff;background:rgba(40,30,70,.8);border-radius:calc(var(--u)*2);padding:0 calc(var(--u)*1.5);line-height:1.5}
+.pcsh{position:absolute;right:2px;top:0;font-size:.62em;color:#e8a010;text-shadow:0 0 3px #fff}
+.pcal{position:absolute;left:2px;top:0;font-size:.6em;font-weight:900;color:#e03030;text-shadow:0 0 3px #fff}
+.pcit{position:absolute;right:3px;bottom:calc(var(--u)*2.5);width:calc(var(--u)*3);height:calc(var(--u)*3);border-radius:50%;background:#f0c040;border:1px solid #a87a10}
+.pciv{position:absolute;right:2px;top:40%;font-size:.5em;color:#3a8ae0}
+.pcko{position:absolute;inset:auto 0 35% 0;text-align:center;font-size:.45em;font-weight:800;color:#fff;background:rgba(200,40,40,.8)}
+.pcinfo{background:#fffdf4;border:calc(var(--u)*1.2) solid #b8b0d0;border-radius:calc(var(--u)*3);padding:calc(var(--u)*2) calc(var(--u)*4);font-size:.68em;line-height:1.4;min-height:calc(var(--u)*24)}
+.pcmeta{color:#6a6080;font-size:.92em}
+.alphatag{background:#e03030;color:#fff;border-radius:calc(var(--u)*2);padding:0 calc(var(--u)*2);font-size:.85em;font-weight:800}
+
+.pcp .hint{display:none}
+@media (orientation:landscape){
+  .pcparty{grid-template-columns:repeat(6,1fr);width:60%;align-self:center}
+  .pcgrid{grid-template-columns:repeat(10,1fr)}
+}
+
 </style>
 </head>
 <body>
@@ -3900,24 +3931,90 @@ async function shopScreen(list){
   }
   await say('À bientôt !');
 }
-async function pcScreen(){
-  await say('Tu allumes l\'ordinateur.');
-  while (true){
-    const c = await menu(['Déposer une créature','Retirer une créature','Éteindre'], {cls:'side'});
-    if (c === 0){
-      if (S.party.length <= 1){ await say('Tu dois garder au moins une créature avec toi !'); continue; }
-      const i = await partyScreen({title:'Déposer quelle créature ?'});
-      if (i < 0) continue;
-      if (S.party.filter((m,j) => j!==i && m.hp>0).length === 0){ await say('Il te faut au moins une créature en forme avec toi.'); continue; }
-      const m = S.party.splice(i,1)[0]; healMon(m); S.box.push(m); await say(`${monName(m)} est rangé dans la boîte.`);
-    } else if (c === 1){
-      if (!S.box.length){ await say('La boîte est vide.'); continue; }
-      if (S.party.length >= 6){ await say('Ton équipe est complète (6 créatures).'); continue; }
-      const i = await menu(S.box.map(m => ({label:monName(m), right:'Nv.'+m.lvl})), {cls:'side', title:'Boîte'});
-      if (i < 0) continue;
-      const m = S.box.splice(i,1)[0]; S.party.push(m); await say(`${monName(m)} rejoint ton équipe !`);
-    } else break;
-  }
+// ---------------- PC : boîtes en grille de miniatures ----------------
+const BOX_SIZE = 30;
+const PC_SORTS = [['Ordre de capture', null], ['Numéro', (a,b) => a.id - b.id], ['Niveau', (a,b) => b.lvl - a.lvl], ['Type', (a,b) => SPECIES[a.id].t.localeCompare(SPECIES[b.id].t) || a.id - b.id], ['Chromatiques d\'abord', (a,b) => (b.shiny?1:0) - (a.shiny?1:0) || a.id - b.id]];
+function pcCell(m, sel){
+  if (!m) return `<div class="pcc empty${sel?' sel':''}"></div>`;
+  const sp = SPECIES[m.id], tc = TYPES[sp.t].c, perfect = (m.iv||[]).every(v => v >= 15);
+  return `<div class="pcc${sel?' sel':''}${sp.leg?' leg':''}${m.shiny?' shiny':''}" style="--tc:${tc}">
+    <img src="${monSrc(m.id,false,m.shiny)}" alt="">
+    <span class="pclv">${m.lvl}</span>
+    ${m.shiny ? '<span class="pcsh">✦</span>' : ''}${m.alpha ? '<span class="pcal">α</span>' : ''}${m.item ? '<span class="pcit"></span>' : ''}${perfect ? '<span class="pciv">★</span>' : ''}
+    ${m.hp <= 0 ? '<span class="pcko">K.O.</span>' : ''}</div>`;
+}
+function pcScreen(){
+  return new Promise(resolve => {
+    let box = 0, sortI = 0, cur = {zone:'box', i:0};
+    const el = panel('', 'pcp');
+    const boxCount = () => Math.max(1, Math.ceil((S.box.length + 1) / BOX_SIZE));
+    const sorted = () => { const f = PC_SORTS[sortI][1]; return f ? S.box.slice().sort(f) : S.box.slice(); };
+    const curMon = () => cur.zone === 'party' ? S.party[cur.i] : sorted()[box*BOX_SIZE + cur.i];
+    function draw(){
+      box = Math.min(box, boxCount()-1);
+      const list = sorted(), page = list.slice(box*BOX_SIZE, (box+1)*BOX_SIZE), m = curMon();
+      let info = '<i>Case vide.</i>';
+      if (m){ const sp = SPECIES[m.id];
+        info = `<b>${sp.n}</b>${m.shiny ? STAR : ''}${m.alpha ? ' <span class="alphatag">Alpha</span>' : ''} · Nv.${m.lvl} ${monTypes(m.id).map(typeTag).join(' ')} ${stTag(m)}<br>
+          <span class="pcmeta">Talent : ${abilName(m)}${m.item ? ' · Objet : ' + ITEMS[m.item].n : ''}${(m.iv||[]).every(v => v >= 15) ? ' · Potentiel parfait' : ''}${sp.leg ? ' · Légendaire' : ''}</span>`; }
+      el.innerHTML = `<div class="pctop"><div class="ptitle">PC — ${S.box.length} créature${S.box.length>1?'s':''} rangée${S.box.length>1?'s':''}</div></div>
+        <div class="pclabel">Équipe</div>
+        <div class="pcparty">${Array.from({length:6}, (_, k) => `<div data-z="party" data-i="${k}">${pcCell(S.party[k], cur.zone==='party' && cur.i===k)}</div>`).join('')}</div>
+        <div class="pcboxbar"><button class="pcnav" data-nav="-1">◀</button><span>Boîte ${box+1} / ${boxCount()}</span><button class="pcnav" data-nav="1">▶</button><button class="pcsort">Tri : ${PC_SORTS[sortI][0]}</button></div>
+        <div class="pcgrid">${Array.from({length:BOX_SIZE}, (_, k) => `<div data-z="box" data-i="${k}">${pcCell(page[k], cur.zone==='box' && cur.i===k)}</div>`).join('')}</div>
+        <div class="pcinfo">${info}</div><div class="hint">A : options · B : fermer</div>`;
+      el.querySelectorAll('[data-z]').forEach(d => d.addEventListener('pointerdown', e => { e.preventDefault();
+        const z = d.dataset.z, k = +d.dataset.i; if (cur.zone === z && cur.i === k) act(); else { cur = {zone:z, i:k}; draw(); } }));
+      el.querySelectorAll('.pcnav').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); box = (box + +b.dataset.nav + boxCount()) % boxCount(); draw(); }));
+      el.querySelector('.pcsort').addEventListener('pointerdown', e => { e.preventDefault(); sortI = (sortI + 1) % PC_SORTS.length; box = 0; draw(); });
+      const close = document.createElement('div'); close.className = 'closebtn'; close.textContent = '✕';
+      close.addEventListener('pointerdown', e => { e.preventDefault(); h('B'); }); el.appendChild(close);
+    }
+    let acting = false;
+    async function act(){
+      if (acting) return; const m = curMon(); if (!m) return; acting = true; popHandler(h);
+      const inParty = cur.zone === 'party';
+      const opts = [inParty ? 'Ranger dans la boîte' : 'Prendre dans l\'équipe', 'Résumé', 'Relâcher', 'Annuler'];
+      const c = await menu(opts, {cls:'side', title: monName(m) + ' Nv.' + m.lvl});
+      if (c === 0){
+        if (inParty){
+          if (S.party.length <= 1) await say('Tu dois garder au moins une créature avec toi !');
+          else if (S.party.filter(x => x !== m && x.hp > 0).length === 0) await say('Il te faut au moins une créature en forme avec toi.');
+          else { S.party.splice(S.party.indexOf(m),1); healMon(m); S.box.push(m); cur.i = Math.min(cur.i, S.party.length-1); }
+        } else {
+          if (S.party.length >= 6) await say('Ton équipe est complète (6 créatures). Range d\'abord une créature.');
+          else { S.box.splice(S.box.indexOf(m),1); S.party.push(m); }
+        }
+      }
+      if (c === 1) await summaryScreen(m);
+      if (c === 2){
+        if (inParty && S.party.length <= 1) await say('Tu dois garder au moins une créature avec toi !');
+        else if (await ask(`Relâcher ${monName(m)} (Nv.${m.lvl}) ? Il retournera à la nature pour toujours.`) === 0){
+          if (inParty) S.party.splice(S.party.indexOf(m),1); else S.box.splice(S.box.indexOf(m),1);
+          if (m.item) S.bag[m.item] = (S.bag[m.item]||0) + 1;
+          await say(`Au revoir, ${monName(m)} !${m.item ? ' Son objet est rangé dans ton sac.' : ''}`);
+        }
+      }
+      acting = false; pushHandler(h); draw();
+    }
+    const h = k => {
+      if (acting) return;
+      if (k === 'B' || k === 'start'){ popHandler(h); el.remove(); resolve(); return; }
+      if (k === 'A'){ act(); return; }
+      const g = el.querySelector('.pcgrid'), cols = g ? getComputedStyle(g).gridTemplateColumns.split(' ').length : 6;
+      if (cur.zone === 'party'){
+        if (k === 'l') cur.i = Math.max(0, cur.i-1); if (k === 'r') cur.i = Math.min(5, cur.i+1);
+        if (k === 'd') cur = {zone:'box', i:Math.min(cur.i, BOX_SIZE-1)};
+      } else {
+        if (k === 'l'){ if (cur.i % cols === 0){ box = (box - 1 + boxCount()) % boxCount(); cur.i += cols-1; } else cur.i--; }
+        if (k === 'r'){ if (cur.i % cols === cols-1){ box = (box + 1) % boxCount(); cur.i -= cols-1; } else cur.i++; }
+        if (k === 'u'){ if (cur.i < cols) cur = {zone:'party', i:cur.i}; else cur.i -= cols; }
+        if (k === 'd') cur.i = Math.min(BOX_SIZE-1, cur.i + cols);
+      }
+      draw();
+    };
+    pushHandler(h); draw();
+  });
 }
 
 // ---------------- interactions monde ----------------
@@ -3930,7 +4027,7 @@ async function interact(){
   if (!COMP.hide && COMP.x === fx && COMP.y === fy && await companionTalk()) return;
   const sg = M.signs.find(s => s.x===fx && s.y===fy);
   if (sg){ await say(sg.text); return; }
-  if (tileAt(fx,fy) === 'p'){ await pcScreen(); return; }
+  if (tileAt(fx,fy) === 'p'){ await say('Tu allumes l\'ordinateur.'); await pcScreen(); return; }
   if (tileAt(fx,fy) === '~'){ await fishing(); return; }
   if (tileAt(fx,fy) === 'b'){ await say('Plein de livres sur les créatures de Lumiterra.'); return; }
 }
