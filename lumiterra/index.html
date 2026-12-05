@@ -162,6 +162,21 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
 .hatchp.born .egg{display:none}.hatchp.born .baby{opacity:1;transform:scale(1)}
 @keyframes wob{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
 
+.card{overflow-y:auto}
+.crow.ev{font-size:.72em}.crow.ev b{font-weight:600;text-align:right;max-width:60%}
+.menu.side.wide{left:calc(var(--u)*4);right:calc(var(--u)*4);max-height:calc(100% - var(--u)*8)}
+.codewrap{display:flex;align-items:center}
+.codep{width:100%;text-align:center}
+.codep textarea{width:100%;height:calc(var(--u)*60);font:600 .7em ui-monospace,Menlo,monospace;border:calc(var(--u)*1.2) solid #3a3350;border-radius:calc(var(--u)*3);padding:calc(var(--u)*3);background:#fffdf4;resize:none;word-break:break-all;-webkit-user-select:text;user-select:text}
+.cnote{font-size:.68em;color:#5a5070;margin-top:calc(var(--u)*3);line-height:1.35}
+.fusionwrap{background:radial-gradient(circle at 50% 40%,#e8f8ff,#c8b8f0)}
+.frow{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*2);margin-top:calc(var(--u)*6)}
+.frow div{text-align:center;font-size:.7em;font-weight:700;color:#3a3350}.frow img{width:calc(var(--u)*46);height:calc(var(--u)*46);display:block}
+.frow .fres img{width:calc(var(--u)*62);height:calc(var(--u)*62);filter:drop-shadow(0 0 6px #fff)}
+.frow .plus{font-size:1.2em;color:#5a3aa8}
+.finfo{text-align:center;font-size:.72em;margin-top:calc(var(--u)*4);color:#3a3350}
+.fusionwrap .menu{position:absolute!important;right:calc(var(--u)*4)!important;bottom:calc(var(--u)*4)!important}
+
 </style>
 </head>
 <body>
@@ -608,6 +623,7 @@ const INTERIORS = {
  shop:{rows:['wwwwwwwwwww','wbbboooobbw','wookkkoooow','wooooooooow','wtoooooootw','wooooooooow','wwwwwxwwwww'], npc:{x:4,y:1,look:'clerk',role:'shop'}},
  house:{rows:['wwwwwwwww','wbbooootw','wooooooow','woottooow','wooooooow','wooooooow','wwwwxwwww'], npc:{x:2,y:3,look:'mom'}},
  lab:{rows:['wwwwwwwwwww','wbbbbobbbbw','wooooooooow','wootttoooow','wooooooooow','wtoooooootw','wooooooooow','wwwwwxwwwww'], npc:{x:5,y:2,look:'prof',role:'prof'}},
+ autel:{rows:['wwwwwwwwwww','wbbppopbbbw','wooooooooow','wqoorrrooqw','woorrrrroow','wqoorrrooqw','wooooooooow','wwwwwxwwwww'], npc:{x:5,y:1,look:'mystic',role:'fusion'}},
  gym:{rows:['wwwwwwwwwww','wqqoooooqqw','wooooooooow','wooooooooow','wqoooooooqw','wooooooooow','wooooooooow','wooooooooow','wqoooooooqw','wooooooooow','wooooooooow','wooooooooow','wwwwwxwwwww']},
  ligue:{rows:['wwwwwwwwwww','wqqqooooqqw','wooooooooow','wrrrrrrrrrw','wooooooooow','wooooooooow','wqoooooooqw','wooooooooow','wwwwwxwwwww']}
 };
@@ -675,147 +691,240 @@ function nts(x,y){ const xi=Math.floor(x), yi=Math.floor(y), fx=x-xi, fy=y-yi;
 const SOLID = new Set(['T','~','#','s','_','w','k','b','p','t','q']);
 
 // ======================================================================
-//                         RENDU DU SOL (par pixel)
+//              RENDU DU SOL (par pixel, en tuiles de 8×8 cases)
 // ======================================================================
-// classes : 0 herbe, 1 chemin, 2 eau, 3 sol grotte, 4 paroi, 5 parquet, 6 mur, 7 tapis
+SOLID.add('l'); SOLID.add('C');
+function currentSeason(){
+  try { const o = S && S.admin && S.admin.season; if (o && o !== 'auto') return o; } catch(e){}
+  const mo = new Date().getMonth(); return (mo === 11 || mo <= 1) ? 'hiver' : mo <= 4 ? 'printemps' : mo <= 7 ? 'ete' : 'automne';
+}
+// classes : 0 sol du biome, 1 chemin, 2 eau, 3 sol grotte, 4 paroi, 5 parquet, 6 mur, 7 tapis, 8 lave, 9 sable, 10 neige
 function tileClass(ch, cave){
   if (cave) return ch==='#' ? 4 : 3;
-  switch(ch){ case ',': return 1; case '~': return 2; case 'w': return 6; case 'r': return 7;
+  switch(ch){ case ',': return 1; case '~': return 2; case 'w': return 6; case 'r': return 7; case 'l': return 8; case 'd': return 9; case 'n': return 10;
     case 'o': case 'x': case 'k': case 'b': case 'p': case 't': case 'q': return 5; default: return 0; }
 }
-const LAYER_CACHE = {};
-function renderMapLayer(m){
-  if (LAYER_CACHE[m.id]) return LAYER_CACHE[m.id];
-  const W = m.w*TP, H = m.h*TP, cv = mkCanvas(W,H), c = cv.getContext('2d');
-  const img = c.createImageData(W,H), d = img.data;
+const BIOME_PAL = {
+  grass:   {g:[72,128,44, 44,48,20], p:[186,154,104]},
+  desert:  {g:[204,176,120, 30,26,18], p:[176,146,100]},
+  snow:    {g:[222,230,242, 22,18,10], p:[188,196,210]},
+  marsh:   {g:[58,94,50, 30,32,16], p:[118,96,66]},
+  volcano: {g:[76,70,68, 28,24,22], p:[112,92,78]}
+};
+function makePrep(m){
+  if (m._prep && m._prep.season === currentSeason()) return m._prep;
   const cls = new Int8Array(m.w*m.h);
   for (let y=0;y<m.h;y++) for (let x=0;x<m.w;x++) cls[y*m.w+x] = tileClass(m.rows[y][x], m.cave);
   const tc = (px,py) => { let tx = Math.floor(px/TP), ty = Math.floor(py/TP); if(tx<0)tx=0; if(ty<0)ty=0; if(tx>=m.w)tx=m.w-1; if(ty>=m.h)ty=m.h-1; return cls[ty*m.w+tx]; };
   const isTree = (px,py) => { const tx=Math.floor(px/TP), ty=Math.floor(py/TP); return tx>=0&&ty>=0&&tx<m.w&&ty<m.h&&m.rows[ty][tx]==='T'; };
-  const interior = m.interior;
-  for (let py=0; py<H; py++){
-    for (let px=0; px<W; px++){
-      let r,g,b;
-      const n1 = nts(px/6, py/6), n2 = nt(px*0.7+31, py*0.7+57), gn = gr(px,py)-0.5;
-      if (interior){
-        const k = tc(px,py), lx = px%TP, ly = py%TP;
-        if (k===6){ // mur
-          const below = tc(px, py+TP);
-          if (below!==6 && ly>TP-14){ const t=(ly-(TP-14))/14; r=120-30*t; g=78-20*t; b=50-14*t; r+=gn*14; g+=gn*10; b+=gn*8; if (ly===TP-14) {r+=40;g+=30;b+=20;} }
-          else if (below!==6){ const stripe = ((px>>3)&1)?6:0; r=226+stripe-ly*0.3; g=214+stripe-ly*0.3; b=196+stripe-ly*0.2; r+=gn*6+n1*8; g+=gn*6+n1*8; b+=gn*6; }
-          else { r=92+n1*20; g=80+n1*16; b=104+n1*18; r+=gn*8; g+=gn*8; b+=gn*8; }
-        } else if (k===7){ // tapis
-          const ex = Math.min(lx, TP-1-lx), ey = Math.min(ly, TP-1-ly), e = Math.min(ex,ey);
-          const nb = (dx,dy) => tc(px+dx*TP, py+dy*TP)===7;
-          const bx = (!nb(-1,0) && lx<10) || (!nb(1,0) && lx>TP-11), by = (!nb(0,-1) && ly<10) || (!nb(0,1) && ly>TP-11);
-          if (bx || by){ r=210; g=170; b=80; } else { const pat = (((px+py)>>3)&1) ? 0 : 14; r=168+pat; g=48+pat*0.4; b=52+pat*0.4; }
-          r+=gn*16; g+=gn*10; b+=gn*10; r*=0.92+n1*0.12; g*=0.92+n1*0.12; b*=0.92+n1*0.12;
-        } else { // parquet
-          const row = Math.floor(py/16), off = (row*37)%64, seg = Math.floor((px+off)/64);
-          const pv = hash(row, seg); const grain = nts(px/1.2+row*40, py*4)*0.5 + nt(px*0.3, py*3+row*17)*0.5;
-          r = 176 + pv*30 + grain*26; g = 124 + pv*22 + grain*18; b = 78 + pv*14 + grain*10;
-          if (py%16===0 || (px+off)%64===0){ r*=0.62; g*=0.6; b*=0.58; }
-          r+=gn*8; g+=gn*6; b+=gn*5;
-          // ombre au pied des murs
-          if (tc(px, py-TP)===6 && ly<14){ const t=1-ly/14; r*=1-0.35*t; g*=1-0.35*t; b*=1-0.3*t; }
-        }
-      } else {
-        const jx = (nts(px/9+11, py/9+3)-0.5)*30, jy = (nts(px/9+71, py/9+29)-0.5)*30;
-        const sx = px+jx, sy = py+jy;
-        if (m.cave){
-          const k = tc(sx, sy);
-          if (k===4){
-            // paroi : face verticale (vers le bas) ou dessus
-            let below = 0; for (let dy=6; dy<=36; dy+=6){ if (tc(sx, sy+dy)!==4){ below = dy; break; } }
-            if (below){
-              const f = below/36; // 0 = bas de la face, 1 = haut
-              const v = nt(px*0.9, py*0.15)*0.6 + nt(px*2.2, py*0.6)*0.4;
-              r = 58 + f*46 + v*34; g = 46 + f*38 + v*28; b = 36 + f*30 + v*22;
-              const strata = Math.sin(py*0.45 + nts(px/10,py/10)*6)*0.5+0.5; r += strata*8; g += strata*7; b += strata*5;
-              if (below<=6){ r*=0.7; g*=0.68; b*=0.66; }
-              r+=gn*14; g+=gn*12; b+=gn*10;
-            } else {
-              let edge = 0; for (const [ox,oy] of [[0,-8],[8,0],[-8,0]]) if (tc(sx+ox, sy+oy)!==4) edge++;
-              r=112+n1*40; g=98+n1*34; b=82+n1*28; r+=gn*18+n2*12; g+=gn*16+n2*10; b+=gn*14+n2*8;
-              const crack = nt(px*0.5+90, py*0.5+40); if (crack>0.485 && crack<0.495){ r*=0.8; g*=0.8; b*=0.8; }
-              if (tc(sx, sy+44)!==4){ r+=24; g+=21; b+=16; }
-              if (edge){ r+=14; g+=12; b+=10; }
-              const moss = nts(px/7+300, py/7); if (moss>0.72){ const m = (moss-0.72)*3; r = r*(1-m)+70*m; g = g*(1-m)+96*m; b = b*(1-m)+54*m; }
-            }
-          } else {
-            r=86+n1*34; g=72+n1*28; b=58+n1*22; r+=gn*20; g+=gn*18; b+=gn*16;
-            let ao = 0; for (let dy=4; dy<=24; dy+=5) if (tc(sx, sy-dy)===4){ ao = 1-dy/28; break; }
-            r*=1-0.45*ao; g*=1-0.45*ao; b*=1-0.42*ao;
-            const pebble = nt(px*1.6, py*1.6); if (pebble>0.82){ r+=26; g+=22; b+=18; }
-            const puddle = nts(px/12+500, py/12+500); if (puddle>0.8){ const m = Math.min(1,(puddle-0.8)*8); r = r*(1-m)+60*m; g = g*(1-m)+76*m; b = b*(1-m)+96*m; if (puddle>0.86 && gr(px,py)>0.97){ r+=60; g+=60; b+=60; } }
-          }
-        } else {
-          // mélange par échantillons décalés : bords organiques
-          let wG=0,wP=0,wW=0;
-          const S = [[-7,-7],[7,-5],[-5,7],[6,6]];
-          for (const [ox,oy] of S){ const k = tc(sx+ox, sy+oy); if(k===1) wP++; else if(k===2) wW++; else wG++; }
-          wG/=4; wP/=4; wW/=4;
-          // herbe
-          const tree = isTree(px-10, py-6) || isTree(px+8, py-14);
-          let gr_ = 72 + n1*44 + n2*16, gg = 128 + n1*48 + n2*18, gb = 44 + n1*20;
-          const blade = gr(px*1.7, py*0.45); if (blade>0.7){ gr_+=18; gg+=22; gb+=8; } else if (blade<0.12){ gr_-=20; gg-=24; gb-=10; }
-          gr_+=gn*16; gg+=gn*18; gb+=gn*8;
-          if (tree){ gr_*=0.62; gg*=0.7; gb*=0.66; }
-          // chemin
-          let pr = 186 + n1*30 + n2*12, pg = 154 + n1*24 + n2*10, pb = 104 + n1*16;
-          pr+=gn*22; pg+=gn*20; pb+=gn*16;
-          const peb = nt(px*1.3+5, py*1.3+9); if (peb>0.8){ pr-=26; pg-=24; pb-=20; } else if (peb>0.74){ pr+=16; pg+=14; pb+=10; }
-          if (wP>0 && wP<1){ pr-=22*(1-wP); pg-=24*(1-wP); pb-=20*(1-wP); }
-          r = gr_*wG + pr*wP; g = gg*wG + pg*wP; b = gb*wG + pb*wP;
-          if (wW>0){
-            let deep=0; for (const [ox,oy] of [[-24,0],[24,0],[0,-24],[0,24]]) if (tc(sx+ox,sy+oy)===2) deep++;
-            deep/=4;
-            const wave = Math.sin(px*0.06 + py*0.02 + n1*9)*0.5+0.5;
-            let wr = 70 - deep*40 + wave*14, wg = 150 - deep*52 + wave*16, wb = 196 - deep*30 + wave*12;
-            wr+=gn*6; wg+=gn*6; wb+=gn*6;
-            if (wW < 1){ const f = 1-Math.abs(wW-0.5)*2; wr += 120*f; wg += 90*f; wb += 50*f; }
-            r = r*(1-wW) + wr*wW; g = g*(1-wW) + wg*wW; b = b*(1-wW) + wb*wW;
-            if (wW===1 && deep<1){ r*=0.97; }
-          }
-        }
-      }
-      const i = (py*W+px)*4;
-      d[i]=r; d[i+1]=g; d[i+2]=b; d[i+3]=255;
-    }
+  const season = currentSeason(), biome = (m.def && m.def.biome) || 'grass';
+  return m._prep = { cls, tc, isTree, season, biome, snowy: biome==='snow' || (biome==='grass' && season==='hiver') };
+}
+const _col = [0,0,0];
+function groundColor(P, cl, px, py, n1, n2, gn, out){
+  let r, g, b;
+  const biome = cl===9 ? 'desert' : cl===10 ? 'snow' : P.biome;
+  const pal = BIOME_PAL[biome] || BIOME_PAL.grass;
+  r = pal.g[0] + n1*pal.g[3] + n2*14; g = pal.g[1] + n1*pal.g[4] + n2*14; b = pal.g[2] + n1*pal.g[5] + n2*6;
+  if (biome==='grass' || biome==='marsh'){
+    const blade = gr(px*1.7, py*0.45); if (blade>0.7){ r+=18; g+=22; b+=8; } else if (blade<0.12){ r-=20; g-=24; b-=10; }
+    r+=gn*16; g+=gn*18; b+=gn*8;
+    if (P.season==='automne' && biome==='grass'){ r += 30 + n2*20; g += 4; b -= 6; }
+    if (P.season==='printemps' && biome==='grass'){ g += 8; }
+    if (biome==='marsh'){ const mud = nts(px/9+40, py/9+90); if (mud>0.68){ const k = Math.min(1,(mud-0.68)*6); r = r*(1-k)+92*k; g = g*(1-k)+76*k; b = b*(1-k)+54*k; } }
+    if (P.snowy && biome==='grass'){ const nn = nts(px/7+11, py/7+5)*0.8 + nt(px*0.6, py*0.6)*0.2; const cover = Math.max(0, Math.min(1, (nn-0.3)*7));
+      if (cover > 0){ const dr = nts(px/10+7, py/14); let sr = 214+dr*30+gn*8, sg = 222+dr*26+gn*8, sb = 238+dr*14+gn*6; if (cover < 1){ sr -= 30*(1-cover); sg -= 26*(1-cover); sb -= 14*(1-cover); } if (gr(px,py)>0.996){ sr=sg=sb=255; }
+        r = r*(1-cover)+sr*cover; g = g*(1-cover)+sg*cover; b = b*(1-cover)+sb*cover; } }
+  } else if (biome==='desert'){
+    const rip = Math.sin(py*0.22 + px*0.04 + nts(px/12,py/12)*7)*0.5+0.5; r += rip*10 + gn*12; g += rip*8 + gn*10; b += rip*5 + gn*8;
+    if (gr(px*0.8+3, py*0.8)>0.985){ r-=40; g-=36; b-=30; }
+  } else if (biome==='snow'){
+    const dr = nts(px/10+7, py/14); r -= (1-dr)*18; g -= (1-dr)*14; b -= (1-dr)*4; r += gn*8; g += gn*8; b += gn*6;
+    if (gr(px,py)>0.996){ r=255; g=255; b=255; }
+  } else if (biome==='volcano'){
+    r += gn*16; g += gn*14; b += gn*14;
+    const cr = nt(px*0.45+60, py*0.45+20); if (cr>0.49 && cr<0.505){ r = 220; g = 90 + n1*60; b = 30; }
   }
-  c.putImageData(img,0,0);
-  decorateLayer(m, c);
-  LAYER_CACHE[m.id] = cv;
-  return cv;
+  out[0]=r; out[1]=g; out[2]=b;
+}
+function pathColor(P, px, py, n1, n2, gn, wP, out){
+  const pal = (BIOME_PAL[P.biome] || BIOME_PAL.grass).p;
+  let r = pal[0] + n1*30 + n2*12, g = pal[1] + n1*24 + n2*10, b = pal[2] + n1*16;
+  r+=gn*22; g+=gn*20; b+=gn*16;
+  const peb = nt(px*1.3+5, py*1.3+9); if (peb>0.8){ r-=26; g-=24; b-=20; } else if (peb>0.74){ r+=16; g+=14; b+=10; }
+  if (wP>0 && wP<1){ r-=22*(1-wP); g-=24*(1-wP); b-=20*(1-wP); }
+  if (P.snowy && P.biome==='grass'){ const cover = Math.max(0, Math.min(1, (nts(px/5+3, py/5+9)*0.8 + nt(px*0.8,py*0.8)*0.2 - 0.5)*6)); const dr = nts(px/8, py/8); r = r*(1-cover)+(212+dr*28)*cover; g = g*(1-cover)+(220+dr*24)*cover; b = b*(1-cover)+(236+dr*14)*cover; }
+  out[0]=r; out[1]=g; out[2]=b;
+}
+function pixelColor(m, P, px, py, out){
+  let r,g,b;
+  const tc = P.tc;
+  const n1 = nts(px/6, py/6), n2 = nt(px*0.7+31, py*0.7+57), gn = gr(px,py)-0.5;
+  if (m.interior){
+    const k = tc(px,py), lx = px%TP, ly = py%TP;
+    if (k===6){
+      const below = tc(px, py+TP);
+      if (below!==6 && ly>TP-14){ const t=(ly-(TP-14))/14; r=120-30*t; g=78-20*t; b=50-14*t; r+=gn*14; g+=gn*10; b+=gn*8; if (ly===TP-14) {r+=40;g+=30;b+=20;} }
+      else if (below!==6){ const stripe = ((px>>3)&1)?6:0; r=226+stripe-ly*0.3; g=214+stripe-ly*0.3; b=196+stripe-ly*0.2; r+=gn*6+n1*8; g+=gn*6+n1*8; b+=gn*6; }
+      else { r=92+n1*20; g=80+n1*16; b=104+n1*18; r+=gn*8; g+=gn*8; b+=gn*8; }
+    } else if (k===7){
+      const nb = (dx,dy) => tc(px+dx*TP, py+dy*TP)===7;
+      const bx = (!nb(-1,0) && lx<10) || (!nb(1,0) && lx>TP-11), by = (!nb(0,-1) && ly<10) || (!nb(0,1) && ly>TP-11);
+      if (bx || by){ r=210; g=170; b=80; } else { const pat = (((px+py)>>3)&1) ? 0 : 14; r=168+pat; g=48+pat*0.4; b=52+pat*0.4; }
+      r+=gn*16; g+=gn*10; b+=gn*10; r*=0.92+n1*0.12; g*=0.92+n1*0.12; b*=0.92+n1*0.12;
+    } else {
+      const row = Math.floor(py/16), off = (row*37)%64, seg = Math.floor((px+off)/64);
+      const pv = hash(row, seg); const grain = nts(px/1.2+row*40, py*4)*0.5 + nt(px*0.3, py*3+row*17)*0.5;
+      r = 176 + pv*30 + grain*26; g = 124 + pv*22 + grain*18; b = 78 + pv*14 + grain*10;
+      if (py%16===0 || (px+off)%64===0){ r*=0.62; g*=0.6; b*=0.58; }
+      r+=gn*8; g+=gn*6; b+=gn*5;
+      if (tc(px, py-TP)===6 && ly<14){ const t=1-ly/14; r*=1-0.35*t; g*=1-0.35*t; b*=1-0.3*t; }
+    }
+    out[0]=r; out[1]=g; out[2]=b; return;
+  }
+  const jx = (nts(px/9+11, py/9+3)-0.5)*46 + (nts(px/2.5+40, py/2.5+90)-0.5)*14, jy = (nts(px/9+71, py/9+29)-0.5)*46 + (nts(px/2.5+130, py/2.5+7)-0.5)*14;
+  const sx = px+jx, sy = py+jy;
+  if (m.cave){
+    const k = tc(sx, sy);
+    if (k===4){
+      let below = 0; for (let dy=6; dy<=36; dy+=6){ if (tc(sx, sy+dy)!==4){ below = dy; break; } }
+      if (below){
+        const f = below/36, v = nt(px*0.9, py*0.15)*0.6 + nt(px*2.2, py*0.6)*0.4;
+        r = 58 + f*46 + v*34; g = 46 + f*38 + v*28; b = 36 + f*30 + v*22;
+        const strata = Math.sin(py*0.45 + nts(px/10,py/10)*6)*0.5+0.5; r += strata*8; g += strata*7; b += strata*5;
+        if (below<=6){ r*=0.7; g*=0.68; b*=0.66; }
+        r+=gn*14; g+=gn*12; b+=gn*10;
+      } else {
+        let edge = 0; for (const [ox,oy] of [[0,-8],[8,0],[-8,0]]) if (tc(sx+ox, sy+oy)!==4) edge++;
+        r=112+n1*40; g=98+n1*34; b=82+n1*28; r+=gn*18+n2*12; g+=gn*16+n2*10; b+=gn*14+n2*8;
+        const crack = nt(px*0.5+90, py*0.5+40); if (crack>0.485 && crack<0.495){ r*=0.8; g*=0.8; b*=0.8; }
+        if (tc(sx, sy+44)!==4){ r+=24; g+=21; b+=16; }
+        if (edge){ r+=14; g+=12; b+=10; }
+        const moss = nts(px/7+300, py/7); if (moss>0.72){ const mm = (moss-0.72)*3; r = r*(1-mm)+70*mm; g = g*(1-mm)+96*mm; b = b*(1-mm)+54*mm; }
+      }
+    } else {
+      r=86+n1*34; g=72+n1*28; b=58+n1*22; r+=gn*20; g+=gn*18; b+=gn*16;
+      let ao = 0; for (let dy=4; dy<=24; dy+=5) if (tc(sx, sy-dy)===4){ ao = 1-dy/28; break; }
+      r*=1-0.45*ao; g*=1-0.45*ao; b*=1-0.42*ao;
+      const pebble = nt(px*1.6, py*1.6); if (pebble>0.82){ r+=26; g+=22; b+=18; }
+      const puddle = nts(px/12+500, py/12+500); if (puddle>0.8){ const mm = Math.min(1,(puddle-0.8)*8); r = r*(1-mm)+60*mm; g = g*(1-mm)+76*mm; b = b*(1-mm)+96*mm; if (puddle>0.86 && gr(px,py)>0.97){ r+=60; g+=60; b+=60; } }
+    }
+    out[0]=r; out[1]=g; out[2]=b; return;
+  }
+  // extérieur : mélange par échantillons décalés (bords organiques)
+  let wG=0,wP=0,wW=0,wL=0,wS=0,wN=0;
+  const k0 = tc(sx-7,sy-7), k1 = tc(sx+7,sy-5), k2 = tc(sx-5,sy+7), k3 = tc(sx+6,sy+6);
+  for (const k of [k0,k1,k2,k3]){ if(k===1) wP++; else if(k===2) wW++; else if(k===8) wL++; else if(k===9) wS++; else if(k===10) wN++; else wG++; }
+  r=g=b=0;
+  const tree = P.isTree(px-10, py-6) || P.isTree(px+8, py-14);
+  if (wG){ groundColor(P, 0, px, py, n1, n2, gn, _col); r += _col[0]*wG; g += _col[1]*wG; b += _col[2]*wG; }
+  if (wS){ groundColor(P, 9, px, py, n1, n2, gn, _col); r += _col[0]*wS; g += _col[1]*wS; b += _col[2]*wS; }
+  if (wN){ groundColor(P, 10, px, py, n1, n2, gn, _col); r += _col[0]*wN; g += _col[1]*wN; b += _col[2]*wN; }
+  if (wP){ pathColor(P, px, py, n1, n2, gn, wP/4, _col); r += _col[0]*wP; g += _col[1]*wP; b += _col[2]*wP; }
+  if (wL){ const vein = nts(px/3+7, py/3)*0.6 + Math.sin(px*0.08+py*0.05+n1*8)*0.2+0.2; const edge = wL<4 ? 0.55 : 1;
+    r += (200 + vein*55)*edge*wL; g += (60 + vein*140)*edge*edge*wL; b += (10 + vein*30)*edge*wL; }
+  if (wW){
+    let deep=0; for (const [ox,oy] of [[-24,0],[24,0],[0,-24],[0,24]]) if (tc(sx+ox,sy+oy)===2) deep++;
+    deep/=4;
+    const wave = Math.sin(px*0.06 + py*0.02 + n1*9)*0.5+0.5;
+    let wr = 70 - deep*40 + wave*14, wg = 150 - deep*52 + wave*16, wb = 196 - deep*30 + wave*12;
+    if (P.snowy){ wr += 30; wg += 30; wb += 20; }
+    wr+=gn*6; wg+=gn*6; wb+=gn*6;
+    if (wW < 4){ const f = 1-Math.abs(wW/4-0.5)*2; wr += 120*f; wg += 90*f; wb += 50*f; }
+    r += wr*wW; g += wg*wW; b += wb*wW;
+  }
+  r/=4; g/=4; b/=4;
+  if (tree){ r*=0.64; g*=0.7; b*=0.7; }
+  out[0]=r; out[1]=g; out[2]=b;
 }
 
+// ---------- tuiles de rendu (8×8 cases) ----------
+const CH = 8, CHP = CH*TP;
+const CHUNKS = new Map();
+const CHUNK_MAX = 44;
+function chunkKey(m, cx, cy){ return m.id+'|'+makePrep(m).season+'|'+cx+','+cy; }
+function chunkCached(m, cx, cy){ const k = chunkKey(m,cx,cy), c = CHUNKS.get(k); if (c && c.done){ CHUNKS.delete(k); CHUNKS.set(k, c); return c.cv; } return null; }
+function chunkJob(m, cx, cy){
+  const k = chunkKey(m,cx,cy); let job = CHUNKS.get(k);
+  if (job) return job;
+  const x0 = cx*CHP, y0 = cy*CHP, W = Math.min(CHP, m.w*TP - x0), H = Math.min(CHP, m.h*TP - y0);
+  const cv = mkCanvas(W, H), c = cv.getContext('2d');
+  job = { cv, c, img: c.createImageData(W, H), row: 0, W, H, x0, y0, done:false, m, cx, cy };
+  CHUNKS.set(k, job);
+  while (CHUNKS.size > CHUNK_MAX){ const first = CHUNKS.keys().next().value; CHUNKS.delete(first); }
+  return job;
+}
+function stepChunk(job, rows){
+  const P = makePrep(job.m), d = job.img.data, out = [0,0,0];
+  const end = Math.min(job.H, job.row + rows);
+  for (let y = job.row; y < end; y++){
+    const py = job.y0 + y;
+    for (let x = 0; x < job.W; x++){
+      pixelColor(job.m, P, job.x0 + x, py, out);
+      const i = (y*job.W + x)*4; d[i]=out[0]; d[i+1]=out[1]; d[i+2]=out[2]; d[i+3]=255;
+    }
+  }
+  job.row = end;
+  if (job.row >= job.H){
+    job.c.putImageData(job.img, 0, 0); job.img = null;
+    job.c.save(); job.c.translate(-job.x0, -job.y0); decorateChunk(job.m, job.c, job.cx, job.cy); job.c.restore();
+    job.done = true;
+  }
+}
+function getChunk(m, cx, cy){
+  const c = chunkCached(m, cx, cy); if (c) return c;
+  const job = chunkJob(m, cx, cy); while (!job.done) stepChunk(job, 64); return job.cv;
+}
+// pré-calcul progressif autour du joueur (appelé à chaque image)
+function prerenderTick(m, tx, ty, budgetMs){
+  const t0 = performance.now(), ccx = Math.floor(tx/CH), ccy = Math.floor(ty/CH);
+  const nx = Math.ceil(m.w/CH), ny = Math.ceil(m.h/CH);
+  for (let r = 0; r <= 2; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){
+    if (Math.max(Math.abs(dx),Math.abs(dy)) !== r) continue;
+    const cx = ccx+dx, cy = ccy+dy; if (cx<0||cy<0||cx>=nx||cy>=ny) continue;
+    if (chunkCached(m,cx,cy)) continue;
+    const job = chunkJob(m, cx, cy);
+    while (!job.done && performance.now()-t0 < budgetMs) stepChunk(job, 16);
+    if (performance.now()-t0 >= budgetMs) return;
+  }
+}
+function warmChunks(m, tx, ty){ const ccx = Math.floor(tx/CH), ccy = Math.floor(ty/CH);
+  for (let dy=-1; dy<=1; dy++) for (let dx=-1; dx<=1; dx++){ const cx = ccx+dx, cy = ccy+dy; if (cx>=0 && cy>=0 && cx*CH < m.w && cy*CH < m.h) getChunk(m, cx, cy); } }
+// compatibilité : ancien appel
+function renderMapLayer(m){ warmChunks(m, (typeof P!=='undefined' ? P.x : 0), (typeof P!=='undefined' ? P.y : 0)); return null; }
+
 // ---------- décors posés sur le sol ----------
-function decorateLayer(m, c){
-  const rnd2 = srand(m.id.length*991 + m.w*31 + m.h);
-  for (let y=0;y<m.h;y++) for (let x=0;x<m.w;x++){
-    const ch = m.rows[y][x], X = x*TP, Y = y*TP;
+function decorateChunk(m, c, cx, cy){
+  const P = makePrep(m);
+  const tx0 = Math.max(0, cx*CH-1), ty0 = Math.max(0, cy*CH-1), tx1 = Math.min(m.w-1, cx*CH+CH), ty1 = Math.min(m.h-1, cy*CH+CH+1);
+  for (let y=ty0;y<=ty1;y++) for (let x=tx0;x<=tx1;x++){
+    const ch = m.rows[y][x], X = x*TP, Y = y*TP, rnd2 = srand(Math.floor(hash(x+m.w*3, y+m.id.length*17)*4294967295));
     if (m.interior){ drawFurniture(c, ch, X, Y, m, x, y); continue; }
     if (m.cave){ if (ch===':' && rnd2()<0.25) stone(c, X+rnd2()*50+7, Y+rnd2()*50+7, 3+rnd2()*5, '#7a6a58'); continue; }
-    if (ch==='.' && rnd2()<0.5) tuft(c, X+rnd2()*56+4, Y+rnd2()*56+8, rnd2);
+    if (ch==='.' && rnd2()<0.5){ if (P.biome==='grass' && !P.snowy || P.biome==='marsh') tuft(c, X+rnd2()*56+4, Y+rnd2()*56+8, rnd2);
+      else if (P.biome==='desert' && rnd2()<0.3) stone(c, X+rnd2()*54+5, Y+rnd2()*54+5, 2+rnd2()*3, '#b8986a');
+      else if (P.biome==='volcano' && rnd2()<0.4) stone(c, X+rnd2()*54+5, Y+rnd2()*54+5, 2+rnd2()*4, '#4a4440');
+      else if (P.snowy && rnd2()<0.25) tuft(c, X+rnd2()*56+4, Y+rnd2()*56+8, rnd2); }
     if (ch==='f') flowers(c, X, Y, rnd2, x+y);
     if (ch===',' && rnd2()<0.35) stone(c, X+rnd2()*54+5, Y+rnd2()*54+5, 2+rnd2()*3, '#9a8a72');
-    if (ch==='T'){ c.fillStyle='rgba(10,40,10,0.28)'; c.beginPath(); c.ellipse(X+38, Y+50, 40, 18, 0, 0, 7); c.fill(); }
+    if (ch==='T' || ch==='C'){ c.fillStyle='rgba(10,40,10,0.28)'; c.beginPath(); c.ellipse(X+38, Y+50, ch==='C'?24:40, ch==='C'?10:18, 0, 0, 7); c.fill(); }
     if (ch==='#'){ c.fillStyle='rgba(10,30,10,0.3)'; c.beginPath(); c.ellipse(X+38, Y+52, 30, 12, 0, 0, 7); c.fill(); }
   }
-  // hautes herbes, clôtures, panneaux (ordre haut → bas)
-  for (let y=0;y<m.h;y++) for (let x=0;x<m.w;x++){
+  for (let y=ty0;y<=ty1;y++) for (let x=tx0;x<=tx1;x++){
     const ch = m.rows[y][x], X = x*TP, Y = y*TP;
-    if (ch==='h') c.drawImage(tallGrassImg((x*7+y*3)%3, false), X-8, Y-20);
+    if (ch==='h') c.drawImage(tallGrassImg((x*7+y*3)%3, false, grassStyle(P)), X-8, Y-20);
     if (ch==='_') fence(c, X, Y, m, x, y);
     if (ch==='s') sign(c, X, Y);
   }
-  // ombres des bâtiments
+  const bx0 = cx*CHP - 80, by0 = cy*CHP - 80, bx1 = (cx+1)*CHP + 80, by1 = (cy+1)*CHP + 80;
   (m.buildings||[]).forEach(bd => {
     const x0 = bd.x*TP, y0 = bd.y*TP, w = bd.w*TP, h = bd.h*TP;
+    if (x0 > bx1 || x0 + w + 40 < bx0 || y0 > by1 || y0 + h + 20 < by0) return;
     c.fillStyle='rgba(15,25,10,0.3)';
     c.beginPath(); c.moveTo(x0+w, y0+30); c.lineTo(x0+w+34, y0+60); c.lineTo(x0+w+34, y0+h+14); c.lineTo(x0+18, y0+h+14); c.lineTo(x0+4, y0+h); c.lineTo(x0+w, y0+h); c.closePath(); c.fill();
   });
 }
+function grassStyle(P){ if (P.biome==='desert') return 'dry'; if (P.biome==='volcano') return 'ash'; if (P.biome==='marsh') return 'marsh'; if (P.snowy) return 'frost'; if (P.season==='automne') return 'autumn'; return 'green'; }
 function tuft(c, x, y, r){
   for (let i=0;i<5;i++){ const a = -Math.PI/2 + (r()-0.5)*1.2, l = 6+r()*7;
     c.strokeStyle = r()<0.5 ? 'rgba(50,100,30,0.8)' : 'rgba(150,200,90,0.7)'; c.lineWidth = 1.4;
@@ -839,16 +948,18 @@ function flowers(c, X, Y, r, v){
   }
 }
 const TG_CACHE = {};
-function tallGrassImg(v, front){
-  const key = v+(front?'f':''); if (TG_CACHE[key]) return TG_CACHE[key];
-  const cv = mkCanvas(80, 88), c = cv.getContext('2d'), r = srand(v*77+5);
+const GRASS_PAL = { green:[[30,70,24],[70,140,50],[150,200,100]], autumn:[[60,50,20],[150,120,50],[220,170,80]], frost:[[40,70,50],[110,150,120],[235,245,250]],
+  dry:[[110,90,40],[180,150,80],[230,210,140]], marsh:[[20,50,24],[50,100,50],[110,150,80]], ash:[[50,44,40],[100,90,80],[160,150,140]] };
+function tallGrassImg(v, front, style){
+  style = style || 'green'; const key = v+(front?'f':'')+style; if (TG_CACHE[key]) return TG_CACHE[key];
+  const cv = mkCanvas(80, 88), c = cv.getContext('2d'), r = srand(v*77+5), pal = GRASS_PAL[style] || GRASS_PAL.green;
   const n = front ? 26 : 70;
   for (let i=0;i<n;i++){
     const bx = 6 + r()*68, by = front ? 70 + r()*14 : 40 + (i/n)*44 + r()*4;
     const h = (front?20:28) + r()*20, lean = (r()-0.5)*14;
     const g = c.createLinearGradient(bx, by, bx+lean, by-h);
-    const dark = 0.55 + r()*0.25;
-    g.addColorStop(0, `rgb(${30*dark|0},${70*dark|0},${24*dark|0})`); g.addColorStop(0.6, `rgb(${70+r()*30|0},${140+r()*30|0},${50|0})`); g.addColorStop(1, `rgb(${150+r()*40|0},${200+r()*30|0},${100|0})`);
+    const dark = 0.55 + r()*0.25, j = () => (r()-0.5)*30;
+    g.addColorStop(0, `rgb(${pal[0][0]*dark|0},${pal[0][1]*dark|0},${pal[0][2]*dark|0})`); g.addColorStop(0.6, `rgb(${pal[1][0]+j()|0},${pal[1][1]+j()|0},${pal[1][2]|0})`); g.addColorStop(1, `rgb(${pal[2][0]+j()|0},${pal[2][1]+j()|0},${pal[2][2]|0})`);
     c.fillStyle = g; c.beginPath(); c.moveTo(bx-2.4, by); c.quadraticCurveTo(bx+lean*0.3-1, by-h*0.6, bx+lean, by-h); c.quadraticCurveTo(bx+lean*0.3+1, by-h*0.6, bx+2.4, by); c.closePath(); c.fill();
   }
   TG_CACHE[key]=cv; return cv;
@@ -925,10 +1036,12 @@ function drawFurniture(c, ch, X, Y, m, x, y){
 //                              ARBRES & ROCHERS
 // ======================================================================
 const OBJ_CACHE = {};
-function treeImg(v){
-  const key='tree'+v; if (OBJ_CACHE[key]) return OBJ_CACHE[key];
+function treeImg(v, style){
+  style = style || (v >= 3 ? 'pine' : 'normal');
+  const key='tree'+v+style; if (OBJ_CACHE[key]) return OBJ_CACHE[key];
+  if (style==='cactus' || style==='dead' || style==='bare') return OBJ_CACHE[key] = specialTree(v, style);
   const W=120, H=150, cv = mkCanvas(W,H), c = cv.getContext('2d'), r = srand(v*131+7);
-  const pine = v >= 3;
+  const pine = style==='pine' || style==='pinesnow';
   // tronc
   const tg = c.createLinearGradient(52,0,70,0); tg.addColorStop(0,'#7a5434'); tg.addColorStop(0.5,'#5a3a22'); tg.addColorStop(1,'#2e1c10');
   c.fillStyle = tg; c.beginPath(); c.moveTo(51,146); c.lineTo(55,96); c.lineTo(66,96); c.lineTo(71,146); c.quadraticCurveTo(61,150,51,146); c.fill();
@@ -937,10 +1050,13 @@ function treeImg(v){
     for (let t=0;t<5;t++){ const yb = 112 - t*20, w = 52 - t*9;
       const g = c.createLinearGradient(60-w, 0, 60+w, 0); g.addColorStop(0,'#3f7a44'); g.addColorStop(0.5,'#245a30'); g.addColorStop(1,'#123a1c');
       c.fillStyle=g; c.beginPath(); c.moveTo(60-w, yb); c.quadraticCurveTo(60, yb-8, 60+w, yb); c.lineTo(60, yb-40); c.closePath(); c.fill();
+      if (style==='pinesnow'){ const sg = c.createLinearGradient(0, yb-40, 0, yb-10); sg.addColorStop(0,'#ffffff'); sg.addColorStop(1,'#d8e4f4'); c.fillStyle=sg; c.beginPath(); c.moveTo(60-w*0.7, yb-12); c.quadraticCurveTo(60, yb-22, 60+w*0.7, yb-12); c.lineTo(60, yb-40); c.closePath(); c.fill(); }
       for (let k=0;k<40;k++){ const a = r(), xx = 60-w + a*2*w, yy = yb - r()*36*(1-Math.abs(a-0.5)*1.6);
         c.strokeStyle = xx<60 ? 'rgba(120,180,110,0.5)' : 'rgba(10,40,15,0.45)'; c.lineWidth=1.2; c.beginPath(); c.moveTo(xx,yy); c.lineTo(xx+(xx<60?-4:4), yy+4); c.stroke(); } }
   } else {
-    const hues = [['#4f9a3c','#2a6a2a','#173f18'],['#5aa842','#2f7230','#1a4a1c'],['#6aa83a','#3a7a2a','#1f4a16']][v%3];
+    const hues = style==='autumn' ? [['#e8a030','#c0601e','#6a2a10'],['#f0c040','#c8801e','#7a3a10'],['#d8502a','#a8301a','#5a1a0e']][v%3]
+      : style==='swamp' ? [['#5a7a3a','#2f4a26','#18281a'],['#6a8a40','#3a5a2a','#1a301a'],['#4a6a3a','#2a4226','#142214']][v%3]
+      : [['#4f9a3c','#2a6a2a','#173f18'],['#5aa842','#2f7230','#1a4a1c'],['#6aa83a','#3a7a2a','#1f4a16']][v%3];
     const blobs = [];
     for (let i=0;i<26;i++){ const a = r()*Math.PI*2, d = Math.sqrt(r())*38; blobs.push([60+Math.cos(a)*d*1.1, 58+Math.sin(a)*d*0.85 + (i<6?24:0), 15+r()*12]); }
     blobs.sort((a,b)=>a[1]-b[1]);
@@ -956,7 +1072,8 @@ function treeImg(v){
       const a = r()*Math.PI*2, d = Math.sqrt(r())*50; const x = 60+Math.cos(a)*d*1.05, y = 62+Math.sin(a)*d*0.82;
       const p = c.getImageData ? null : null;
       const lit = (60-x)*0.6 + (60-y) ; const t = Math.max(0, Math.min(1, 0.5 + lit/90 + (r()-0.5)*0.4));
-      const col = t>0.7 ? `rgba(${150+r()*60|0},${200+r()*40|0},${90+r()*40|0},0.75)` : t>0.4 ? `rgba(${60+r()*30|0},${130+r()*30|0},${50},0.7)` : `rgba(${15},${50+r()*20|0},${20},0.6)`;
+      const lc = style==='autumn' ? [[240,200,80],[200,110,40],[90,40,15]] : style==='swamp' ? [[130,160,90],[60,90,50],[15,35,18]] : [[150,200,90],[60,130,50],[15,50,20]];
+      const col = t>0.7 ? `rgba(${lc[0][0]+r()*40|0},${lc[0][1]+r()*30|0},${lc[0][2]+r()*30|0},0.75)` : t>0.4 ? `rgba(${lc[1][0]+r()*30|0},${lc[1][1]+r()*30|0},${lc[1][2]},0.7)` : `rgba(${lc[2][0]},${lc[2][1]+r()*20|0},${lc[2][2]},0.6)`;
       c.fillStyle = col; c.beginPath(); c.ellipse(x, y, 2.6, 1.5, r()*3, 0, 7); c.fill();
     }
     // masque : ne garder les feuilles que sur la couronne
@@ -971,6 +1088,29 @@ function treeImg(v){
     c.globalCompositeOperation='source-over';
   }
   OBJ_CACHE[key]=cv; return cv;
+}
+function specialTree(v, style){
+  const W=120, H=150, cv = mkCanvas(W,H), c = cv.getContext('2d'), r = srand(v*57+style.length);
+  if (style==='cactus'){
+    const arm = (x, y, w, h, dir) => { const g = c.createLinearGradient(x-w, 0, x+w, 0); g.addColorStop(0,'#7ac860'); g.addColorStop(0.5,'#4a9a3a'); g.addColorStop(1,'#245a22'); c.fillStyle=g; roundRectPath(c, x-w, y-h, w*2, h, w); c.fill();
+      c.strokeStyle='rgba(20,60,20,0.5)'; c.lineWidth=1; for (let k=-1;k<=1;k++){ c.beginPath(); c.moveTo(x+k*w*0.5, y-h+w); c.lineTo(x+k*w*0.5, y-2); c.stroke(); }
+      c.fillStyle='#f4f0d0'; for (let k=0;k<h/6;k++){ c.fillRect(x - w - 1 + (k%2)*(w*2+1), y-h+4+k*6, 2, 1); } };
+    arm(60, 146, 13, 96); arm(36, 104, 8, 34); c.fillStyle='#4a9a3a'; c.fillRect(36, 96, 14, 9); arm(86, 92, 8, 30); c.fillRect(72, 84, 14, 9);
+    if (v%2===0){ c.fillStyle='#ff6a9a'; c.beginPath(); c.arc(60, 52, 5, 0, 7); c.fill(); c.fillStyle='#ffe070'; c.beginPath(); c.arc(60, 52, 2, 0, 7); c.fill(); }
+    return cv;
+  }
+  // arbre mort (volcan) ou nu et enneigé (hiver)
+  const bark = style==='dead' ? ['#4a3a30','#2a201a','#14100c'] : ['#7a5a40','#5a3e28','#2e1e12'];
+  const branch = (x, y, ang, len, w, depth) => {
+    const x2 = x + Math.cos(ang)*len, y2 = y + Math.sin(ang)*len;
+    c.strokeStyle = bark[depth>2?0:1]; c.lineWidth = w; c.lineCap='round'; c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo((x+x2)/2 + (r()-0.5)*8, (y+y2)/2, x2, y2); c.stroke();
+    if (style==='bare' && w < 6 && ang < -0.3 && ang > -2.8){ c.strokeStyle='rgba(250,252,255,0.95)'; c.lineWidth = Math.max(1.2, w*0.55); c.beginPath(); c.moveTo(x, y-w*0.4); c.lineTo(x2, y2-w*0.4); c.stroke(); }
+    if (depth > 0) for (let k=0;k<2;k++) branch(x2, y2, ang + (k? 0.5 : -0.5) + (r()-0.5)*0.4, len*0.68, w*0.62, depth-1);
+  };
+  branch(60, 148, -Math.PI/2, 52, 12, 4);
+  if (style==='bare'){ c.fillStyle='rgba(255,255,255,0.9)'; for (let i=0;i<18;i++){ c.beginPath(); c.ellipse(30+r()*60, 30+r()*60, 3+r()*3, 1.6, 0, 0, 7); c.fill(); } }
+  if (style==='dead'){ c.fillStyle='rgba(255,120,40,0.6)'; for (let i=0;i<4;i++){ c.beginPath(); c.arc(52+r()*16, 120+r()*24, 1.5, 0, 7); c.fill(); } }
+  return cv;
 }
 function rockImg(v){
   const key='rock'+v; if (OBJ_CACHE[key]) return OBJ_CACHE[key];
@@ -989,7 +1129,7 @@ function rockImg(v){
 // ======================================================================
 const BUILD_CACHE = {};
 function buildingCanvas(b){
-  const key = b.k+(b.gym!==undefined?b.gym:'')+(b.id||'')+b.x+'_'+b.y;
+  const key = b.k+(b.gym!==undefined?b.gym:'')+(b.id||'')+b.x+'_'+b.y+(b.vtype||'')+(b.lvl||'')+currentSeason();
   if (BUILD_CACHE[key]) return BUILD_CACHE[key];
   const [w,h] = BUILD_SIZE[b.k], W = w*TP, H = h*TP + 44;
   const cv = mkCanvas(W+8, H), c = cv.getContext('2d');
@@ -998,6 +1138,8 @@ function buildingCanvas(b){
   if (b.k==='shop')   { roof='#2f6cc8'; wall='#eef0f2'; }
   if (b.k==='lab')    { roof='#6a7a88'; wall='#f4f6f6'; stoneBase='#8a9098'; }
   if (b.k==='house')  { roof=['#b8483e','#3e7a52','#6a4e98','#c47a32'][(b.x+b.y)%4]; }
+  if (b.k==='autel')  { roof='#5a3aa8'; wall='#f0ecff'; trim='#c8a040'; }
+  if (b.k==='vbat')   { roof=VBUILD[b.vtype].roof; wall=['#efe4cc','#f4ead4','#fff6e6'][Math.min(2,(b.lvl||1)-1)]; }
   if (b.k==='gym')    { roof=TYPES[GYMS[b.gym].type].c; wall='#e6dccb'; stoneBase='#7a6e5e'; }
   if (b.k==='ligue')  { roof='#4a2f8a'; wall='#f2ecff'; trim='#c8a040'; }
   const roofTop = 4, eave = Math.round(H*0.5), wallTop = eave + 6;
@@ -1064,6 +1206,9 @@ function buildingCanvas(b){
     c.fillStyle='rgba(0,0,0,0.25)'; c.fillRect(-ov+inset, y0+rh-1, W+ov*2-inset*2, 1.5);
   }
   c.fillStyle = shade(roof,-0.45); c.fillRect(-ov, eave-2, W+ov*2, 4);
+  if (currentSeason()==='hiver' || (typeof MAPS!=='undefined' && b._snow)){ const sg = c.createLinearGradient(0, roofTop, 0, eave); sg.addColorStop(0,'rgba(255,255,255,0.95)'); sg.addColorStop(1,'rgba(220,230,245,0.7)'); c.fillStyle = sg;
+    c.beginPath(); c.moveTo(-ov, roofTop+4); for (let x=-ov; x<=W+ov; x+=6) c.lineTo(x, roofTop + (eave-roofTop)*0.55 + Math.sin(x*0.35+b.x)*3 + (hash(x|0,b.y)*4)); c.lineTo(W+ov, roofTop); c.lineTo(-ov, roofTop); c.closePath(); c.fill();
+    c.fillStyle='rgba(255,255,255,0.9)'; for (let x=4; x<W-4; x+=9){ c.beginPath(); c.ellipse(x, eave+1, 3.5, 2, 0, 0, Math.PI); c.fill(); c.fillStyle='rgba(220,240,255,0.8)'; c.beginPath(); c.moveTo(x-1, eave+2); c.lineTo(x, eave+5+hash(x,b.x)*5); c.lineTo(x+1, eave+2); c.fill(); c.fillStyle='rgba(255,255,255,0.9)'; } }
   c.fillStyle = shade(roof,0.3); c.fillRect(-ov+10, roofTop-2, W+ov*2-20, 4);
   // cheminée
   if (b.k==='house'){ const cx = W-44; c.fillStyle = woodGrad(c, cx, 0, cx+16, 0, '#9a5a42'); c.fillRect(cx, roofTop-14, 16, 30); c.fillStyle='#5a3a2a'; c.fillRect(cx-2, roofTop-16, 20, 5);
@@ -1078,6 +1223,8 @@ function buildingCanvas(b){
     c.fillStyle='#e03a3a'; c.fillRect(cx-4, cy-11, 8, 22); c.fillRect(cx-11, cy-4, 22, 8); plate('SOINS', '#ffffff', '#c03030'); }
   if (b.k==='shop') plate('BOUTIQUE', '#1a4a98', '#ffffff');
   if (b.k==='lab') plate('LABORATOIRE', '#f0f2f4', '#3a4a5a');
+  if (b.k==='autel'){ plate('AUTEL DE FUSION', '#2a1a5a', '#c8f0ff'); const cx = W/2, cy = roofTop+24; c.save(); c.shadowColor='#8ae8ff'; c.shadowBlur=14; c.fillStyle='#bff4ff'; c.beginPath(); c.moveTo(cx, cy-12); c.lineTo(cx+9, cy); c.lineTo(cx, cy+12); c.lineTo(cx-9, cy); c.closePath(); c.fill(); c.restore(); }
+  if (b.k==='vbat'){ plate(VBUILD[b.vtype].sign + (b.lvl>1 ? ' ' + '★'.repeat(b.lvl-1) : ''), shade(VBUILD[b.vtype].roof,-0.3), '#ffffff'); }
   if (b.k==='gym'){ plate('ARÈNE', '#2a2a32', '#ffd84a'); const cx = W/2, cy = roofTop+26; const tc = TYPES[GYMS[b.gym].type].c;
     const g = c.createRadialGradient(cx-4, cy-4, 2, cx, cy, 16); g.addColorStop(0, shade(tc,0.5)); g.addColorStop(1, shade(tc,-0.3)); c.fillStyle='#f0e0a0'; c.beginPath(); c.arc(cx, cy, 18, 0, 7); c.fill(); c.fillStyle=g; c.beginPath(); c.arc(cx, cy, 14, 0, 7); c.fill(); }
   if (b.k==='ligue'){ plate('LIGUE DE LUMITERRA', '#2a1a5a', '#ffd84a'); c.fillStyle='#ffd84a'; for (let i=0;i<5;i++){ const a = -Math.PI/2 + i*Math.PI*2/5; c.beginPath(); c.arc(W/2 + Math.cos(a)*14, roofTop+24 + Math.sin(a)*14, 3, 0, 7); c.fill(); } }
@@ -1657,6 +1804,7 @@ const ECLIPSIA = SPECIES.findIndex(s => s && s.n==='Éclipsia');
 // stades / formes de base
 (function(){ SPECIES.forEach((s,i)=>{ if(!s || i < FAMILY_START) return; if(!s.stage) s.stage=1; if(s.evo) SPECIES[s.evo[1]].stage = s.stage+1; if(s.evoItem) Object.values(s.evoItem).forEach(t => SPECIES[t].stage = s.stage+1); if (s.leg) s.stage = 3; });
   SPECIES.forEach((s,i)=>{ if(!s) return; if(s.evo) PREVO[s.evo[1]] = i; if(s.evoItem) Object.values(s.evoItem).forEach(t => PREVO[t] = i); }); })();
+const DEX_N = SPECIES.length - 1;
 function baseForm(id){ let g = 0; while (PREVO[id] && g++ < 5) id = PREVO[id]; return id; }
 
 // tables de rencontres : les nouvelles créatures rejoignent les cartes
@@ -1703,6 +1851,655 @@ MAPS.ville1.buildings[3].npc = {name:'Mamie Pension', look:'old', role:'pension'
 MAPS.mont.npcs.push({x:17,y:3,look:'legend',dir:'d',show:S=>S.flags.champion && Object.keys(S.caught).length >= 100 && !S.flags['leg'+ECLIPSIA],legend:ECLIPSIA,lvl:60,text:[]});
 MAPS.bourg.npcs.push({x:13,y:11,look:'boy',dir:'l',wander:true,text:['Mon grand frère dit qu\'il existe des créatures aux couleurs différentes.','Il les appelle les chromatiques. Elles brillent quand elles apparaissent !']});
 const TOWNS = ['bourg','ville1','ville2','ville3','ville4','mont'];
+
+// ====================== LUMITERRA — GRAND MONDE : générateur de routes et de villes ======================
+const sid = name => SPECIES.findIndex(s => s && s.n === name);
+const OPP_SIDE = {n:'s', s:'n', e:'w', w:'e'};
+
+// relie deux cartes : (carte A, côté, coordonnée sur A) <-> (carte B, coordonnée sur B)
+function linkMaps(a, side, atA, b, atB, cond, msg){
+  const A = MAPS[a], Bm = MAPS[b];
+  A.links = (A.links||[]).filter(l => l.side !== side); Bm.links = (Bm.links||[]).filter(l => l.side !== OPP_SIDE[side]);
+  const la = {side, to:b, d: atB - atA}; if (cond){ la.cond = cond; la.msg = msg; }
+  A.links.push(la); Bm.links.push({side:OPP_SIDE[side], to:a, d: atA - atB});
+}
+
+// ---------- générateur de route ----------
+function genRoute(id, spec){
+  const r = srand(spec.seed || id.length*7919), W = spec.w, H = spec.h, rnd = n => Math.floor(r()*n);
+  const g = []; for (let y=0;y<H;y++){ g.push(new Array(W).fill('.')); }
+  const set = (x,y,c) => { if (x>=0&&y>=0&&x<W&&y<H) g[y][x] = c; };
+  const get = (x,y) => (x>=0&&y>=0&&x<W&&y<H) ? g[y][x] : 'T';
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++) if (x<2||y<2||x>=W-2||y>=H-2) g[y][x] = 'T';
+  const keep = new Set(); const K = (x,y) => keep.add(x+','+y);
+  // entrées
+  const pts = spec.entries.map(e => {
+    const span = e.span || 1, cells = [];
+    for (let k=0;k<span;k++){
+      if (e.side==='n'){ for (let y=0;y<3;y++){ set(e.at+k, y, ','); K(e.at+k,y); } cells.push([e.at+k, 2]); }
+      if (e.side==='s'){ for (let y=H-3;y<H;y++){ set(e.at+k, y, ','); K(e.at+k,y); } cells.push([e.at+k, H-3]); }
+      if (e.side==='w'){ for (let x=0;x<3;x++){ set(x, e.at+k, ','); K(x, e.at+k); } cells.push([2, e.at+k]); }
+      if (e.side==='e'){ for (let x=W-3;x<W;x++){ set(x, e.at+k, ','); K(x, e.at+k); } cells.push([W-3, e.at+k]); }
+    }
+    return cells[0];
+  });
+  // chemins sinueux (largeur 2)
+  const carve = (x0,y0,x1,y1, wide) => {
+    let x = x0, y = y0, guard = 0;
+    while ((x !== x1 || y !== y1) && guard++ < 2000){
+      for (let dx=0;dx<(wide?2:1);dx++) for (let dy=0;dy<(wide?2:1);dy++){ const xx = Math.min(W-3, Math.max(2, x+dx)), yy = Math.min(H-3, Math.max(2, y+dy)); set(xx, yy, ','); K(xx,yy); }
+      const ddx = Math.sign(x1-x), ddy = Math.sign(y1-y);
+      if (ddx && ddy){ if (r() < Math.abs(x1-x)/(Math.abs(x1-x)+Math.abs(y1-y))) x += ddx; else y += ddy; }
+      else if (ddx){ x += ddx; if (r() < 0.12 && y > 3 && y < H-4) y += r()<0.5?-1:1; }
+      else { y += ddy; if (r() < 0.12 && x > 3 && x < W-4) x += r()<0.5?-1:1; }
+    }
+    set(x1,y1,','); K(x1,y1);
+  };
+  const way = [];
+  for (let i=0;i<pts.length-1;i++){
+    const [ax,ay] = pts[i], [bx,by] = pts[i+1];
+    const n = 2 + rnd(2); let px = ax, py = ay;
+    for (let k=1;k<=n;k++){ const t = k/(n+1); const wx = Math.round(ax + (bx-ax)*t + (r()-0.5)*W*0.35), wy = Math.round(ay + (by-ay)*t + (r()-0.5)*H*0.35);
+      const cx = Math.min(W-5, Math.max(4, wx)), cy = Math.min(H-5, Math.max(4, wy)); carve(px,py,cx,cy,true); way.push([cx,cy]); px = cx; py = cy; }
+    carve(px,py,bx,by,true);
+  }
+  // embranchements vers des clairières (objets)
+  const clearings = [];
+  const pathCells = []; for (let y=3;y<H-3;y++) for (let x=3;x<W-3;x++) if (g[y][x]===',') pathCells.push([x,y]);
+  for (let i=0;i<(spec.branches||3);i++){
+    const [sx,sy] = pathCells[rnd(pathCells.length)];
+    const tx = Math.min(W-4, Math.max(3, sx + (r()<0.5?-1:1)*(6+rnd(10)))), ty = Math.min(H-4, Math.max(3, sy + (r()<0.5?-1:1)*(4+rnd(8))));
+    carve(sx,sy,tx,ty,false); clearings.push([tx,ty]);
+    for (let dy=-1;dy<=1;dy++) for (let dx=-1;dx<=1;dx++){ if (get(tx+dx,ty+dy) !== 'T' || (tx+dx>2 && ty+dy>2 && tx+dx<W-3 && ty+dy<H-3)) { set(tx+dx,ty+dy,'.'); K(tx+dx,ty+dy); } }
+  }
+  const prot = (x,y) => { for (let dy=-1;dy<=1;dy++) for (let dx=-1;dx<=1;dx++) if (keep.has((x+dx)+','+(y+dy))) return true; return false; };
+  const blob = (cx,cy,rad,ch,avoid) => { for (let y=cy-rad;y<=cy+rad;y++) for (let x=cx-rad;x<=cx+rad;x++){
+    if (x<2||y<2||x>=W-2||y>=H-2) continue; const d = Math.hypot((x-cx)*0.9,(y-cy)*1.1) + (hash(x*3+cx,y*5+cy)-0.5)*1.6; if (d > rad) continue;
+    if (avoid && prot(x,y)) continue; if (!avoid && keep.has(x+','+y) && ch!=='h') continue; set(x,y,ch); } };
+  const area = W*H;
+  // eau / lave
+  const liquid = spec.biome==='volcano' ? 'l' : '~';
+  for (let i=0;i<(spec.lakes!==undefined ? spec.lakes : Math.round(area/500));i++) blob(3+rnd(W-6), 3+rnd(H-6), 2+rnd(3), liquid, true);
+  // forêts
+  const treeCh = spec.biome==='desert' ? 'C' : 'T';
+  for (let i=0;i<Math.round(area/(spec.forest||70));i++) blob(3+rnd(W-6), 3+rnd(H-6), 1+rnd(3), treeCh, true);
+  // rochers
+  for (let i=0;i<Math.round(area/(spec.rocks||260));i++){ const x = 3+rnd(W-6), y = 3+rnd(H-6); if (!prot(x,y) && get(x,y)==='.') set(x,y,'#'); }
+  // hautes herbes (peuvent couvrir le chemin)
+  for (let i=0;i<Math.round(area/((spec.grass||55)*2.4));i++) blob(3+rnd(W-6), 3+rnd(H-6), 1+rnd(3), 'h', false);
+  // sable autour de l'eau dans le désert / plages
+  if (spec.beach){ for (let y=2;y<H-2;y++) for (let x=2;x<W-2;x++) if (g[y][x]==='.' && ['~'].some(c => get(x+1,y)===c||get(x-1,y)===c||get(x,y+1)===c||get(x,y-1)===c)) g[y][x] = 'd'; }
+  // fleurs
+  for (let i=0;i<Math.round(area/90);i++){ const x = 3+rnd(W-6), y = 3+rnd(H-6); if (g[y][x]==='.') g[y][x] = spec.biome==='volcano' ? '.' : 'f'; }
+  // connexité : tout point clé doit être atteignable depuis la 1re entrée
+  const pass = (x,y) => !['T','~','#','l','C','s'].includes(get(x,y));
+  const reach = () => { const seen = new Set([pts[0]+'']), q = [pts[0]]; while (q.length){ const [x,y] = q.shift(); for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx=x+dx, ny=y+dy; if (pass(nx,ny) && !seen.has(nx+','+ny)){ seen.add(nx+','+ny); q.push([nx,ny]); } } } return seen; };
+  let seen = reach();
+  for (const p of pts.concat(clearings)){ if (!seen.has(p+'')){ carve(pts[0][0], pts[0][1], p[0], p[1], false); seen = reach(); } }
+  // panneaux près des entrées
+  const signs = [];
+  if (spec.sign){ const [ex,ey] = pts[0]; const cand = [[ex+2,ey],[ex-2,ey],[ex,ey-2],[ex,ey+2],[ex+2,ey+1]]; for (const [x,y] of cand){ if (get(x,y)==='.' || get(x,y)==='f'){ set(x,y,'s'); signs.push({x,y,text:spec.sign}); break; } } }
+  // dresseurs : à côté du chemin, tournés vers lui
+  const trainers = [];
+  const pc2 = []; for (let y=3;y<H-3;y++) for (let x=3;x<W-3;x++) if (g[y][x]===',') pc2.push([x,y]);
+  (spec.trainers||[]).forEach((t,i) => {
+    for (let tries=0; tries<200; tries++){
+      const [px,py] = pc2[Math.floor((i+0.5)/(spec.trainers.length) * pc2.length + (r()-0.5)*20 + pc2.length) % pc2.length];
+      const opts = [[1,0,'l'],[-1,0,'r'],[0,1,'u'],[0,-1,'d']];
+      const [dx,dy,dir] = opts[rnd(4)], tx = px+dx*2, ty = py+dy*2;
+      if (get(tx,ty)!=='.' && get(tx,ty)!=='f') continue;
+      if (get(px+dx,py+dy)==='T' || get(px+dx,py+dy)==='#') continue;
+      if (trainers.some(o => Math.abs(o.x-tx)+Math.abs(o.y-ty) < 6)) continue;
+      trainers.push(Object.assign({}, t, {x:tx, y:ty, dir})); break;
+    }
+  });
+  // objets au sol dans les clairières
+  const items = clearings.map((c,i) => ({x:c[0], y:c[1], item:(spec.items||['superpotion'])[i % (spec.items||['superpotion']).length]}));
+  return { rows: g.map(row => row.join('')), trainers, items, signs };
+}
+
+BUILD_SIZE.autel = [5,3];
+// ---------- générateur de ville ----------
+function genTown(id, spec){
+  const W = 24, H = 18, r = srand(spec.seed || id.length*104729), g = [];
+  for (let y=0;y<H;y++){ g.push(new Array(W).fill('.')); }
+  const set = (x,y,c) => { if (x>=0&&y>=0&&x<W&&y<H) g[y][x] = c; };
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++) if (x===0||y===0||x===W-1||y===H-1) g[y][x] = spec.biome==='desert' ? 'C' : 'T';
+  // rues
+  for (let x=1;x<W-1;x++){ set(x,5,','); set(x,12,','); }
+  const vTop = spec.exits.n ? 0 : 5, vBot = spec.exits.s ? H-1 : 12;
+  for (let y=vTop;y<=vBot;y++) set(11,y,',');
+  if (spec.exits.w) set(0,12,','); if (spec.exits.e) set(W-1,12,',');
+  // bâtiments
+  const buildings = [{k:'center',x:2,y:2},{k:'shop',x:7,y:2,shop:spec.shop||2},{k:'gym',x:14,y:1,gym:spec.gym}];
+  const mids = [{x:2,y:8,w:4},{x:13,y:8,w:5},{x:19,y:8,w:4}];
+  (spec.houses||[]).forEach((h,i) => { const slot = mids[i]; if (!slot) return; const b = Object.assign({x:slot.x, y:slot.y}, h); buildings.push(b); });
+  buildings.forEach(b => { const [bw,bh] = BUILD_SIZE[b.k]; const dx = b.x + ((b.k==='lab'||b.k==='center'||b.k==='gym'||b.k==='ligue') ? 2 : 1), dy = b.y+bh;
+    for (let y=dy; y<=(b.y<5?5:12); y++) set(dx, y, ','); });
+  // décor
+  for (let i=0;i<14;i++){ const x = 1+Math.floor(r()*(W-2)), y = 13+Math.floor(r()*4); if (g[y][x]==='.') g[y][x] = spec.biome==='volcano' ? '#' : 'f'; }
+  for (let i=0;i<6;i++){ const x = 8+Math.floor(r()*3), y = 7+Math.floor(r()*4); if (g[y][x]==='.') g[y][x] = 'f'; }
+  if (spec.pond){ for (let y=14;y<=16;y++) for (let x=15;x<=19;x++) if (g[y][x]==='.') g[y][x] = '~'; }
+  set(10,13,'s');
+  const rows = g.map(row => row.join(''));
+  const npcs = [];
+  const gate = spec.gate;
+  if (gate){
+    const pos = {n:[11,1], s:[11,H-2], w:[1,12], e:[W-2,12]}[gate.side], alt = {n:[10,1], s:[10,H-2], w:[1,11], e:[W-2,11]}[gate.side];
+    npcs.push({x:pos[0], y:pos[1], look:'worker', dir:'d', show:S=>S.badges<gate.badges, text:gate.text});
+    npcs.push({x:alt[0], y:alt[1], look:'worker', dir:'d', show:S=>S.badges>=gate.badges, text:['La route est ouverte. Bonne chance !']});
+  }
+  (spec.npcs||[]).forEach(n => npcs.push(n));
+  return { rows, buildings, npcs, signs:[{x:10,y:13,text:spec.signText}] };
+}
+
+// ---------- nouvelles arènes ----------
+BADGES.push({n:'Badge Brasier', t:'FEU', c:'#ee7f30'}, {n:'Badge Zéphyr', t:'AIR', c:'#8fb4f0'}, {n:'Badge Sylve', t:'PLA', c:'#5fbf4a'}, {n:'Badge Aurore', t:'LUM', c:'#f0a9d0'});
+GYMS.push(
+ {leader:'Solène', look:'leader2', type:'FEU', team:[[sid('Volcaste'),36],[26,37],[sid('Brasaurus'),38],[sid('Draconyx'),40]], money:4200,
+  trainers:[{x:3,y:8,dir:'r',name:'Cracheur Dorian',team:[[sid('Cendreux'),34],[25,34]],look:'boy'},{x:7,y:5,dir:'l',name:'Jongleuse Mia',team:[[sid('Lustrembre'),35]],look:'girl'}],
+  pre:['Le sable brûle et mes créatures aussi !','Résiste à la chaleur du désert, si tu peux.'], post:['Tu as su garder la tête froide...','Voici le Badge Brasier.']},
+ {leader:'Borée', look:'ace', type:'AIR', team:[[sid('Cumulor'),41],[sid('Plumenvol'),42],[12,43],[sid('Aigleroi'),45]], money:4800,
+  trainers:[{x:3,y:8,dir:'r',name:'Ornithologue Paul',team:[[sid('Rapaçon'),40],[11,40]],look:'old'},{x:7,y:5,dir:'l',name:'Skieuse Anna',team:[[sid('Colombelle'),41],[sid('Cumulor'),41]],look:'girl'}],
+  pre:['Là-haut, le vent ne s\'arrête jamais.','Mes créatures volent plus haut que tes espoirs !'], post:['Le vent a tourné en ta faveur.','Prends le Badge Zéphyr.']},
+ {leader:'Sylvain', look:'bug', type:'PLA', team:[[sid('Floréa'),46],[32,47],[sid('Chênor'),47],[9,48],[sid('Lichenor'),49]], money:5400,
+  trainers:[{x:3,y:8,dir:'r',name:'Jardinier Hugo',team:[[sid('Floralie'),45],[sid('Cactoros'),45]],look:'worker'},{x:7,y:5,dir:'l',name:'Druidesse Léna',team:[[17,46],[sid('Lichenor'),46]],look:'mystic'}],
+  pre:['Dans le marais, tout pousse... même la colère.','Mes racines sont profondes. Essaie de m\'arracher !'], post:['Tu as la main verte pour le combat.','Le Badge Sylve est à toi.']},
+ {leader:'Aurore', look:'leader1', type:'LUM', team:[[sid('Stellaris'),51],[36,52],[sid('Fééria'),52],[30,53],[sid('Lucilia'),54]], money:6000,
+  trainers:[{x:3,y:8,dir:'r',name:'Astronome Félix',team:[[sid('Stellaris'),50],[35,50]],look:'old'},{x:7,y:5,dir:'l',name:'Prêtresse Inès',team:[[30,51],[sid('Aurimouton'),51]],look:'mystic'}],
+  pre:['La lumière éclaire le chemin de la Ligue.','Mais il faut d\'abord traverser ma clarté !'], post:['Ta lumière brille plus fort que la mienne.','Voici le Badge Aurore, le dernier. La Ligue t\'attend au Mont Céleste.']}
+);
+
+// ---------- les routes agrandies et les nouvelles cartes ----------
+function defineRoute(id, name, spec){
+  const res = genRoute(id, spec);
+  const old = MAPS[id] || {};
+  const trainers = res.trainers.map((t,i) => Object.assign({id: id+'_t'+i, look:'boy'}, t));
+  const npcs = (old.npcs||[]).filter(n => n.legend);
+  // replacer les légendaires sur une case libre
+  npcs.forEach(n => { const p = findFree(res.rows, Math.floor(res.rows[0].length*0.7), Math.floor(res.rows.length*0.4)); n.x = p[0]; n.y = p[1]; });
+  res.items.forEach((it,i) => npcs.push({x:it.x, y:it.y, look:'item', dir:'d', itemBall:it.item, flag:'it_'+id+'_'+i, show:S=>!S.flags['it_'+id+'_'+i], text:[]}));
+  MAPS[id] = Object.assign({}, old, { name, rows: res.rows, trainers, npcs, signs: res.signs, biome: spec.biome || old.biome || 'grass', links: old.links || [], pines: spec.pines });
+  if (spec.wild) MAPS[id].wild = spec.wild;
+  if (spec.lv) MAPS[id].lv = spec.lv;
+  delete MAPS[id].buildings;
+  return MAPS[id];
+}
+function findFree(rows, x0, y0){
+  for (let r=0;r<20;r++) for (let dy=-r;dy<=r;dy++) for (let dx=-r;dx<=r;dx++){ const x = x0+dx, y = y0+dy; if (rows[y] && rows[y][x] && '.f,'.includes(rows[y][x])) return [x,y]; }
+  return [x0,y0];
+}
+function wildFor(types, lv, seed, n){
+  const r = srand(seed), pool = [];
+  for (let i=1;i<=154;i++){ const s = SPECIES[i]; if (!s || s.leg || i===MORPHIX) continue; if (types.includes(s.t)) pool.push(i); }
+  const pick = []; while (pick.length < n && pool.length){ const k = Math.floor(r()*pool.length); pick.push(pool.splice(k,1)[0]); }
+  return pick.map(id => { const st = SPECIES[id].stage; return [id, lv[0] + (st===1?-3:0), lv[1] + (st===1?-3:0), st===1 ? 10 : st===2 ? 8 : 4]; });
+}
+const T1 = MAPS.route1.trainers, T2 = MAPS.route2.trainers, T4 = MAPS.route4.trainers;
+defineRoute('route1', 'Route 1', {w:30, h:38, seed:11, entries:[{side:'s', at:13, span:4},{side:'n', at:6, span:4}], trainers:T1.concat([{name:'Gamin Léon', look:'boy', team:[[13,5],[sid('Lapinou'),5]], money:90, pre:'Mes Lumis sont tout neufs !', post:'Oh, déjà fini ?'}]),
+  items:['potion','capsule','repousse'], branches:3, sign:['Route 1','Nord : Cité-Galet. Sud : Bourg-Aurore.'], grass:60});
+defineRoute('route2', 'Route 2', {w:52, h:26, seed:22, entries:[{side:'w', at:12},{side:'e', at:14}], trainers:T2.concat([{name:'Randonneuse Zoé', look:'girl', team:[[sid('Glandou'),11],[sid('Piquelin'),12]], money:240, pre:'Belle balade, hein ? Combat !', post:'Je retourne marcher.'}]),
+  items:['superpotion','capsule','pierreeau','totalsoin'], branches:4, lakes:4, beach:true, sign:['Route 2','Ouest : Cité-Galet. Est : Port-Écume.']});
+defineRoute('route4', 'Route 4', {w:54, h:28, seed:44, entries:[{side:'w', at:13},{side:'e', at:13}], trainers:T4.concat([{name:'Campeur Noé', look:'boy', team:[[sid('Ourson'),24],[sid('Taupinet'),24]], money:500, pre:'On campe et on combat !', post:'Bon, je retourne à ma tente.'}]),
+  items:['superpotion','supercapsule','pierrefoudre','superrepousse','rappel'], branches:5, sign:['Route 4','Ouest : Volterre. Est : Sylvaria.']});
+
+defineRoute('route5', 'Route 5 — Désert d\'Ambre', {w:34, h:46, seed:55, biome:'desert', entries:[{side:'s', at:16},{side:'n', at:16}], lakes:1, forest:110, grass:70, rocks:120,
+  wild: wildFor(['FEU','ROC','AIR'], [30,34], 5, 12), lv:[30,34], items:['hyperpotion','pierrefeu','supercapsule','superbonbon'], branches:4, sign:['Route 5 — Désert d\'Ambre','Nord : Dunéa.'],
+  trainers:[{name:'Explorateur Malik',look:'worker',team:[[sid('Granitor'),31],[sid('Taupéroc'),32]],money:700,pre:'Le désert cache bien des trésors !',post:'Garde ta gourde pleine.'},
+            {name:'Nomade Sahel',look:'old',team:[[sid('Cactoros'),32],[sid('Brasaurus'),33]],money:720,pre:'Le sable n\'oublie personne.',post:'Le vent emporte ma défaite.'},
+            {name:'Archéologue Iris',look:'girl',team:[[sid('Ptérolithe'),33],[sid('Fossilou'),31],[21,33]],money:760,pre:'Ces fossiles sont vivants !',post:'Fascinant...'}]});
+defineRoute('route6', 'Route 6 — Col des Neiges', {w:56, h:30, seed:66, biome:'snow', entries:[{side:'w', at:15},{side:'e', at:15}], lakes:3, forest:55, grass:60,
+  wild: wildFor(['EAU','AIR','NOR','LUM'], [36,40], 6, 13), lv:[36,40], items:['hyperpotion','pierrelune','hypercapsule','superbonbon','rappel'], branches:5, sign:['Route 6 — Col des Neiges','Est : Givrebourg.'],
+  trainers:[{name:'Skieur Axel',look:'boy',team:[[sid('Manchoroi'),37],[sid('Cumulor'),37]],money:800,pre:'Attention, ça glisse !',post:'Je retourne sur les pistes.'},
+            {name:'Alpiniste Jade',look:'girl',team:[[sid('Aurimouton'),38],[sid('Rapaçon'),38]],money:820,pre:'Le sommet se mérite !',post:'Bravo, grimpeur.'},
+            {name:'Ermite Bran',look:'old',team:[[sid('Ursaroc'),39],[24,38],[sid('Stellaris'),39]],money:880,pre:'Peu de gens montent jusqu\'ici...',post:'Tu as du courage.'}]});
+defineRoute('route7', 'Route 7 — Marais Brumeux', {w:36, h:48, seed:77, biome:'marsh', entries:[{side:'n', at:17},{side:'s', at:17}], lakes:8, forest:60, grass:45,
+  wild: wildFor(['PLA','EAU','OMB'], [42,46], 7, 14), lv:[42,46], items:['hyperpotion','pierreplante','hypercapsule','superbonbon','totalsoin'], branches:5, sign:['Route 7 — Marais Brumeux','Sud : Brumeval.'],
+  trainers:[{name:'Pêcheur Gaspard',look:'old',team:[[sid('Murénor'),43],[sid('Crapaudor'),43]],money:900,pre:'Ici, ça mord toujours.',post:'Encore une qui s\'échappe.'},
+            {name:'Sorcière Morgane',look:'mystic',team:[[sid('Amanitor'),44],[sid('Hantise'),44]],money:940,pre:'Hi hi hi... perdu dans la brume ?',post:'La brume se lève...'},
+            {name:'Botaniste Fern',look:'bug',team:[[sid('Lichenor'),45],[sid('Floréa'),45],[sid('Coquimace'),44]],money:960,pre:'Mes plantes adorent l\'humidité.',post:'Elles vont faner...'}]});
+defineRoute('route8', 'Route 8 — Volcan Ardent', {w:40, h:46, seed:88, biome:'volcano', entries:[{side:'n', at:19},{side:'s', at:19}], lakes:5, forest:120, grass:65, rocks:90,
+  wild: wildFor(['FEU','ROC','OMB'], [48,52], 8, 13), lv:[48,52], items:['hyperpotion','pierrefeu','hypercapsule','superbonbon','rappel'], branches:5, sign:['Route 8 — Volcan Ardent','Sud : Solaria.'],
+  trainers:[{name:'Géologue Rocco',look:'worker',team:[[sid('Basaltor'),49],[22,49]],money:1000,pre:'La lave révèle la vraie force !',post:'Je retourne à mes cailloux.'},
+            {name:'Dresseuse Ignis',look:'ace2',team:[[sid('Volcaste'),50],[3,50]],money:1050,pre:'Ici, seule la flamme survit.',post:'Mes flammes faiblissent...'},
+            {name:'Ombre Noire',look:'ace',team:[[sid('Corvinoir'),50],[sid('Félinuit'),51],[34,51]],money:1100,pre:'...',post:'...tu es fort.'}]});
+
+// villes
+function defineTown(id, name, spec){
+  const res = genTown(id, spec);
+  MAPS[id] = { name, rows: res.rows, buildings: res.buildings, npcs: res.npcs, signs: res.signs, links: [], biome: spec.biome || 'grass' };
+}
+defineTown('ville5', 'Dunéa', {biome:'desert', exits:{s:1, e:1}, gym:4, shop:2, seed:5, signText:['Dunéa','L\'oasis au cœur du désert.','Arène : Solène, maîtresse du type Feu.'],
+  houses:[{k:'house',id:'v5h',npc:{name:'Gardien',look:'old',text:['Les sables de Dunéa cachent des créatures de Feu et de Roche.','Plus à l\'est, la route grimpe vers les neiges.']}}, {k:'autel', id:'autel', npc:{name:'Alchimiste Nova', look:'mystic', role:'fusion', text:[]}}],
+  gate:{side:'e', badges:5, text:['Une tempête de neige bloque le col.','Reviens avec le Badge Brasier de Solène !']}, pond:true});
+defineTown('ville6', 'Givrebourg', {biome:'snow', exits:{w:1, s:1}, gym:5, shop:2, seed:6, signText:['Givrebourg','Le village où l\'hiver ne finit jamais.','Arène : Borée, maître du type Air.'],
+  houses:[{k:'house',id:'v6h',npc:{name:'Météorologue',look:'clerk',role:'meteo',text:[]}}, {k:'house',id:'v6h2',npc:{name:'Grand-père',look:'old',text:['Autrefois, on traversait le marais en barque.','Aujourd\'hui, prends le chemin du sud... et ne te perds pas dans la brume.']}}],
+  gate:{side:'s', badges:6, text:['Le marais est dangereux sans le Badge Zéphyr.']}});
+defineTown('ville7', 'Brumeval', {biome:'marsh', exits:{n:1, s:1}, gym:6, shop:2, seed:7, signText:['Brumeval','La ville sur pilotis au milieu de la brume.','Arène : Sylvain, maître du type Plante.'],
+  houses:[{k:'house',id:'v7h',npc:{name:'Conteur',look:'old',text:['On raconte qu\'une créature mythique, Éclipsia, veille sur ceux qui ont rencontré cent espèces.']}}],
+  gate:{side:'s', badges:7, text:['Le volcan gronde. Il te faut le Badge Sylve pour passer.']}, pond:true});
+defineTown('ville8', 'Solaria', {biome:'grass', exits:{n:1, w:1}, gym:7, shop:2, seed:8, signText:['Solaria','La cité de lumière aux portes de la Ligue.','Arène : Aurore, maîtresse du type Lumière.'],
+  houses:[{k:'house',id:'v8h',npc:{name:'Ancien Champion',look:'old',text:['La Ligue se trouve à l\'ouest, au sommet du Mont Céleste.','Seuls les dresseurs aux huit badges peuvent y entrer.']}}],
+  gate:{side:'w', badges:8, text:['La route de la Ligue est réservée aux détenteurs des 8 badges.']}});
+
+// Mont Céleste : entrée par l'est désormais
+MAPS.mont.rows = MAPS.mont.rows.map((row, y) => {
+  if (y === 13) return row.slice(0,10) + ','.repeat(10);
+  if (y === 17) return 'TTTTTTTTTTTTTTTTTTTT';
+  return row;
+});
+MAPS.mont.wild = MAPS.mont.wild.map(w => [w[0], w[1]+18, w[2]+18, w[3]]); MAPS.mont.lv = [50,55];
+MAPS.mont.trainers.forEach(t => { t.team = t.team.map(([id,l]) => [id, l+18]); t.money *= 2; });
+// Sylvaria : sortie nord vers la route 5
+MAPS.ville4.npcs.forEach(n => { if (n.text && n.text[0] && n.text[0].includes('Mont Céleste mène')) n.text = ['Le désert d\'Ambre commence au nord.','Il faut les 4 badges pour s\'y aventurer !']; if (n.text && n.text[0] && n.text[0].includes('La Ligue t\'attend')) n.text = ['4 badges ! Le désert t\'attend au nord. Prends de l\'eau !']; });
+
+// ---------- liaisons ----------
+linkMaps('bourg','n',8,'route1',13);
+linkMaps('route1','n',6,'ville1',9);
+linkMaps('ville1','e',9,'route2',12);
+linkMaps('route2','e',14,'ville2',6);
+linkMaps('ville3','e',9,'route4',13);
+linkMaps('route4','e',13,'ville4',6);
+linkMaps('ville4','n',10,'route5',16);
+linkMaps('route5','n',16,'ville5',11);
+linkMaps('ville5','e',12,'route6',15);
+linkMaps('route6','e',15,'ville6',12);
+linkMaps('ville6','s',11,'route7',17);
+linkMaps('route7','s',17,'ville7',11);
+linkMaps('ville7','s',11,'route8',19);
+linkMaps('route8','s',19,'ville8',11);
+linkMaps('ville8','w',12,'mont',13);
+MAPS.mont.links = MAPS.mont.links.filter(l => l.side !== 's');
+// le bourg garde sa condition (Professeur)
+MAPS.bourg.links.forEach(l => { if (l.to==='route1'){ l.cond = S=>S.flags.starter; l.msg = 'Le Professeur Chêneclair t\'attend dans son labo, juste à côté !'; } });
+
+// téléportation & vol
+Object.assign(SPAWN, { route1:[15,30], route2:[6,12], route4:[6,13], route5:[17,40], route6:[6,15], route7:[18,8], route8:[20,8],
+  ville5:[11,6], ville6:[11,6], ville7:[11,6], ville8:[11,6], mont:[14,13] });
+TOWNS.push('ville5','ville6','ville7','ville8');
+// spawn sûrs : on corrige si la case n'est pas libre
+Object.keys(SPAWN).forEach(k => { const m = MAPS[k]; if (!m) return; const [x,y] = SPAWN[k]; const ch = m.rows[y] && m.rows[y][x]; if (!ch || ['T','~','#','l','C','s','_'].includes(ch)) SPAWN[k] = findFree(m.rows, x, y); });
+
+// ====================== LUMITERRA — FUSION, ÉCHANGES, COMPAGNON, VILLAGE, MONDE VIVANT ======================
+
+// ---------------- types doubles (fusions) ----------------
+function monTypes(id){ const s = SPECIES[id]; return s.t2 && s.t2 !== s.t ? [s.t, s.t2] : [s.t]; }
+function typeMulMon(atk, id){ return monTypes(id).reduce((a,t) => a*typeMul(atk, t), 1); }
+
+// ---------------- FUSION ----------------
+function fusionName(a, b){
+  const A = SPECIES[a].n, Bn = SPECIES[b].n;
+  const cut = s => { const v = 'aeiouyéèêàâîïôûAEIOUYÉ'; let k = Math.ceil(s.length/2); while (k < s.length-1 && !v.includes(s[k-1])) k++; return k; };
+  const head = A.slice(0, cut(A)), tail = Bn.slice(Math.floor(Bn.length/2));
+  const n = head + tail.toLowerCase();
+  return n.charAt(0).toUpperCase() + n.slice(1);
+}
+function fusionSpecies(a, b){
+  const A = SPECIES[a], Bs = SPECIES[b];
+  const x = Array.from(new Set(A.s.x.concat(Bs.s.x))).slice(0, 5);
+  return { n: fusionName(a,b), t: A.t, t2: Bs.t !== A.t ? Bs.t : undefined, b: A.b.map((v,i) => Math.min(150, Math.round((v + Bs.b[i]) / 2 * 1.12))), cr: 45, stage: 3, fusion:true, fa:a, fb:b,
+    s: { sh: A.s.sh, c: Bs.s.c, c2: A.s.c2, x, iris: shade(Bs.s.c, -0.4) },
+    d: `Fusion de ${A.n} et de ${Bs.n}, née à l'autel de Dunéa. Elle hérite du corps de l'un et des couleurs de l'autre.` };
+}
+function registerFusion(f){
+  if (SPECIES[f.id] && SPECIES[f.id].fusion) return;
+  SPECIES[f.id] = fusionSpecies(f.a, f.b);
+}
+function registerAllFusions(s){ (s.fusions||[]).forEach(registerFusion); }
+function newFusionId(a, b){
+  S.fusions = S.fusions || [];
+  const ex = S.fusions.find(f => f.a === a && f.b === b); if (ex) return ex.id;
+  let id = 1000; while (SPECIES[id]) id++;
+  const f = {id, a, b}; S.fusions.push(f); registerFusion(f); return id;
+}
+const _learnset2 = learnset;
+learnset = function(id){
+  const sp = SPECIES[id];
+  if (sp && sp.fusion){ const all = _learnset2(sp.fa).concat(_learnset2(sp.fb)); all.sort((x,y) => x[0]-y[0]); return all; }
+  return _learnset2(id);
+};
+const canFuse = m => m && !SPECIES[m.id].leg && !SPECIES[m.id].fusion && m.id !== MORPHIX;
+async function fusionTalk(){
+  await say(['Alchimiste Nova : Bienvenue à l\'Autel de Fusion.', 'Je peux unir deux créatures en une seule, unique au monde.', 'La première donne sa silhouette et son type, la seconde ses couleurs et son second type. Leurs capacités se mélangent.']);
+  if (S.party.filter(canFuse).length < 2){ await say('Alchimiste Nova : Il te faut deux créatures non légendaires dans ton équipe (Morphix et les fusions ne peuvent pas fusionner).'); return; }
+  const a = await partyScreen({title:'Fusion — 1ʳᵉ créature (silhouette)', filter: canFuse}); if (a < 0) return;
+  const b = await partyScreen({title:'Fusion — 2ᵉ créature (couleurs)', filter: m => canFuse(m) && m !== S.party[a]}); if (b < 0 || b === a) return;
+  const ma = S.party[a], mb = S.party[b];
+  const tmp = 999; SPECIES[tmp] = fusionSpecies(ma.id, mb.id); delete MON_CACHE[tmp+'|0|192']; Object.keys(MON_CACHE).forEach(k => { if (k.startsWith(tmp+'|')) delete MON_CACHE[k]; }); delete IMG_CACHE[tmp]; delete IMG_CACHE[tmp+'s'];
+  const sp = SPECIES[tmp], shiny = ma.shiny || mb.shiny;
+  const el = panel(`<div class="fusionp"><div class="ptitle">Aperçu de la fusion</div><div class="frow"><div><img src="${monSrc(ma.id,false,ma.shiny)}"><span>${monName(ma)}</span></div><b class="plus">+</b><div><img src="${monSrc(mb.id,false,mb.shiny)}"><span>${monName(mb)}</span></div><b class="plus">=</b><div class="fres"><img src="${monCanvas(tmp,false,192,shiny).toDataURL()}"><span>${sp.n}</span></div></div>
+    <div class="finfo">${typeTag(sp.t)} ${sp.t2 ? typeTag(sp.t2) : ''} · PV ${sp.b[0]} · Att ${sp.b[1]} · Déf ${sp.b[2]} · Vit ${sp.b[3]}<br>Niveau ${Math.min(100, Math.round((ma.lvl+mb.lvl)/2)+2)}${shiny ? ' · ✦ chromatique' : ''}</div></div>`, 'fusionwrap');
+  const ok = await menu(['Fusionner !','Annuler'], {cls:'side small', parent: el});
+  el.remove(); delete SPECIES[tmp];
+  if (ok !== 0) return;
+  const fid = newFusionId(ma.id, mb.id), lvl = Math.min(100, Math.round((ma.lvl+mb.lvl)/2)+2);
+  const nm = makeMon(fid, lvl, {shiny}); nm.iv = ma.iv.map((v,i) => Math.max(v, mb.iv[i]));
+  // garde les meilleures capacités des deux
+  const mv = ma.moves.concat(mb.moves).map(x => x.id).filter((x,i,arr) => arr.indexOf(x) === i).sort((x,y) => (MOVES[y][2]||30) - (MOVES[x][2]||30)).slice(0,4);
+  nm.moves = mv.map(k => ({id:k, pp:MOVES[k][4]})); nm.hp = calcStats(nm).hp;
+  S.party = S.party.filter(m => m !== ma && m !== mb); S.party.push(nm);
+  S.fusionCount = (S.fusionCount||0) + 1;
+  const fl = $('#flash'); for (let i=0;i<4;i++){ fl.style.opacity = 0.9; await wait(110); fl.style.opacity = 0; await wait(90); }
+  await say([`L'autel s'illumine... ${monName(ma)} et ${monName(mb)} ne font plus qu'un !`, `Tu obtiens ${sp.n} (Nv.${lvl}), une créature unique !`]);
+}
+
+// ---------------- ÉCHANGES PAR CODE ----------------
+function encodeCode(obj){ const json = JSON.stringify(obj); let h = 0; for (const ch of json) h = (h*31 + ch.charCodeAt(0)) >>> 0; const b = btoa(unescape(encodeURIComponent(json))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); return 'LUMI-' + (h % 9973).toString(36) + '-' + b; }
+function decodeCode(code){
+  try { code = (code||'').trim().replace(/\s+/g,''); const m = code.match(/^LUMI-([0-9a-z]+)-(.+)$/); if (!m) return null;
+    let b = m[2].replace(/-/g,'+').replace(/_/g,'/'); while (b.length % 4) b += '=';
+    const json = decodeURIComponent(escape(atob(b))); let h = 0; for (const ch of json) h = (h*31 + ch.charCodeAt(0)) >>> 0;
+    if ((h % 9973).toString(36) !== m[1]) return null; return JSON.parse(json); } catch(e){ return null; }
+}
+function packMon(m){ const o = {id:m.id, lvl:m.lvl, iv:m.iv, mv:m.moves.map(x => x.id), sh:m.shiny?1:0, uid: m.uid || (m.uid = Date.now().toString(36)+Math.random().toString(36).slice(2,7)), ot: m.ot || S.name};
+  if (SPECIES[m.id].fusion) o.fu = [SPECIES[m.id].fa, SPECIES[m.id].fb]; return o; }
+function unpackMon(o){
+  let id = o.id;
+  if (o.fu) id = newFusionId(o.fu[0], o.fu[1]);
+  if (!SPECIES[id]) return null;
+  const m = makeMon(id, Math.max(1, Math.min(100, o.lvl|0)), {shiny: !!o.sh});
+  if (Array.isArray(o.iv)) m.iv = o.iv.map(v => Math.max(0, Math.min(15, v|0)));
+  if (Array.isArray(o.mv)) m.moves = o.mv.filter(k => MOVES[k]).slice(0,4).map(k => ({id:k, pp:MOVES[k][4]}));
+  if (!m.moves.length) m.moves = movesAt(id, m.lvl).map(k => ({id:k, pp:MOVES[k][4]}));
+  m.hp = calcStats(m).hp; m.uid = o.uid; m.ot = o.ot; return m;
+}
+function codePanel(title, code, note){
+  return new Promise(resolve => {
+    const el = panel(`<div class="codep"><div class="ptitle">${title}</div><textarea readonly>${code}</textarea><div class="cnote">${note}</div><div class="nbtns"><button class="no">Fermer</button><button class="ok">Copier le code</button></div></div>`, 'codewrap');
+    const ta = el.querySelector('textarea');
+    el.querySelector('.ok').addEventListener('click', async () => { try { await navigator.clipboard.writeText(code); el.querySelector('.ok').textContent = 'Copié ✓'; } catch(e){ ta.focus(); ta.select(); el.querySelector('.ok').textContent = 'Sélectionné : copie-le'; } });
+    const done = () => { popHandler(h); el.remove(); resolve(); };
+    el.querySelector('.no').addEventListener('click', done);
+    const h = k => { if (k==='B') done(); }; pushHandler(h);
+  });
+}
+function pastePanel(title, note){
+  return new Promise(resolve => {
+    const el = panel(`<div class="codep"><div class="ptitle">${title}</div><textarea placeholder="Colle ici le code LUMI-…"></textarea><div class="cnote">${note}</div><div class="nbtns"><button class="no">Annuler</button><button class="ok">Valider</button></div></div>`, 'codewrap');
+    const ta = el.querySelector('textarea');
+    ta.addEventListener('keydown', e => e.stopPropagation());
+    const done = v => { popHandler(h); el.remove(); resolve(v); };
+    el.querySelector('.ok').addEventListener('click', () => done(ta.value));
+    el.querySelector('.no').addEventListener('click', () => done(null));
+    const h = k => { if (k==='B') done(null); }; pushHandler(h);
+  });
+}
+async function exchangeMenu(){
+  while (true){
+    const c = await menu(['Envoyer une créature','Recevoir une créature','Partager mon équipe (défi)','Affronter une équipe partagée','Retour'], {cls:'side', title:'Échanges en famille'});
+    if (c < 0 || c === 4) return;
+    if (c === 0){
+      if (S.party.length <= 1){ await say('Tu dois garder au moins une créature.'); continue; }
+      const i = await partyScreen({title:'Envoyer quelle créature ?'}); if (i < 0) continue;
+      const m = S.party[i];
+      const ok = await ask(`Envoyer ${monName(m)} ? Il quittera ton équipe une fois le code créé.`); if (ok !== 0) continue;
+      const code = encodeCode({k:'mon', from:S.name, m:packMon(m)});
+      S.party.splice(i,1); syncPos(); saveGame();
+      await codePanel(`Code d'échange : ${monName(m)}`, code, 'Envoie ce code (SMS, message…). La personne le colle dans « Recevoir une créature ». Un code ne peut être reçu qu\'une seule fois sur chaque partie.');
+    }
+    if (c === 1){
+      const txt = await pastePanel('Recevoir une créature', 'Colle le code reçu d\'un proche.'); if (!txt) continue;
+      const d = decodeCode(txt);
+      if (!d || d.k !== 'mon'){ await say('Ce code n\'est pas valide.'); continue; }
+      S.receivedUids = S.receivedUids || [];
+      if (d.m.uid && S.receivedUids.includes(d.m.uid)){ await say('Tu as déjà reçu cette créature.'); continue; }
+      const m = unpackMon(d.m); if (!m){ await say('Créature inconnue : ce code vient peut-être d\'une version plus récente du jeu.'); continue; }
+      S.receivedUids.push(d.m.uid); addCaught(baseForm(m.id) === m.id && !SPECIES[m.id].fusion ? m.id : (SPECIES[m.id].fusion ? m.id : m.id)); if (SPECIES[m.id].fusion) delete S.caught[m.id];
+      if (m.shiny) S.shinies[m.id] = 1;
+      const fl = $('#flash'); fl.style.opacity = 0.8; await wait(150); fl.style.opacity = 0;
+      if (S.party.length < 6) S.party.push(m); else S.box.push(m);
+      await say([`Échange réussi ! ${d.from || 'Un ami'} t'envoie ${monName(m)} (Nv.${m.lvl})${m.shiny ? ' ✦' : ''} !`, S.party.includes(m) ? `${monName(m)} rejoint ton équipe.` : `${monName(m)} est rangé dans la boîte du PC.`]);
+      syncPos(); saveGame();
+    }
+    if (c === 2){
+      const code = encodeCode({k:'team', from:S.name, team:S.party.map(packMon)});
+      await codePanel('Code de défi : ton équipe', code, 'Partage ce code : tes proches pourront affronter une copie de ton équipe (tu gardes tes créatures).');
+    }
+    if (c === 3){
+      if (!aliveCount()){ await say('Tes créatures sont trop fatiguées.'); continue; }
+      const txt = await pastePanel('Affronter une équipe', 'Colle le code de défi d\'un proche.'); if (!txt) continue;
+      const d = decodeCode(txt);
+      if (!d || d.k !== 'team' || !Array.isArray(d.team)){ await say('Ce code de défi n\'est pas valide.'); continue; }
+      const team = d.team.map(unpackMon).filter(Boolean).slice(0,6);
+      if (!team.length){ await say('Équipe vide ou inconnue.'); continue; }
+      busy = true;
+      await say(`${d.from || 'Ton adversaire'} te lance un défi !`);
+      const res = await runBattle({trainer:{name:`${d.from || 'Rival'} (défi)`, look:'ace', team:[], money: 500 + team.reduce((a,m)=>a+m.lvl,0)*10, mons:team}});
+      if (res === 'win') await say(`Victoire contre l'équipe de ${d.from || 'ton adversaire'} !`); else if (res === 'lose') {}
+      busy = false;
+      return 'close';
+    }
+  }
+}
+
+// ---------------- COMPAGNON ----------------
+const COMP = {x:0, y:0, fx:0, fy:0, hide:true, bubble:null, bt:0};
+function companionReset(){ COMP.x = P.x; COMP.y = P.y; COMP.fx = P.x; COMP.fy = P.y; COMP.hide = true; }
+function companionStep(ox, oy){ COMP.fx = COMP.x; COMP.fy = COMP.y; COMP.x = ox; COMP.y = oy; COMP.hide = false; }
+function companionMon(){ if (!S || !S.party.length || S.ride === 'voiture') return null; return S.party.find(m => m.hp > 0) || null; }
+function drawCompanion(c, camX, camY){
+  const m = companionMon(); if (!m || COMP.hide || (COMP.x === P.x && COMP.y === P.y)) return;
+  const k = P.moving ? P.t : 1, x = (COMP.fx + (COMP.x-COMP.fx)*k)*TS, y = (COMP.fy + (COMP.y-COMP.fy)*k)*TS;
+  const t = performance.now()/1000, bob = Math.abs(Math.sin(t*(P.moving?10:2.5)))*(P.moving?2:0.8);
+  const sz = SPECIES[m.id].stage === 1 ? 17 : SPECIES[m.id].stage === 2 ? 20 : 23;
+  const goingRight = (COMP.x > COMP.fx) || (COMP.x === COMP.fx && P.x > COMP.x);
+  c.fillStyle='rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(x+8-camX, y+14-camY, sz*0.32, 2, 0, 0, 7); c.fill();
+  c.save(); c.translate(x+8-camX, y+15-camY-bob); if (goingRight) c.scale(-1,1);
+  c.drawImage(monCanvas(m.id, false, 128, m.shiny), -sz/2, -sz, sz, sz); c.restore();
+  if (COMP.bubble && t < COMP.bt){ const bx = x+12-camX, by = y-sz-2-camY; c.fillStyle='#fff'; roundRectPath(c, bx-1, by-8, 11, 9, 2.5); c.fill(); c.strokeStyle='#3a3350'; c.lineWidth=0.5; c.stroke();
+    c.font='8px sans-serif'; c.textAlign='center'; c.fillStyle='#e04848'; c.fillText(COMP.bubble, bx+4.5, by-1); c.textAlign='left'; }
+}
+async function companionTalk(){
+  const m = companionMon(); if (!m) return false;
+  const am = m.amitie || 0;
+  const lines = am >= 200 ? [`${monName(m)} se blottit contre toi. Il t'adore !`, `${monName(m)} danse de joie en te regardant.`]
+    : am >= 120 ? [`${monName(m)} te suit fièrement.`, `${monName(m)} pousse un petit cri joyeux.`]
+    : am >= 50 ? [`${monName(m)} te regarde avec curiosité.`, `${monName(m)} renifle les alentours.`]
+    : [`${monName(m)} semble encore un peu timide.`, `${monName(m)} t'observe en silence.`];
+  m.amitie = Math.min(255, am + 2);
+  COMP.bubble = am >= 120 ? '♥' : '♪'; COMP.bt = performance.now()/1000 + 2;
+  await say(lines[Math.floor(Math.random()*lines.length)] + (am >= 150 ? ' (Grande amitié : +20 % d\'expérience)' : ''));
+  return true;
+}
+function companionTick(){
+  const m = companionMon(); if (!m) return null;
+  if (S.steps % 15 === 0) m.amitie = Math.min(255, (m.amitie||0) + 1);
+  if ((m.amitie||0) >= 100 && Math.random() < 0.0035){
+    const pool = ['potion','superpotion','capsule','supercapsule','baie','baie','repousse','pierrefeu','pierreeau','pierreplante','pierrefoudre','superbonbon'];
+    const it = pool[Math.floor(Math.random()*(m.amitie >= 200 ? pool.length : 9))];
+    S.bag[it] = (S.bag[it]||0) + 1; COMP.bubble = '!'; COMP.bt = performance.now()/1000 + 2.5;
+    return `${monName(m)} a trouvé quelque chose : ${ITEMS[it].n} !`;
+  }
+  return null;
+}
+
+// ---------------- MONDE VIVANT : météo, saisons, événements ----------------
+const WEATHER_NAMES = {soleil:'Grand soleil', nuages:'Nuageux', pluie:'Pluie', orage:'Orage', neige:'Neige', blizzard:'Blizzard', brouillard:'Brouillard', sable:'Tempête de sable', cendres:'Pluie de cendres'};
+const WEATHER_BOOST = {soleil:{FEU:1.6,PLA:1.4}, pluie:{EAU:2}, orage:{FOU:2.2,EAU:1.3}, neige:{EAU:1.5,AIR:1.5,LUM:1.3}, blizzard:{AIR:2,EAU:1.6}, brouillard:{OMB:2.2,LUM:1.3}, sable:{ROC:2.2}, cendres:{FEU:2,OMB:1.4}, nuages:{AIR:1.3}};
+function dayKey(){ const d = new Date(); return d.getFullYear()*1000 + Math.floor((d - new Date(d.getFullYear(),0,0))/86400000); }
+function weatherFor(mapId){
+  try { const o = S && S.admin && S.admin.weather; if (o && o !== 'auto') return o; } catch(e){}
+  const m = MAPS[mapId] || {}; if (!m || m.cave || mapId.endsWith('_in')) return 'aucune';
+  const biome = m.biome || 'grass', season = currentSeason();
+  const region = {bourg:0, route1:0, ville1:0, route2:1, ville2:1, ville3:2, route4:2, ville4:2, route5:3, ville5:3, route6:4, ville6:4, route7:5, ville7:5, route8:6, ville8:6, mont:7, village:0}[mapId] || 0;
+  const r = hash(dayKey(), region*97 + 13);
+  const table = biome==='desert' ? [['soleil',0.6],['sable',0.3],['nuages',0.1]]
+    : biome==='snow' ? [['neige',0.55],['blizzard',0.2],['nuages',0.15],['soleil',0.1]]
+    : biome==='marsh' ? [['brouillard',0.45],['pluie',0.35],['nuages',0.2]]
+    : biome==='volcano' ? [['cendres',0.45],['soleil',0.35],['nuages',0.2]]
+    : season==='hiver' ? [['neige',0.4],['nuages',0.3],['soleil',0.2],['brouillard',0.1]]
+    : season==='ete' ? [['soleil',0.55],['nuages',0.2],['orage',0.15],['pluie',0.1]]
+    : season==='automne' ? [['pluie',0.35],['nuages',0.3],['brouillard',0.15],['soleil',0.2]]
+    : [['soleil',0.4],['nuages',0.3],['pluie',0.25],['orage',0.05]];
+  let acc = 0; for (const [w,p] of table){ acc += p; if (r < acc) return w; } return table[0][0];
+}
+function weatherMul(type){ const w = weatherFor(M ? (M.interior ? M.def.parent : M.id) : 'bourg'); return (WEATHER_BOOST[w] && WEATHER_BOOST[w][type]) || 1; }
+function todayEvents(){
+  const d = new Date(), mo = d.getMonth()+1, day = d.getDate(), wd = d.getDay(), ev = [];
+  if (mo===12 && day>=20 && day<=31) ev.push({id:'noel', n:'Fêtes de fin d\'année', d:'Maman a un cadeau pour toi, et les créatures Lumière sont plus fréquentes.', boost:{LUM:2}});
+  if (mo===1 && day<=3) ev.push({id:'nouvelan', n:'Nouvel An', d:'Maman a un cadeau pour toi !'});
+  if (mo===10 && day>=25) ev.push({id:'halloween', n:'Nuit des Ombres', d:'Les créatures Ombre sont partout, et plus souvent chromatiques.', boost:{OMB:3}, shinyType:'OMB'});
+  if (mo===2 && day===14) ev.push({id:'stvalentin', n:'Saint-Valentin', d:'L\'amitié de ton compagnon grandit deux fois plus vite.'});
+  if (mo===6 && day===21) ev.push({id:'eteevent', n:'Fête du Soleil', d:'Les créatures Feu sont plus fréquentes.', boost:{FEU:2}});
+  if (wd===0 || wd===6) ev.push({id:'weekend', n:'Week-end d\'entraînement', d:'Expérience ×1,5 en combat.'});
+  return ev;
+}
+function eventMul(type){ return todayEvents().reduce((a,e) => a * ((e.boost && e.boost[type]) || 1), 1); }
+function xpEventMul(){ return todayEvents().some(e => e.id==='weekend') ? 1.5 : 1; }
+// rendu météo (coordonnées écran logiques)
+const WX = []; let wxMap = null, wxFlash = 0, FOG_IMG = null;
+function drawWeather(c, camX, camY, dt){
+  const w = weatherFor(M.id); if (w === 'aucune' || w === 'soleil' && false) {}
+  if (wxMap !== M.id + w){ WX.length = 0; wxMap = M.id + w; }
+  const r = Math.random, t = performance.now()/1000;
+  if (w === 'pluie' || w === 'orage'){
+    c.fillStyle = 'rgba(30,40,70,0.18)'; c.fillRect(0,0,VW,VH);
+    while (WX.length < (w==='orage' ? 140 : 90)) WX.push({x:r()*VW*1.3, y:r()*VH, v:220+r()*80});
+    c.strokeStyle='rgba(200,220,255,0.5)'; c.lineWidth=0.6; c.beginPath();
+    WX.forEach(p => { p.y += p.v*dt; p.x -= p.v*dt*0.25; if (p.y > VH){ p.y = -6; p.x = r()*VW*1.3; } c.moveTo(p.x, p.y); c.lineTo(p.x-1.5, p.y+6); }); c.stroke();
+    if (w === 'orage'){ if (wxFlash <= 0 && r() < dt*0.12) wxFlash = 0.35; if (wxFlash > 0){ wxFlash -= dt; c.fillStyle = `rgba(255,255,240,${Math.max(0,wxFlash)*1.6})`; c.fillRect(0,0,VW,VH); } }
+  } else if (w === 'neige' || w === 'blizzard'){
+    const n = w==='blizzard' ? 160 : 80;
+    while (WX.length < n) WX.push({x:r()*VW, y:r()*VH, v:10+r()*18, s:0.5+r()*1.2, ph:r()*6});
+    c.fillStyle='rgba(255,255,255,0.9)';
+    WX.forEach(p => { p.y += p.v*dt*(w==='blizzard'?2.2:1); p.x += (Math.sin(t+p.ph)*8 + (w==='blizzard'?-40:0))*dt; if (p.y > VH) { p.y = -3; p.x = r()*VW; } if (p.x < -4) p.x = VW+2; c.beginPath(); c.arc(p.x, p.y, p.s, 0, 7); c.fill(); });
+    if (w==='blizzard'){ c.fillStyle='rgba(230,240,255,0.25)'; c.fillRect(0,0,VW,VH); }
+  } else if (w === 'sable' || w === 'cendres'){
+    c.fillStyle = w==='sable' ? 'rgba(220,170,90,0.22)' : 'rgba(60,50,50,0.22)'; c.fillRect(0,0,VW,VH);
+    while (WX.length < 90) WX.push({x:r()*VW, y:r()*VH, v:40+r()*60, s:0.4+r()*0.9});
+    c.fillStyle = w==='sable' ? 'rgba(240,210,150,0.7)' : 'rgba(80,70,70,0.8)';
+    WX.forEach(p => { if (w==='sable'){ p.x -= p.v*dt; p.y += Math.sin(t*3+p.v)*0.2; if (p.x < -3){ p.x = VW+3; p.y = r()*VH; } } else { p.y += p.v*0.25*dt; p.x += Math.sin(t+p.v)*0.3; if (p.y > VH){ p.y = -2; p.x = r()*VW; } if (r()<0.002){ c.save(); c.fillStyle='rgba(255,140,40,0.9)'; c.fillRect(p.x,p.y,1,1); c.restore(); } } c.fillRect(p.x, p.y, p.s*(w==='sable'?3:1), p.s); });
+  } else if (w === 'brouillard'){
+    if (!FOG_IMG){ FOG_IMG = mkCanvas(256,256); const fc = FOG_IMG.getContext('2d'), id = fc.createImageData(256,256); for (let y=0;y<256;y++) for (let x=0;x<256;x++){ const n = nt(x,y); id.data[(y*256+x)*4]=235; id.data[(y*256+x)*4+1]=238; id.data[(y*256+x)*4+2]=242; id.data[(y*256+x)*4+3]=Math.max(0,(n-0.3))*220; } fc.putImageData(id,0,0); }
+    const ox = (t*5 + camX*0.5) % 300, oy = (camY*0.5) % 300;
+    c.globalAlpha = 0.75; for (let yy=-300; yy<VH+300; yy+=300) for (let xx=-300; xx<VW+300; xx+=300) c.drawImage(FOG_IMG, xx-ox, yy-oy, 300, 300); c.globalAlpha = 1;
+  } else if (w === 'soleil'){
+    const g = c.createRadialGradient(VW*0.85, -10, 5, VW*0.85, -10, VW*0.9); g.addColorStop(0,'rgba(255,240,180,0.28)'); g.addColorStop(1,'rgba(255,240,180,0)'); c.fillStyle=g; c.fillRect(0,0,VW,VH);
+  } else if (w === 'nuages'){ c.fillStyle='rgba(60,70,90,0.08)'; c.fillRect(0,0,VW,VH); }
+}
+
+// ---------------- VILLAGE ----------------
+const VBUILD = {
+  ferme:{n:'Ferme', type:'PLA', cost:2000, roof:'#7a9a3a', sign:'FERME', prod:'baie', per:2, d:'Produit des Baies (soignent 30 PV).'},
+  forge:{n:'Forge', type:'FEU', cost:3000, roof:'#8a3a2a', sign:'FORGE', prod:'capsule', per:1, d:'Fabrique des Capsules (Super Capsules au niveau 3).'},
+  boutique:{n:'Échoppe', type:'NOR', cost:3000, roof:'#3a6ac8', sign:'ÉCHOPPE', prod:'argent', per:1, d:'Rapporte des Éclats.'},
+  puits:{n:'Puits', type:'EAU', cost:2500, roof:'#3a8ab8', sign:'PUITS', prod:'superpotion', per:1, d:'Remplit des Super Potions.'},
+  atelier:{n:'Atelier', type:'FOU', cost:6000, roof:'#c8a020', sign:'ATELIER', prod:'pierre', per:1, slow:3, d:'Taille des pierres d\'évolution (lentement).'},
+  sanctuaire:{n:'Sanctuaire', type:'LUM', cost:12000, roof:'#c8a0e8', sign:'SANCTUAIRE', prod:null, d:'Avec une créature Lumière, double la chance de rencontrer des chromatiques (×3 au niveau 3).'}
+};
+const VPLOTS = [[4,4],[11,4],[18,4],[4,11],[11,11],[18,11]];
+MAPS.village = { name:'Ton village', biome:'grass', rows:[
+  'TTTTTTTTTTTTTTTTTTTTTTTTTT',
+  'T........................T',
+  'T..ff..............ff....T',
+  'T........................T',
+  'T........................T',
+  'T........................T',
+  'T........................T',
+  'T,,,,,,,,,,,,,,,,,,,,,,,,T',
+  'T.......,,,,,,,,,,.......T',
+  'T.......,,~~~~~~,,....s..T',
+  ',,,,,,,,,,~~~~~~,,.......T',
+  'T........................T',
+  'T........................T',
+  'T........................T',
+  'T........................T',
+  'T,,,,,,,,,,,,,,,,,,,,,,,,T',
+  'T..ff...............ff...T',
+  'T........................T',
+  'T........................T',
+  'TTTTTTTTTTTTTTTTTTTTTTTTTT'], links:[], npcs:[{x:8,y:14,look:'girl',dir:'d',role:'intendante',text:[]}], signs:[{x:22,y:9,text:['Ton village','Construis des bâtiments et confie-les à tes créatures.']}] };
+// sortie est du bourg vers le village
+MAPS.bourg.rows = MAPS.bourg.rows.map((row,y) => y===10 ? row.slice(0,17) + ',,,' : row);
+linkMaps('bourg','e',10,'village',10);
+SPAWN.village = [2,10]; TOWNS.push('village');
+VPLOTS.forEach(([x,y]) => { /* les parcelles ont leur entrée en bas, sur le chemin */ });
+function villageBuildings(){
+  S.village = S.village || {slots:[null,null,null,null,null,null]};
+  const out = [];
+  S.village.slots.forEach((sl, i) => { if (!sl) return; const [x,y] = VPLOTS[i]; out.push({k:'vbat', x, y:y, vtype:sl.type, lvl:sl.lvl, plot:i}); });
+  return out;
+}
+BUILD_SIZE.vbat = [4,3];
+function villageNpcs(){
+  const out = [];
+  (S.village ? S.village.slots : []).forEach((sl, i) => { if (!sl || !sl.worker) return; const [x,y] = VPLOTS[i]; out.push({x:x+3, y:y+3, sx:x+3, sy:y+3, look:'mon', monId:sl.worker.id, shiny:sl.worker.shiny, dir:'d', wander:true, text:[`${monName(sl.worker)} travaille dur à la ${VBUILD[sl.type].n.toLowerCase()} !`]}); });
+  // marqueurs de parcelles libres
+  VPLOTS.forEach(([x,y], i) => { if (S.village && S.village.slots[i]) return; out.push({x:x+1, y:y+2, sx:x+1, sy:y+2, look:'plot', plot:i, dir:'d', text:[]}); });
+  return out;
+}
+function villageTick(){
+  if (!S.village) return;
+  S.village.slots.forEach(sl => { if (!sl || !VBUILD[sl.type].prod) return;
+    const B2 = VBUILD[sl.type], match = sl.worker && monTypes(sl.worker.id).includes(B2.type);
+    sl.acc = (sl.acc||0) + (sl.worker ? (match ? 2 : 1) : 0.25) * sl.lvl;
+    const need = 120 * (B2.slow || 1);
+    if (sl.acc >= need){ sl.acc -= need; sl.stock = Math.min(10 + sl.lvl*5, (sl.stock||0) + 1); } });
+}
+function sanctuaryMul(){ if (!S || !S.village) return 1; const sl = S.village.slots.find(s => s && s.type==='sanctuaire' && s.worker && monTypes(s.worker.id).includes('LUM')); return sl ? (sl.lvl >= 3 ? 3 : 2) : 1; }
+async function plotMenu(i){
+  S.village = S.village || {slots:[null,null,null,null,null,null]};
+  const sl = S.village.slots[i];
+  if (!sl){
+    const keys = Object.keys(VBUILD);
+    const k = await menu(keys.map(k => ({label:VBUILD[k].n, right:VBUILD[k].cost+' É', sub:VBUILD[k].d + ' (idéal : type ' + TYPES[VBUILD[k].type].n + ')'})), {cls:'side wide', title:'Construire sur cette parcelle'});
+    if (k < 0) return;
+    const B2 = VBUILD[keys[k]];
+    if (S.money < B2.cost){ await say(`Il te faut ${B2.cost} Éclats.`); return; }
+    const ok = await ask(`Construire ${B2.n} pour ${B2.cost} Éclats ?`); if (ok !== 0) return;
+    S.money -= B2.cost; S.village.slots[i] = {type:keys[k], lvl:1, acc:0, stock:0, worker:null};
+    await healAnim(); await say(`${B2.n} construite ! Confie-lui une créature pour qu'elle travaille plus vite.`);
+    refreshVillage(); return;
+  }
+  const B2 = VBUILD[sl.type];
+  while (true){
+    const info = `${B2.n} (niv. ${sl.lvl}) — ${sl.worker ? 'travailleur : ' + monName(sl.worker) + (monTypes(sl.worker.id).includes(B2.type) ? ' (type idéal ×2)' : '') : 'pas de travailleur'}${B2.prod ? ' — stock : ' + (sl.stock||0) : ''}`;
+    await say(info, {keep:true, noWait:true});
+    const opts = [];
+    if (B2.prod) opts.push(['Récolter','get']);
+    opts.push([sl.worker ? 'Changer de travailleur' : 'Confier une créature','work']);
+    if (sl.worker) opts.push(['Reprendre le travailleur','back']);
+    if (sl.lvl < 3) opts.push([`Agrandir (${sl.lvl===1?4000:8000} É)`,'up']);
+    opts.push(['Démolir','del'],['Retour','x']);
+    const c = await menu(opts.map(o => o[0]), {cls:'side small'});
+    hideDialog();
+    const k = c < 0 ? 'x' : opts[c][1];
+    if (k === 'x') break;
+    if (k === 'get'){
+      const n = sl.stock||0; if (!n){ await say('Rien à récolter pour l\'instant. Marche un peu, la production avance à chaque pas.'); continue; }
+      sl.stock = 0;
+      if (B2.prod === 'argent'){ const g = n * 250 * sl.lvl; S.money += g; await say(`Tu récoltes ${g} Éclats !`); }
+      else if (B2.prod === 'pierre'){ const stones = ['pierrefeu','pierreeau','pierrefoudre','pierreplante','pierrelune','pierresoleil']; const got = {}; for (let j=0;j<n;j++){ const s2 = stones[Math.floor(Math.random()*stones.length)]; S.bag[s2] = (S.bag[s2]||0)+1; got[s2] = (got[s2]||0)+1; } await say('Tu récoltes : ' + Object.entries(got).map(([k2,v]) => `${v} ${ITEMS[k2].n}`).join(', ') + '.'); }
+      else { const item = B2.prod==='capsule' && sl.lvl >= 3 ? 'supercapsule' : B2.prod; const q = n * (B2.per||1); S.bag[item] = (S.bag[item]||0) + q; await say(`Tu récoltes ${q} ${ITEMS[item].n}${q>1?'s':''} !`); }
+    }
+    if (k === 'work'){
+      if (S.party.length <= 1 && !sl.worker){ await say('Garde au moins une créature avec toi.'); continue; }
+      const j = await partyScreen({title:`Qui travaillera à la ${B2.n.toLowerCase()} ?`}); if (j < 0) continue;
+      if (S.party.length <= 1){ await say('Garde au moins une créature avec toi.'); continue; }
+      const m = S.party.splice(j,1)[0]; if (sl.worker) S.party.push(sl.worker); sl.worker = m;
+      await say(`${monName(m)} se met au travail !` + (monTypes(m.id).includes(B2.type) ? ' C\'est son domaine, il produit deux fois plus.' : ''));
+      refreshVillage();
+    }
+    if (k === 'back'){ if (S.party.length >= 6){ await say('Ton équipe est complète.'); continue; } healMon(sl.worker); S.party.push(sl.worker); await say(`${monName(sl.worker)} revient dans ton équipe.`); sl.worker = null; refreshVillage(); }
+    if (k === 'up'){ const cost = sl.lvl===1 ? 4000 : 8000; if (S.money < cost){ await say(`Il te faut ${cost} Éclats.`); continue; } S.money -= cost; sl.lvl++; await healAnim(); await say(`${B2.n} agrandie au niveau ${sl.lvl} !`); refreshVillage(); }
+    if (k === 'del'){ const ok = await ask(`Démolir ${B2.n} ? (le travailleur revient dans ton PC)`); if (ok !== 0) continue; if (sl.worker) S.box.push(sl.worker); S.village.slots[i] = null; refreshVillage(); break; }
+  }
+}
+function refreshVillage(){ if (M && M.id === 'village'){ const x = P.x, y = P.y, d = P.dir; Object.keys(CHUNKS ? {} : {}); for (const k of Array.from(CHUNKS.keys())) if (k.startsWith('village|')) CHUNKS.delete(k); gotoMap('village', x, y, d); } }
+async function intendanteTalk(){
+  const built = (S.village ? S.village.slots.filter(Boolean).length : 0);
+  await say(['Intendante : Bienvenue dans ton village !', 'Touche une parcelle libre (les piquets en bois) pour construire. Chaque bâtiment produit quelque chose à chaque pas que tu fais, où que tu sois.',
+    'Confie-lui une créature du bon type : elle travaille deux fois plus vite. Et le Sanctuaire, avec une créature Lumière, attire les créatures chromatiques !', built ? `Tu as déjà ${built} bâtiment${built>1?'s':''}. Continue comme ça !` : 'Commence par une Ferme : elle ne coûte que 2000 Éclats.']);
+}
+Object.assign(ITEMS, { baie:{n:'Baie', p:100, heal:30, d:'Une baie du village. Rend 30 PV.'} });
+
+// ---------------- MÉTÉO (PNJ) ----------------
+async function meteoTalk(){
+  const zones = [['bourg','Bourg-Aurore'],['route2','Côte'],['route4','Forêts'],['route5','Désert'],['route6','Montagnes'],['route7','Marais'],['route8','Volcan']];
+  await say(['Météorologue : Voici le bulletin du jour !', zones.map(([k,n]) => `${n} : ${WEATHER_NAMES[weatherFor(k)]||'—'}`).slice(0,4).join(' · '), zones.map(([k,n]) => `${n} : ${WEATHER_NAMES[weatherFor(k)]||'—'}`).slice(4).join(' · '),
+    'La pluie attire les créatures Eau, l\'orage celles de type Foudre, le brouillard les Ombres, et le soleil fait sortir Feu et Plante.']);
+  const ev = todayEvents(); if (ev.length) await say('Et aujourd\'hui : ' + ev.map(e => `${e.n} (${e.d})`).join(' '));
+}
 
 // ====================== LUMITERRA — EFFETS VISUELS ======================
 // Particules de combat (coordonnées logiques 240×176)
@@ -1934,12 +2731,12 @@ function movesAt(id, lvl){
   const uniq = []; ls.forEach(m => { const i = uniq.indexOf(m); if (i>=0) uniq.splice(i,1); uniq.push(m); });
   return uniq.slice(-4);
 }
-function shinyRate(){ return (S && S.admin && S.admin.shinyBoost) ? 0.25 : 1/256; }
+function shinyRate(id){ let r = (S && S.admin && S.admin.shinyBoost) ? 0.25 : 1/256; r *= sanctuaryMul(); if (id && todayEvents().some(e => e.shinyType && SPECIES[id] && SPECIES[id].t === e.shinyType)) r *= 2; return Math.min(0.5, r); }
 function makeMon(id, lvl, opts){
   opts = opts || {};
   const m = { id, lvl, xp: xpFor(lvl), iv:[rnd(16),rnd(16),rnd(16),rnd(16)], st:null, slp:0,
     moves: movesAt(id,lvl).map(k => ({id:k, pp:MOVES[k][4]})) };
-  m.shiny = opts.shiny !== undefined ? !!opts.shiny : (!SPECIES[id].leg || Math.random() < 0.5) && Math.random() < shinyRate() * (opts.shinyMul || 1);
+  m.shiny = opts.shiny !== undefined ? !!opts.shiny : (!SPECIES[id].leg || Math.random() < 0.5) && Math.random() < shinyRate(id) * (opts.shinyMul || 1);
   m.hp = calcStats(m).hp; return m;
 }
 function monName(m){ return SPECIES[m.id].n; }
@@ -1962,7 +2759,7 @@ function buildMap(id){
     const tpl = INTERIORS[b.k];
     def = { name: ({center:'Centre de soins', shop:'Boutique', house:'Maison', lab:'Laboratoire', gym:'Arène', ligue:'Ligue de Lumiterra'})[b.k], rows: tpl.rows, interior:true, parent:pm, bIndex:+bi, b };
     const npcs = [];
-    if (b.k === 'house'){ const n = b.npc || {}; npcs.push({x:tpl.npc.x, y:tpl.npc.y, look:n.look||'mom', dir:'d', text:n.text||['Bonjour !'], heal:n.heal, gift:n.gift, giftFlag:n.giftFlag, name:n.name, role:n.role}); }
+    if (b.npc){ const n = b.npc || {}; npcs.push({x:tpl.npc.x, y:tpl.npc.y, look:n.look||'mom', dir:'d', text:n.text||['Bonjour !'], heal:n.heal, gift:n.gift, giftFlag:n.giftFlag, name:n.name, role:n.role}); }
     else if (tpl.npc) npcs.push(Object.assign({dir:'d'}, tpl.npc, {shop:b.shop}));
     const trainers = [];
     if (b.k === 'gym'){
@@ -1975,6 +2772,7 @@ function buildMap(id){
     def.id = id;
   } else {
     def = Object.assign({}, MAPS[id]); def.id = id;
+    if (id === 'village'){ def.buildings = villageBuildings(); def.npcs = MAPS.village.npcs.concat(villageNpcs()); }
   }
   rows = def.rows;
   const m = { id, def, name:def.name, rows, w:rows[0].length, h:rows.length, interior:!!def.interior, cave:!!def.cave,
@@ -1993,10 +2791,21 @@ function buildMap(id){
   m.objs = [];
   if (!m.interior && !m.cave) for (let y=0;y<m.h;y++) for (let x=0;x<m.w;x++){
     const ch = rows[y][x];
-    if (ch==='T') m.objs.push({k:'tree', x, y, v: (id==='mont'||id==='route4') && hash(x,y)<0.45 ? 3 : Math.floor(hash(x*3,y*5)*3)});
+    if (ch==='T' || ch==='C') m.objs.push({k:'tree', x, y, v: Math.floor(hash(x*3,y*5)*3), style: ch==='C' ? 'cactus' : treeStyle(def, x, y)});
     if (ch==='#') m.objs.push({k:'rock', x, y, v: Math.floor(hash(x,y)*3)});
   }
   return m;
+}
+function treeStyle(def, x, y){
+  const biome = def.biome || 'grass', season = currentSeason(), h = hash(x*7+1, y*13+3);
+  if (biome==='desert') return 'cactus';
+  if (biome==='volcano') return 'dead';
+  if (biome==='snow') return 'pinesnow';
+  if (biome==='marsh') return h < 0.3 ? 'pine' : 'swamp';
+  if (def.id==='mont' || def.pines) return season==='hiver' ? 'pinesnow' : (h<0.5 ? 'pine' : 'normal');
+  if (season==='hiver') return h < 0.55 ? 'pinesnow' : 'bare';
+  if (season==='automne') return h < 0.7 ? 'autumn' : 'normal';
+  return h < 0.12 ? 'pine' : 'normal';
 }
 function tileAt(x,y){ if (x<0||y<0||x>=M.w||y>=M.h) return null; return M.rows[y][x]; }
 function buildingAt(x,y){ return M.buildings.find(b => x>=b.x && x<b.x+b.w && y>=b.y && y<b.y+b.h); }
@@ -2015,6 +2824,7 @@ function gotoMap(id, x, y, dir){
   M.npcs.forEach(n => { n.x = n.sx; n.y = n.sy; });
   if (TOWNS.includes(id)){ S.visited = S.visited || {}; S.visited[id] = 1; }
   if ((M.interior || M.cave) && S.ride) S.ride = null;
+  companionReset();
   renderMapLayer(M);
   showMapName();
 }
@@ -2256,7 +3066,7 @@ async function bagMenu(inBattleCtx){
 }
 function dexScreen(){
   return new Promise(resolve => {
-    const total = SPECIES.length-1, seen = Object.keys(S.seen).length, caught = Object.keys(S.caught).length;
+    const total = DEX_N, seen = Object.keys(S.seen).filter(k => +k <= DEX_N).length, caught = Object.keys(S.caught).filter(k => +k <= DEX_N).length;
     const el = panel(`<div class="ptitle">Lumidex — vus ${seen} · capturés ${caught} / ${total}</div><div class="dexgrid"></div><div class="dexinfo">Touche une créature pour voir sa fiche.</div>`, 'dex');
     const grid = el.querySelector('.dexgrid'), info = el.querySelector('.dexinfo');
     let sel = 1;
@@ -2292,7 +3102,10 @@ function cardScreen(){
     const el = panel(`<div class="card"><div class="ptitle">Carte de dresseur</div>
       <div class="crow"><span>Nom</span><b>${S.name}</b></div>
       <div class="crow"><span>Éclats</span><b>${S.money}</b></div>
-      <div class="crow"><span>Lumidex</span><b>${Object.keys(S.caught).length} / ${SPECIES.length-1}</b></div>
+      <div class="crow"><span>Lumidex</span><b>${Object.keys(S.caught).filter(k => +k <= DEX_N).length} / ${DEX_N}</b></div>
+      <div class="crow"><span>Fusions créées</span><b>${S.fusionCount||0}</b></div>
+      <div class="crow"><span>Météo ici</span><b>${WEATHER_NAMES[weatherFor(M.interior?M.def.parent:M.id)]||'—'}</b></div>
+      ${todayEvents().map(e => `<div class="crow ev"><span>★ ${e.n}</span><b>${e.d}</b></div>`).join('')}
       <div class="crow"><span>Chromatiques</span><b>${Object.keys(S.shinies||{}).length}</b></div>
       <div class="crow"><span>Pas effectués</span><b>${S.steps||0}</b></div>
       <div class="crow"><span>Temps de jeu</span><b>${hh} h ${String(mm).padStart(2,'0')}</b></div>
@@ -2364,7 +3177,8 @@ async function interact(){
   let [fx, fy] = facing();
   let n = npcAt(fx, fy);
   if (!n && (tileAt(fx,fy) === 'k' || tileAt(fx,fy) === 't')){ const [dx,dy] = DIRS[P.dir]; n = npcAt(fx+dx, fy+dy); }
-  if (n){ n.dir = OPP[P.dir]; await talkTo(n); return; }
+  if (n){ if (n.look !== 'mon' && n.look !== 'plot' && n.look !== 'item') n.dir = OPP[P.dir]; await talkTo(n); return; }
+  if (!COMP.hide && COMP.x === fx && COMP.y === fy && await companionTalk()) return;
   const sg = M.signs.find(s => s.x===fx && s.y===fy);
   if (sg){ await say(sg.text); return; }
   if (tileAt(fx,fy) === 'p'){ await pcScreen(); return; }
@@ -2385,6 +3199,11 @@ async function talkTo(n){
   if (n.gift && !S.flags[n.giftFlag]){ await say(n.text); S.flags[n.giftFlag] = 1; const q = n.giftOne ? 1 : 3; S.bag[n.gift] = (S.bag[n.gift]||0) + q; await say(q===1 ? `Tu reçois : ${ITEMS[n.gift].n} !` : `Tiens, prends ça ! Tu reçois ${q} ${ITEMS[n.gift].n}s.`); return; }
   if (n.giftOne && S.flags[n.giftFlag]){ await say('Alors, ça mord ? Les meilleurs coins sont au bord de la mer et des étangs.'); return; }
   if (n.role === 'pension'){ await pensionTalk(); return; }
+  if (n.role === 'fusion'){ await fusionTalk(); return; }
+  if (n.role === 'meteo'){ await meteoTalk(); return; }
+  if (n.role === 'intendante'){ await intendanteTalk(); return; }
+  if (n.look === 'plot'){ await plotMenu(n.plot); return; }
+  if (n.itemBall){ S.flags[n.flag] = 1; S.bag[n.itemBall] = (S.bag[n.itemBall]||0) + 1; await say(`Tu as trouvé : ${ITEMS[n.itemBall].n} !`); return; }
   await say(n.text);
   if (n.heal && S.party.length){ await healAnim(); healParty(); S.lastHeal = {map:M.id, x:P.x, y:P.y}; }
 }
@@ -2423,7 +3242,7 @@ async function profTalk(){
     return;
   }
   const c = Object.keys(S.caught).length;
-  await say([`Professeur : Tu as déjà capturé ${c} Lumi${c>1?'s':''} sur ${SPECIES.length-1} !`, c >= 30 ? 'Incroyable ! Tu es un vrai chercheur !' : 'Continue, chaque route abrite de nouvelles créatures.']);
+  await say([`Professeur : Tu as déjà capturé ${c} Lumi${c>1?'s':''} sur ${DEX_N} !`, c >= 30 ? 'Incroyable ! Tu es un vrai chercheur !' : 'Continue, chaque route abrite de nouvelles créatures.']);
   if (S.party.length){ await say('Laisse-moi soigner ton équipe.'); healParty(); await healAnim(); }
 }
 async function leaderTalk(gi){
@@ -2431,7 +3250,7 @@ async function leaderTalk(gi){
   if (S.badges > gi){ await say(`${g.leader} : Tu as gagné le ${BADGES[gi].n}. Continue ton chemin, champion en devenir !`); return; }
   if (S.badges < gi){ await say(`${g.leader} : Reviens quand tu auras les badges précédents.`); return; }
   await say(g.pre.map(l => `${g.leader} : ${l}`));
-  const res = await runBattle({trainer:{name:`Championne d'arène ${g.leader}`.replace('Championne d\'arène Pierrick','Champion d\'arène Pierrick').replace('Championne d\'arène Ampère','Champion d\'arène Ampère'), look:g.look, team:g.team, money:g.money}, gym:true});
+  const res = await runBattle({trainer:{name:`${['Pierrick','Ampère','Borée','Sylvain'].includes(g.leader) ? 'Champion' : 'Championne'} d'arène ${g.leader}`, look:g.look, team:g.team, money:g.money}, gym:true});
   if (res === 'win'){
     S.badges = gi+1;
     await say(g.post.map(l => `${g.leader} : ${l}`));
@@ -2451,7 +3270,7 @@ async function championTalk(){
   if (S.flags.champion){ await say('Hugo : Champion... Tu le mérites. Au sommet du Mont, quelque chose brille. Va voir !'); return; }
   const rs = RIVAL_OF[S.starter];
   await say(['Hugo : Te voilà enfin, {name}.', 'Hugo : Pendant que tu gagnais tes badges, je suis devenu le Champion de la Ligue !', 'Hugo : Ce combat décidera qui est le meilleur dresseur de Lumiterra. En garde !']);
-  const res = await runBattle({trainer:{name:'Champion Hugo', look:'champion', team:[[12,42],[36,42],[26,42],[34,43],[22,43],[rs+2,45]], money:6000}, rival:true, champion:true});
+  const res = await runBattle({trainer:{name:'Champion Hugo', look:'champion', team:[[12,58],[36,58],[sid('Draconyx'),59],[34,59],[22,60],[rs+2,63]], money:12000}, rival:true, champion:true});
   if (res === 'win'){
     S.flags.champion = 1;
     await say(['Hugo : ... J\'ai perdu. Tu es le nouveau Champion de Lumiterra !', 'Professeur : {name} ! Félicitations ! Ton nom entre au Panthéon de la Ligue !']);
@@ -2579,6 +3398,7 @@ function tryMove(dir){
   }
   // porte
   const di = M.doors[nx+','+ny];
+  if (di !== undefined && dir==='u' && M.id === 'village'){ busy = true; plotMenu(M.buildings[di].plot).then(() => busy = false); return; }
   if (di !== undefined && dir==='u'){
     busy = true;
     fadeTo(async () => {
@@ -2591,6 +3411,7 @@ function tryMove(dir){
   }
   if (S.admin && S.admin.noclip ? npcAt(nx,ny) : !passable(nx,ny)) return;
   if (S.ride === 'voiture' && tileAt(nx,ny) === 'h' && !(S.admin && S.admin.noclip)) return;
+  companionStep(P.x, P.y);
   P.moving = true; P.t = 0; P.fx = P.x; P.fy = P.y; P.x = nx; P.y = ny; P.step++;
 }
 async function onStepDone(){
@@ -2616,7 +3437,7 @@ async function onStepDone(){
     if (P.noEnc > 0) { P.noEnc--; return; }
     const rate = M.cave ? (M.def.rate||0.08) : 0.13;
     if (Math.random() < rate){
-      const night = isNight(), wt = w => w[3] * (night && SPECIES[w[0]].t==='OMB' ? 3 : 1);
+      const night = isNight(), wt = w => w[3] * (night && SPECIES[w[0]].t==='OMB' ? 3 : 1) * weatherMul(SPECIES[w[0]].t) * eventMul(SPECIES[w[0]].t);
       const tot = M.def.wild.reduce((a,w) => a+wt(w), 0); let r = Math.random()*tot, pick = M.def.wild[0];
       for (const w of M.def.wild){ r -= wt(w); if (r <= 0){ pick = w; break; } }
       const lvl = pick[1] + rnd(pick[2]-pick[1]+1);
@@ -2650,8 +3471,9 @@ function drawWorld(){
   camY = mh <= VH ? (mh-VH)/2 : clamp(ppy + 8 - VH/2, 0, mh-VH);
   camX = Math.round(camX*SCALE)/SCALE; camY = Math.round(camY*SCALE)/SCALE;
   c.fillStyle = M.interior ? '#14101c' : M.cave ? '#1a140e' : '#1e4a26'; c.fillRect(0,0,VW,VH);
-  const layer = renderMapLayer(M);
-  c.drawImage(layer, -camX, -camY, mw, mh);
+  { const cs = CH*TS, cx0 = Math.max(0, Math.floor(camX/cs)), cy0 = Math.max(0, Math.floor(camY/cs));
+    const cx1 = Math.min(Math.ceil(M.w/CH)-1, Math.floor((camX+VW)/cs)), cy1 = Math.min(Math.ceil(M.h/CH)-1, Math.floor((camY+VH)/cs));
+    for (let cy=cy0; cy<=cy1; cy++) for (let cx=cx0; cx<=cx1; cx++){ const cv = getChunk(M, cx, cy); c.drawImage(cv, cx*cs - camX, cy*cs - camY, cv.width/R, cv.height/R); } }
   const x0 = Math.floor(camX/TS)-1, y0 = Math.floor(camY/TS)-1, x1 = x0+Math.ceil(VW/TS)+3, y1 = y0+Math.ceil(VH/TS)+4;
   const t = frame/60;
   // reflets sur l'eau
@@ -2666,15 +3488,19 @@ function drawWorld(){
   // entités triées par profondeur
   const ents = [];
   (M.objs||[]).forEach(o => { if (o.x<x0||o.x>x1||o.y<y0||o.y>y1) return; ents.push({y:o.y, o:0, draw:() => {
-    if (o.k==='tree'){ const bx = o.x*TS+8-camX, by = o.y*TS+16-camY, sk = Math.sin(t*1.1 + o.x*0.7 + o.y*0.4)*0.022; c.save(); c.translate(bx, by); c.transform(1,0,sk,1,0,0); c.drawImage(treeImg(o.v), -15, -37.5, 30, 37.5); c.restore(); }
+    if (o.k==='tree'){ const bx = o.x*TS+8-camX, by = o.y*TS+16-camY, sk = o.style==='cactus' ? 0 : Math.sin(t*1.1 + o.x*0.7 + o.y*0.4)*0.022; c.save(); c.translate(bx, by); c.transform(1,0,sk,1,0,0); c.drawImage(treeImg(o.v, o.style), -15, -37.5, 30, 37.5); c.restore(); }
     else c.drawImage(rockImg(o.v), o.x*TS+8-9.5-camX, o.y*TS+16-17-camY, 19, 18);
   }}); });
   M.buildings.forEach(b => ents.push({y:b.y+b.h-1, o:0, draw:() => { const img = buildingCanvas(b); c.drawImage(img, b.x*TS-camX, (b.y+b.h)*TS - img.height/R - camY, img.width/R, img.height/R); }}));
   M.npcs.forEach(n => { if (npcVisible(n)) ents.push({y:n.y, o:1, draw:() => {
     if (n.legend){ const lid = n.legend===true?40:n.legend, g = Math.sin(frame/12)*1.5; c.save(); c.shadowColor=shade(TYPES[SPECIES[lid].t].c,0.4); c.shadowBlur=24; c.drawImage(monCanvas(lid,false,128), n.x*TS-8-camX, n.y*TS-18+g-camY, 32, 32); c.restore(); return; }
+    if (n.look === 'mon'){ const b2 = Math.abs(Math.sin(frame/9 + n.sx))*1.2; c.fillStyle='rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(n.x*TS+8-camX, n.y*TS+14-camY, 5, 1.8, 0, 0, 7); c.fill(); c.drawImage(monCanvas(n.monId,false,96,n.shiny), n.x*TS-2-camX, n.y*TS-6-b2-camY, 20, 20); return; }
+    if (n.look === 'item'){ const bx = n.x*TS+8-camX, by = n.y*TS+10-camY; c.fillStyle='rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(bx, by+3.5, 4, 1.4, 0, 0, 7); c.fill(); const g1 = c.createRadialGradient(bx-1.5,by-2,0.3,bx,by,4.5); g1.addColorStop(0,'#ff9a8a'); g1.addColorStop(1,'#b81e1e'); c.fillStyle=g1; c.beginPath(); c.arc(bx,by,3.6,Math.PI,0); c.fill(); c.fillStyle='#f4f4f8'; c.beginPath(); c.arc(bx,by,3.6,0,Math.PI); c.fill(); c.fillStyle='#222'; c.fillRect(bx-3.6,by-0.4,7.2,0.8); c.beginPath(); c.arc(bx,by,1.2,0,7); c.fill(); return; }
+    if (n.look === 'plot'){ const px0 = n.x*TS-16-camX, py0 = n.y*TS-28-camY; c.fillStyle='rgba(120,90,50,0.35)'; c.fillRect(px0+2, py0+6, 60, 40); c.strokeStyle='#7a5430'; c.lineWidth=1; c.setLineDash([3,2]); c.strokeRect(px0+2, py0+6, 60, 40); c.setLineDash([]); [[2,6],[62,6],[2,46],[62,46]].forEach(([dx,dy])=>{ c.fillStyle='#8a5a32'; c.fillRect(px0+dx-1, py0+dy-5, 2.2, 6); }); c.fillStyle='#fff8e0'; c.font='700 5px sans-serif'; c.textAlign='center'; c.fillText('PARCELLE LIBRE', px0+32, py0+28); c.textAlign='left'; return; }
     c.drawImage(charCanvas(n.look, n.dir, n.walk ? (Math.floor(frame/6)%4) : 0), n.x*TS-camX, n.y*TS-7-camY, 16, 22);
     if (excl === n){ const ex = n.x*TS+5-camX, ey = n.y*TS-19-camY; c.fillStyle='#fff'; roundRectPath(c, ex, ey, 7, 10, 2); c.fill(); c.strokeStyle='#3a3350'; c.lineWidth=0.6; c.stroke(); c.fillStyle='#e03030'; c.fillRect(ex+2.7, ey+1.5, 1.6, 5); c.fillRect(ex+2.7, ey+7.4, 1.6, 1.4); }
   }}); });
+  ents.push({y:COMP.y, o:1.5, draw:() => drawCompanion(c, camX, camY)});
   ents.push({y:P.y, o:2, draw:() => {
     const st = P.moving ? (P.step%2 ? (P.t<0.5?1:0) : (P.t<0.5?3:0)) : 0;
     drawPlayerRide(c, ppx-camX, ppy-camY, st);
@@ -2687,7 +3513,7 @@ function drawWorld(){
   if (M.cave){
     const g = c.createRadialGradient(ppx+8-camX, ppy+8-camY, 26, ppx+8-camX, ppy+8-camY, 130);
     g.addColorStop(0,'rgba(255,190,110,0.06)'); g.addColorStop(0.4,'rgba(10,5,0,0.25)'); g.addColorStop(1,'rgba(8,4,0,0.82)'); c.fillStyle = g; c.fillRect(0,0,VW,VH);
-  } else { drawDayNight(c, camX, camY); c.drawImage(vignette(VW*2,VH*2), 0, 0, VW, VH); }
+  } else { drawDayNight(c, camX, camY); if (!M.interior) drawWeather(c, camX, camY, wdt); c.drawImage(vignette(VW*2,VH*2), 0, 0, VW, VH); }
   c.restore();
 }
 
@@ -2703,7 +3529,7 @@ function loop(now){
     } else if (!busy && !handlers.length) continueWalk();
     updateNPCs();
   }
-  if (S && M){ if (inBattle) drawBattle(); else drawWorld(); }
+  if (S && M){ if (inBattle) drawBattle(); else { drawWorld(); prerenderTick(M, P.x, P.y, 6); } }
   if (fade > 0){ ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0,0,cvs.width,cvs.height); }
   requestAnimationFrame(loop);
 }
@@ -2755,6 +3581,8 @@ async function blackout(){
 function normalizeState(s){
   s.visited = s.visited || {bourg:1}; s.eggs = s.eggs || []; s.daycare = s.daycare || {mons:[], egg:false, acc:0};
   s.shinies = s.shinies || {}; s.steps = s.steps || 0; s.repel = s.repel || 0; s.ride = s.ride || null;
+  s.village = s.village || {slots:[null,null,null,null,null,null]}; s.fusions = s.fusions || []; s.receivedUids = s.receivedUids || [];
+  registerAllFusions(s);
   return s;
 }
 
@@ -2766,7 +3594,7 @@ async function startMenu(){
     const items = [['Équipe','party'],['Sac','bag'],['Lumidex','dex'],['Carte du monde','map']];
     if (canFly) items.push(['Vol','fly']);
     if (S.ride) items.push([S.ride==='voiture' ? 'Sortir de la voiture' : 'Descendre du vélo','dismount']);
-    items.push(['Dresseur','card'],['Sauvegarder','save'],['Fermer','close'],['Admin','admin']);
+    items.push(['Échanges','trade'],['Dresseur','card'],['Sauvegarder','save'],['Fermer','close'],['Admin','admin']);
     const i = await menu(items.map(([l,k]) => k==='admin' ? {label:l, color:'#e04848'} : l), {cls:'side start'});
     const k = i < 0 ? 'close' : items[i][1];
     if (k === 'close') break;
@@ -2778,6 +3606,7 @@ async function startMenu(){
     if (k === 'fly'){ if (await flyMenu()) break; }
     if (k === 'dismount'){ S.ride = null; break; }
     if (k === 'card') await cardScreen();
+    if (k === 'trade'){ if (await exchangeMenu() === 'close') break; }
     if (k === 'save'){ syncPos(); const ok = saveGame(); await say(ok ? 'Partie sauvegardée !' : 'La sauvegarde a échoué sur cet appareil.'); }
   }
   busy = false;
@@ -2785,10 +3614,11 @@ async function startMenu(){
 
 // ---------------- carte du monde ----------------
 const WORLD_NODES = {
-  bourg:[0.10,0.90,'town'], route1:[0.10,0.74,'route'], ville1:[0.10,0.58,'town'], route2:[0.30,0.58,'route'], ville2:[0.52,0.58,'town'],
-  grotte:[0.52,0.42,'cave'], ville3:[0.52,0.27,'town'], route4:[0.71,0.27,'route'], ville4:[0.90,0.27,'town'], mont:[0.90,0.09,'peak']
+  bourg:[0.08,0.93,'town'], village:[0.28,0.93,'town'], route1:[0.08,0.78,'route'], ville1:[0.08,0.63,'town'], route2:[0.24,0.63,'route'], ville2:[0.40,0.63,'town'],
+  grotte:[0.40,0.49,'cave'], ville3:[0.40,0.36,'town'], route4:[0.55,0.36,'route'], ville4:[0.68,0.36,'town'], route5:[0.68,0.23,'route'], ville5:[0.68,0.09,'town'],
+  route6:[0.80,0.09,'route'], ville6:[0.91,0.09,'town'], route7:[0.91,0.29,'route'], ville7:[0.91,0.49,'town'], route8:[0.91,0.68,'route'], ville8:[0.91,0.86,'town'], mont:[0.70,0.86,'peak']
 };
-const WORLD_LINKS = [['bourg','route1'],['route1','ville1'],['ville1','route2'],['route2','ville2'],['ville2','grotte'],['grotte','ville3'],['ville3','route4'],['route4','ville4'],['ville4','mont']];
+const WORLD_LINKS = [['bourg','route1'],['bourg','village'],['route1','ville1'],['ville1','route2'],['route2','ville2'],['ville2','grotte'],['grotte','ville3'],['ville3','route4'],['route4','ville4'],['ville4','route5'],['route5','ville5'],['ville5','route6'],['route6','ville6'],['ville6','route7'],['route7','ville7'],['ville7','route8'],['route8','ville8'],['ville8','mont']];
 function currentWorldNode(){ let id = M.id; if (M.interior) id = M.def.parent; return id; }
 function worldMapScreen(pickMode){
   return new Promise(resolve => {
@@ -2809,16 +3639,17 @@ function worldMapScreen(pickMode){
       const t = (performance.now()-t0)/1000;
       // parchemin
       const g = c.createLinearGradient(0,0,W,H); g.addColorStop(0,'#f3e6c4'); g.addColorStop(1,'#dcc796'); c.fillStyle=g; c.fillRect(0,0,W,H);
-      // mer au sud-est
-      c.fillStyle='#8ec3e0'; c.beginPath(); c.moveTo(W*0.3, H); c.bezierCurveTo(W*0.35, H*0.78, W*0.6, H*0.7, W*0.75, H*0.72); c.bezierCurveTo(W*0.9, H*0.74, W, H*0.6, W, H*0.55); c.lineTo(W,H); c.fill();
-      c.strokeStyle='rgba(255,255,255,0.6)'; c.lineWidth=1; for (let i=0;i<6;i++){ const x = W*(0.5+i*0.08), y = H*(0.86+((i*37)%7)/100); c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo(x+6,y-3,x+12,y); c.stroke(); }
-      // rivière du bourg
-      c.strokeStyle='#8ec3e0'; c.lineWidth=5; c.beginPath(); c.moveTo(0,H*0.97); c.quadraticCurveTo(W*0.2,H*0.95,W*0.32,H*0.99); c.stroke();
+      // régions
+      const zone = (x,y,rx,ry,col) => { const gz = c.createRadialGradient(x*W,y*H,2,x*W,y*H,Math.max(rx*W,ry*H)); gz.addColorStop(0,col); gz.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle=gz; c.beginPath(); c.ellipse(x*W,y*H,rx*W,ry*H,0,0,7); c.fill(); };
+      zone(0.70,0.15,0.16,0.14,'rgba(230,190,110,0.8)'); zone(0.86,0.10,0.12,0.12,'rgba(255,255,255,0.9)'); zone(0.91,0.42,0.10,0.14,'rgba(90,120,80,0.6)'); zone(0.91,0.70,0.10,0.10,'rgba(90,70,60,0.6)');
+      // mer
+      c.fillStyle='#8ec3e0'; c.beginPath(); c.moveTo(W*0.30, H); c.bezierCurveTo(W*0.34, H*0.80, W*0.46, H*0.72, W*0.56, H*0.74); c.bezierCurveTo(W*0.64, H*0.76, W*0.62, H*0.92, W*0.60, H); c.fill();
+      c.strokeStyle='rgba(255,255,255,0.6)'; c.lineWidth=1; for (let i=0;i<5;i++){ const x = W*(0.38+i*0.04), y = H*(0.86+((i*37)%7)/100); c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo(x+6,y-3,x+12,y); c.stroke(); }
       // forêts
-      const tree = (x,y,s) => { c.fillStyle='#5a8a4a'; c.beginPath(); c.arc(x,y,s,0,7); c.fill(); c.fillStyle='#7aa860'; c.beginPath(); c.arc(x-s*0.3,y-s*0.3,s*0.5,0,7); c.fill(); };
-      const rr = srand(7); for (let i=0;i<70;i++){ const x = rr()*W, y = rr()*H; let near = false; for (const k of order){ const n = WORLD_NODES[k]; if (Math.hypot(n[0]*W-x, n[1]*H-y) < 28) near = true; } if (!near && y < H*0.82) tree(x,y,4+rr()*3); }
+      const tree = (x,y,s2) => { c.fillStyle='#5a8a4a'; c.beginPath(); c.arc(x,y,s2,0,7); c.fill(); c.fillStyle='#7aa860'; c.beginPath(); c.arc(x-s2*0.3,y-s2*0.3,s2*0.5,0,7); c.fill(); };
+      const rr = srand(7); for (let i=0;i<70;i++){ const x = rr()*W*0.6, y = H*0.2 + rr()*H*0.55; let near = false; for (const k of order){ const n = WORLD_NODES[k]; if (Math.hypot(n[0]*W-x, n[1]*H-y) < 26) near = true; } if (!near) tree(x,y,4+rr()*3); }
       // montagnes
-      [[0.78,0.08],[0.84,0.04],[0.97,0.06],[0.72,0.12]].forEach(([x,y]) => { c.fillStyle='#9a8a78'; c.beginPath(); c.moveTo(x*W-16, y*H+16); c.lineTo(x*W, y*H-10); c.lineTo(x*W+16, y*H+16); c.fill(); c.fillStyle='#fff'; c.beginPath(); c.moveTo(x*W-5, y*H-2); c.lineTo(x*W, y*H-10); c.lineTo(x*W+5, y*H-2); c.fill(); });
+      [[0.62,0.80],[0.66,0.76],[0.78,0.78],[0.58,0.84]].forEach(([x,y]) => { c.fillStyle='#9a8a78'; c.beginPath(); c.moveTo(x*W-16, y*H+16); c.lineTo(x*W, y*H-10); c.lineTo(x*W+16, y*H+16); c.fill(); c.fillStyle='#fff'; c.beginPath(); c.moveTo(x*W-5, y*H-2); c.lineTo(x*W, y*H-10); c.lineTo(x*W+5, y*H-2); c.fill(); });
       // routes
       WORLD_LINKS.forEach(([a,b]) => { const A = WORLD_NODES[a], Bn = WORLD_NODES[b];
         c.strokeStyle='#8a6a3a'; c.lineWidth=7; c.lineCap='round'; c.beginPath(); c.moveTo(A[0]*W, A[1]*H); c.lineTo(Bn[0]*W, Bn[1]*H); c.stroke();
@@ -2835,8 +3666,8 @@ function worldMapScreen(pickMode){
           c.fillStyle='#6a5a48'; c.beginPath(); c.arc(x, y+2, 11, Math.PI, 0); c.fill(); c.fillStyle='#2a2018'; c.beginPath(); c.arc(x, y+3, 6, Math.PI, 0); c.fill();
         } else { c.fillStyle='#8a6a3a'; c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill(); }
         c.font = (kind==='route' ? '600 10px' : '800 11px') + ' -apple-system, "Segoe UI", sans-serif'; c.textAlign='center';
-        const label = MAPS[k].name; const ly = kind==='route' ? y+15 : y+22;
-        c.lineWidth=3; c.strokeStyle='rgba(243,230,196,0.9)'; c.strokeText(label, x, ly); c.fillStyle = visited ? '#3a2a1a' : '#8a8070'; c.fillText(label, x, ly);
+        const label = MAPS[k].name.split(' — ')[0]; const ly = kind==='route' ? y+15 : y+22; const lx = Math.max(c.measureText(label).width/2+3, Math.min(W - c.measureText(label).width/2-3, x));
+        c.lineWidth=3; c.strokeStyle='rgba(243,230,196,0.9)'; c.strokeText(label, lx, ly); c.fillStyle = visited ? '#3a2a1a' : '#8a8070'; c.fillText(label, lx, ly);
         if (sel === k){ c.strokeStyle='#e04848'; c.lineWidth=2; c.setLineDash([3,3]); c.beginPath(); c.arc(x, y, 18, 0, 7); c.stroke(); c.setLineDash([]); }
       });
       legendSpots.forEach(k => { const [x0,y0] = WORLD_NODES[k]; const x = x0*W+16, y = y0*H-14, a = 0.6+0.4*Math.sin(t*3);
@@ -2850,7 +3681,7 @@ function worldMapScreen(pickMode){
       raf = requestAnimationFrame(draw);
     }
     function showInfo(){ const k = sel, nm = MAPS[k].name;
-      const extra = { bourg:'Ta ville natale. Le labo du Professeur Chêneclair s\'y trouve.', ville1:'Arène Roche · Pension · Boutique', ville2:'Arène Eau · Port de pêche', ville3:'Arène Foudre · Boutique (voiture)', ville4:'Arène Ombre', mont:'Ligue de Lumiterra', grotte:'Grotte sombre, riche en créatures Roche et Ombre', route1:'', route2:'', route4:'' }[k] || '';
+      const extra = { bourg:'Ta ville natale. Le labo du Professeur Chêneclair s\'y trouve.', ville1:'Arène Roche · Pension · Boutique', ville2:'Arène Eau · Port de pêche', ville3:'Arène Foudre · Boutique (voiture)', ville4:'Arène Ombre', mont:'Ligue de Lumiterra (8 badges)', grotte:'Grotte sombre, riche en créatures Roche et Ombre', ville5:'Arène Feu · Autel de Fusion', ville6:'Arène Air · Bulletin météo', ville7:'Arène Plante', ville8:'Arène Lumière · Porte de la Ligue', village:'Ton village : bâtiments et travailleurs', route5:'Désert', route6:'Montagnes enneigées', route7:'Marais', route8:'Volcan' }[k] || '';
       info.innerHTML = `<b>${nm}</b>${k===here ? ' — tu es ici' : ''}${!S.visited[k] && TOWNS.includes(k) ? ' — pas encore visité' : ''}<br>${extra}${pickMode && TOWNS.includes(k) && S.visited[k] ? '<br><i>A ou toucher à nouveau : s\'envoler ici</i>' : ''}`; }
     const done = v => { cancelAnimationFrame(raf); popHandler(h); el.remove(); resolve(v); };
     const choose = () => { if (pickMode){ if (TOWNS.includes(sel) && S.visited[sel]) done(sel); } else done(null); };
@@ -2998,6 +3829,8 @@ function canBreed(a, b){
 function eggSpecies(a, b){ return baseForm(a.id === MORPHIX ? b.id : a.id); }
 async function stepHooks(){
   S.steps = (S.steps||0) + 1;
+  villageTick();
+  { const msg = companionTick(); if (msg){ busy = true; await say(msg); busy = false; } }
   if (S.repel > 0){ S.repel--; if (S.repel === 0){ busy = true; await say('L\'effet du Repousse s\'est dissipé.'); busy = false; } }
   const dc = S.daycare;
   dc.mons.forEach(m => { if (m.lvl < 100){ m.xp += 1; while (m.lvl < 100 && m.xp >= xpFor(m.lvl+1)) m.lvl++; } });
@@ -3078,7 +3911,7 @@ function bmsg(t, ms){ return say(t, {auto: ms || 900}); }
 async function runBattle(cfg){
   inBattle = true; busy = true; FX.length = 0;
   const trainer = cfg.trainer;
-  const foeTeam = trainer ? trainer.team.map(([id,l]) => makeMon(id,l)) : [cfg.wild];
+  const foeTeam = trainer ? (trainer.mons ? trainer.mons : trainer.team.map(([id,l]) => makeMon(id,l))) : [cfg.wild];
   B = { cfg, trainer, foeTeam, fi:0, pm:null, fm:foeTeam[0], stages:{p:{atk:0,def:0,vit:0}, f:{atk:0,def:0,vit:0}},
         disp:{p:0, f:0}, show:{p:false, f:true}, off:{p:0, f:0}, blink:{p:false, f:false}, flash:{p:0,f:0}, faint:{p:0,f:0}, shake:0, last:performance.now(), ball:null, part:new Set(), runs:0,
         bg: M.cave ? 'cave' : M.interior ? 'gym' : 'grass', intro:1 };
@@ -3132,7 +3965,7 @@ async function turn(){
     if (c === 0){
       const usable = B.pm.moves.filter(mv => mv.pp > 0);
       if (!usable.length){ action = {type:'move', id:'lutte'}; break; }
-      const items = B.pm.moves.map(mv => { const d = MOVES[mv.id]; const eff = d[2] ? typeMul(d[1], SPECIES[B.fm.id].t) : 1;
+      const items = B.pm.moves.map(mv => { const d = MOVES[mv.id]; const eff = d[2] ? typeMulMon(d[1], B.fm.id) : 1;
         return { html:`<span class="l">${d[0]}</span><span class="s">${typeTag(d[1])} PP ${mv.pp}/${d[4]}${eff>1?' <b class="sup">↑</b>':eff<1?' <b class="inf">↓</b>':''}</span>`, disabled: mv.pp<=0 }; });
       const k = await menu(items, {cls:'bmoves', cols:2});
       if (k < 0) continue;
@@ -3205,7 +4038,7 @@ function chooseFoeMove(){
   if (!opts.length) return 'lutte';
   const scored = opts.map(mv => { const d = MOVES[mv.id], e = d[5] || {};
     let s;
-    if (d[2]) s = d[2] * typeMul(d[1], tt) * (d[1]===ut?1.5:1) * d[3]/100;
+    if (d[2]) s = d[2] * typeMulMon(d[1], tgt.id) * (monTypes(m.id).includes(d[1])?1.5:1) * d[3]/100;
     else if (e.status) s = tgt.st ? 0 : 40;
     else if (e.heal) s = m.hp < calcStats(m).hp*0.4 ? 90 : 0;
     else { const k = Object.keys(e.self||e.foe||{})[0]; s = (e.self ? B.stages.f[k] < 2 : B.stages.p[k] > -2) ? 25 : 0; }
@@ -3234,14 +4067,14 @@ async function useMove(side, mid){
     await lunge(side);
     await moveFx(side, d[1], d[2]);
     const ut = SPECIES[user.id].t, tt = SPECIES[target.id].t;
-    const mul = typeMul(d[1], tt);
+    const mul = typeMulMon(d[1], target.id);
     if (mul === 0){ await bmsg(`Ça n'affecte pas ${nameOf(tSide)}...`, 800); return; }
     const crit = Math.random() < 0.0625;
     let atk = effStat(side,'atk'), def = effStat(tSide,'def');
     if (crit){ atk = Math.max(atk, calcStats(user).atk); def = Math.min(def, calcStats(target).def); }
     if (user.st === 'brn') atk *= 0.5;
     let dmg = ((2*user.lvl/5+2) * d[2] * atk/def)/50 + 2;
-    dmg *= (d[1]===ut ? 1.5 : 1) * mul * (crit?1.5:1) * (0.85 + Math.random()*0.15);
+    dmg *= (monTypes(user.id).includes(d[1]) ? 1.5 : 1) * mul * (crit?1.5:1) * (0.85 + Math.random()*0.15);
     dmg = Math.max(1, Math.floor(dmg));
     if (side==='p' && S.admin && S.admin.oneShot) dmg = target.hp;
     dmg = Math.min(dmg, target.hp);
@@ -3329,15 +4162,16 @@ async function checkFaints(){
 async function giveXp(){
   const f = B.fm, sp = SPECIES[f.id];
   const baseXp = Math.floor(sp.b.reduce((a,b)=>a+b,0) / 3.2);
-  let total = Math.floor(baseXp * f.lvl / 6 * (B.trainer ? 1.5 : 1));
+  let total = Math.floor(baseXp * f.lvl / 6 * (B.trainer ? 1.5 : 1) * xpEventMul());
   const parts = [...B.part].filter(i => S.party[i] && S.party[i].hp > 0);
   if (!parts.length) return;
   const each = Math.max(1, Math.floor(total / parts.length));
   for (const i of parts){
     const m = S.party[i];
     if (m.lvl >= 100) continue;
-    m.xp += each;
-    await bmsg(`${monName(m)} gagne ${each} points d'expérience !`, 800);
+    const gain = Math.round(each * ((m.amitie||0) >= 150 ? 1.2 : 1));
+    m.xp += gain;
+    await bmsg(`${monName(m)} gagne ${gain} points d'expérience !`, 800);
     while (m.lvl < 100 && m.xp >= xpFor(m.lvl+1)){
       const before = calcStats(m);
       m.lvl++;
@@ -3548,7 +4382,7 @@ function numberInput(title, value, min, max){
 
 function speciesPicker(title){
   return new Promise(resolve => {
-    const total = SPECIES.length-1;
+    const total = DEX_N;
     const el = panel(`<div class="ptitle">${title}</div><div class="dexgrid pick"></div><div class="dexinfo"></div>`, 'dex');
     const grid = el.querySelector('.dexgrid'), info = el.querySelector('.dexinfo');
     let sel = 1; const cells = [];
@@ -3586,9 +4420,29 @@ async function adminMenu(){
   while (true){
     const i = await menu([
       'Ajouter une créature', 'Modifier l\'équipe', 'Objets', 'Argent', 'Badges', 'Téléportation',
-      'Lumidex', 'Soigner l\'équipe', 'Options de jeu', 'Événements', 'Œufs et pension', 'Fermer'
+      'Lumidex', 'Soigner l\'équipe', 'Options de jeu', 'Événements', 'Œufs et pension', 'Créer une fusion', 'Monde (saison, météo)', 'Fermer'
     ], {cls:'side admin', title:'MODE ADMIN'});
-    if (i < 0 || i === 11) return;
+    if (i < 0 || i === 13) return;
+    if (i === 11){
+      const a = await speciesPicker('Fusion — 1ʳᵉ créature (silhouette)'); if (!a) continue;
+      const b = await speciesPicker('Fusion — 2ᵉ créature (couleurs)'); if (!b) continue;
+      if (SPECIES[a].leg || SPECIES[b].leg){ await say('Les légendaires ne peuvent pas fusionner.'); continue; }
+      const lvl = await numberInput('Niveau de la fusion', 30, 1, 100); if (lvl === null) continue;
+      const fid = newFusionId(a, b), m = makeMon(fid, lvl); S.fusionCount = (S.fusionCount||0)+1;
+      (S.party.length < 6 ? S.party : S.box).push(m); await say(`${SPECIES[fid].n} (Nv.${lvl}) a été créé !`);
+    }
+    if (i === 12){
+      while (true){
+        const v = await menu([{html:`<span class="l">Saison</span><span class="r"><b>${({auto:'Réelle',printemps:'Printemps',ete:'Été',automne:'Automne',hiver:'Hiver'})[A.season||'auto']}</b></span>`},
+          {html:`<span class="l">Météo</span><span class="r"><b>${A.weather && A.weather!=='auto' ? WEATHER_NAMES[A.weather] : 'Réelle'}</b></span>`},
+          'Amitié maximale pour l\'équipe', 'Remplir les stocks du village', 'Retour'], {cls:'side', title:'Monde'});
+        if (v < 0 || v === 4) break;
+        if (v === 0){ const cyc = ['auto','printemps','ete','automne','hiver']; A.season = cyc[(cyc.indexOf(A.season||'auto')+1)%5]; CHUNKS.clear(); Object.keys(BUILD_CACHE).forEach(k => delete BUILD_CACHE[k]); gotoMap(M.id, P.x, P.y, P.dir); }
+        if (v === 1){ const cyc = ['auto','soleil','nuages','pluie','orage','neige','blizzard','brouillard','sable','cendres']; A.weather = cyc[(cyc.indexOf(A.weather||'auto')+1)%cyc.length]; }
+        if (v === 2){ S.party.forEach(m => m.amitie = 255); await say('Ton équipe t\'adore !'); }
+        if (v === 3){ (S.village.slots||[]).forEach(sl => { if (sl && VBUILD[sl.type].prod) sl.stock = 10 + sl.lvl*5; }); await say('Les bâtiments du village sont pleins : va récolter !'); }
+      }
+    }
     if (i === 10) await adminEggs();
     if (i === 0){
       const id = await speciesPicker('Ajouter une créature'); if (!id) continue;
@@ -3610,8 +4464,8 @@ async function adminMenu(){
     }
     if (i === 6){
       const v = await menu(['Tout capturer','Tout voir','Réinitialiser'], {cls:'side small', title:'Lumidex'});
-      if (v === 0){ for (let id=1; id<SPECIES.length; id++) addCaught(id); S.flags.dex = 1; await say('Lumidex complet !'); }
-      if (v === 1){ for (let id=1; id<SPECIES.length; id++) S.seen[id] = 1; await say('Toutes les créatures sont marquées comme vues.'); }
+      if (v === 0){ for (let id=1; id<=DEX_N; id++) addCaught(id); S.flags.dex = 1; await say('Lumidex complet !'); }
+      if (v === 1){ for (let id=1; id<=DEX_N; id++) S.seen[id] = 1; await say('Toutes les créatures sont marquées comme vues.'); }
       if (v === 2){ S.seen = {}; S.caught = {}; S.party.forEach(m => addCaught(m.id)); await say('Lumidex réinitialisé (ton équipe reste enregistrée).'); }
     }
     if (i === 7){ healParty(); S.box.forEach(healMon); await healAnim(); await say('Toutes tes créatures sont soignées.'); }
