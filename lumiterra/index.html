@@ -2410,6 +2410,24 @@ const ARCH_TRIO = [
   ['Tempestar','AIR','FOU','bird','#4a5aa8','#ffe040',['crest','longtail','bolt'],[95,115,90,125],'Il naît au cœur des cyclones et file plus vite que l\'éclair.'],
   ['Abyssor','OMB','EAU','dragon','#1a2a4a','#5af0d8',['horns','crest'],[110,120,105,95],'Il dort au fond des fosses marines. Son réveil fait monter les eaux.']
 ].map(([n, t, t2, sh, c, c2, x, b, d]) => { const id = SPECIES.length; SPECIES.push({n, t, t2, b, cr:3, leg:true, stage:3, s:{sh, c, c2, x}, d, arch:true}); return id; });
+// Créatures préhistoriques (fossiles et ADN)
+const FOSSIL_FAMILIES = [
+  [['Spiralis','Spiraltan'],'EAU','ROC','shell','#c8a070','#5ab0c8',[[],['spikes']],40,'Ressuscité d\'un Fossile Spirale. Il nageait dans les mers d\'il y a des millions d\'années.','fossilespirale'],
+  [['Griffosaure','Tyrannor'],'ROC','FEU','lizard','#8a5a3a','#e8c070',[['spikes'],['crest','teeth']],40,'Ressuscité d\'un Fossile Griffe. Ses mâchoires broyaient la pierre.','fossilegriffe'],
+  [['Ptéroc','Ptérodrake'],'ROC','AIR','bat','#7a7068','#c8b8a0',[[],['crest']],40,'Ressuscité d\'un Fossile Aile. Il planait au-dessus des volcans primitifs.','fossileaile']
+];
+const FOSSIL_SPECIES = {}, FOSSIL_BASES = [];
+FOSSIL_FAMILIES.forEach(([names, t, t2, sh, c, c2, xs, lv, d, item]) => {
+  const prof = SHAPE_PROFILE[sh] || [1,1.1,1.2,0.8], ps = prof.reduce((a,b)=>a+b,0);
+  const ids = names.map((_,k) => SPECIES.length + k); let acc = [];
+  names.forEach((nm, k) => { acc = acc.concat(xs[k]||[]); const tot = [340, 520][k];
+    const sp = { n:nm, t, t2, b: prof.map(p => Math.round(tot*p/ps)), cr:45, s:{sh, c: k ? shade(c,-0.12) : c, c2, x:acc.slice()}, d: k ? d.replace('Ressuscité','Évolution d\'un ressuscité') : d, stage:k+1, fossil:true };
+    if (k === 0){ sp.evo = [lv, ids[1]]; PREVO[ids[1]] = ids[0]; }
+    SPECIES.push(sp); });
+  FOSSIL_SPECIES[item] = ids[0]; FOSSIL_BASES.push(ids[0]);
+});
+const ARCHEON = SPECIES.length;
+SPECIES.push({n:'Archéon', t:'ROC', t2:'LUM', b:[110,125,115,100], cr:3, leg:true, stage:3, fossil:true, s:{sh:'dragon', c:'#d8b060', c2:'#6af0e0', x:['horns','crest','halo']}, d:'Recréé à partir de traces d\'ADN ancien. On le dit à l\'origine de toutes les créatures de Lumiterra.'});
 const DEX_N = SPECIES.length - 1;
 function baseForm(id){ let g = 0; while (PREVO[id] && g++ < 5) id = PREVO[id]; return id; }
 
@@ -2880,11 +2898,11 @@ async function fusionTalk(){
   const tmp = 999; SPECIES[tmp] = fusionSpecies(ma.id, mb.id); delete MON_CACHE[tmp+'|0|192']; Object.keys(MON_CACHE).forEach(k => { if (k.startsWith(tmp+'|')) delete MON_CACHE[k]; }); delete IMG_CACHE[tmp]; delete IMG_CACHE[tmp+'s'];
   const sp = SPECIES[tmp], shiny = ma.shiny || mb.shiny;
   const el = panel(`<div class="fusionp"><div class="ptitle">Aperçu de la fusion</div><div class="frow"><div><img src="${monSrc(ma.id,false,ma.shiny)}"><span>${monName(ma)}</span></div><b class="plus">+</b><div><img src="${monSrc(mb.id,false,mb.shiny)}"><span>${monName(mb)}</span></div><b class="plus">=</b><div class="fres"><img src="${monCanvas(tmp,false,192,shiny).toDataURL()}"><span>${sp.n}</span></div></div>
-    <div class="finfo">${typeTag(sp.t)} ${sp.t2 ? typeTag(sp.t2) : ''} · PV ${sp.b[0]} · Att ${sp.b[1]} · Déf ${sp.b[2]} · Vit ${sp.b[3]}<br>Niveau ${Math.min(100, Math.round((ma.lvl+mb.lvl)/2)+2)}${shiny ? ' · ✦ chromatique' : ''}</div></div>`, 'fusionwrap');
+    <div class="finfo">${typeTag(sp.t)} ${sp.t2 ? typeTag(sp.t2) : ''} · PV ${sp.b[0]} · Att ${sp.b[1]} · Déf ${sp.b[2]} · Vit ${sp.b[3]}<br>Niveau ${Math.min(MAX_LVL, Math.round((ma.lvl+mb.lvl)/2)+2)}${shiny ? ' · ✦ chromatique' : ''}</div></div>`, 'fusionwrap');
   const ok = await menu(['Fusionner !','Annuler'], {cls:'side small', parent: el});
   el.remove(); delete SPECIES[tmp];
   if (ok !== 0) return;
-  const fid = newFusionId(ma.id, mb.id), lvl = Math.min(100, Math.round((ma.lvl+mb.lvl)/2)+2);
+  const fid = newFusionId(ma.id, mb.id), lvl = Math.min(MAX_LVL, Math.round((ma.lvl+mb.lvl)/2)+2);
   const nm = makeMon(fid, lvl, {shiny}); nm.iv = ma.iv.map((v,i) => Math.max(v, mb.iv[i]));
   // garde les meilleures capacités des deux
   const mv = ma.moves.concat(mb.moves).map(x => x.id).filter((x,i,arr) => arr.indexOf(x) === i).sort((x,y) => (MOVES[y][2]||30) - (MOVES[x][2]||30)).slice(0,4);
@@ -2909,7 +2927,7 @@ function unpackMon(o){
   let id = o.id;
   if (o.fu) id = newFusionId(o.fu[0], o.fu[1]);
   if (!SPECIES[id]) return null;
-  const m = makeMon(id, Math.max(1, Math.min(100, o.lvl|0)), {shiny: !!o.sh});
+  const m = makeMon(id, Math.max(1, Math.min(MAX_LVL, o.lvl|0)), {shiny: !!o.sh});
   if (Array.isArray(o.iv)) m.iv = o.iv.map(v => Math.max(0, Math.min(15, v|0)));
   if (Array.isArray(o.mv)) m.moves = o.mv.filter(k => MOVES[k]).slice(0,4).map(k => ({id:k, pp:MOVES[k][4]}));
   if (!m.moves.length) m.moves = movesAt(id, m.lvl).map(k => ({id:k, pp:MOVES[k][4]}));
@@ -3143,7 +3161,8 @@ function villageTick(){
     const need = 120 * (B2.slow || 1);
     if (sl.acc >= need){ sl.acc -= need; sl.stock = Math.min(10 + sl.lvl*5, (sl.stock||0) + 1); } });
 }
-function sanctuaryMul(){ if (!S || !S.village) return 1; const sl = S.village.slots.find(s => s && s.type==='sanctuaire' && s.worker && monTypes(s.worker.id).includes('LUM')); return sl ? (sl.lvl >= 3 ? 3 : 2) : 1; }
+function sanctuaryMul(){ if (!S || !S.village) return 1; const sl = S.village.slots.find(s => s && s.type==='sanctuaire' && s.worker && monTypes(s.worker.id).includes('LUM')); return sl ? (sl.lvl >= 5 ? 4 : sl.lvl >= 3 ? 3 : 2) : 1; }
+const VMAXLVL = 5; function vUpCost(l){ return [0,4000,8000,16000,32000][l] || 32000; }
 async function plotMenu(i){
   S.village = S.village || {slots:[null,null,null,null,null,null]};
   const sl = S.village.slots[i];
@@ -3166,7 +3185,7 @@ async function plotMenu(i){
     if (B2.prod) opts.push(['Récolter','get']);
     opts.push([sl.worker ? 'Changer de travailleur' : 'Confier une créature','work']);
     if (sl.worker) opts.push(['Reprendre le travailleur','back']);
-    if (sl.lvl < 3) opts.push([`Agrandir (${sl.lvl===1?4000:8000} É)`,'up']);
+    if (sl.lvl < VMAXLVL) opts.push([`Agrandir (${vUpCost(sl.lvl)} É)`,'up']);
     opts.push(['Démolir','del'],['Retour','x']);
     const c = await menu(opts.map(o => o[0]), {cls:'side small'});
     hideDialog();
@@ -3188,7 +3207,7 @@ async function plotMenu(i){
       refreshVillage();
     }
     if (k === 'back'){ if (S.party.length >= 6){ await say('Ton équipe est complète.'); continue; } healMon(sl.worker); S.party.push(sl.worker); await say(`${monName(sl.worker)} revient dans ton équipe.`); sl.worker = null; refreshVillage(); }
-    if (k === 'up'){ const cost = sl.lvl===1 ? 4000 : 8000; if (S.money < cost){ await say(`Il te faut ${cost} Éclats.`); continue; } S.money -= cost; sl.lvl++; await healAnim(); await say(`${B2.n} agrandie au niveau ${sl.lvl} !`); refreshVillage(); }
+    if (k === 'up'){ const cost = vUpCost(sl.lvl); if (S.money < cost){ await say(`Il te faut ${cost} Éclats.`); continue; } S.money -= cost; sl.lvl++; await healAnim(); await say(`${B2.n} agrandie au niveau ${sl.lvl} !`); refreshVillage(); }
     if (k === 'del'){ const ok = await ask(`Démolir ${B2.n} ? (le travailleur revient dans ton PC)`); if (ok !== 0) continue; if (sl.worker) S.box.push(sl.worker); S.village.slots[i] = null; refreshVillage(); break; }
   }
 }
@@ -3432,6 +3451,7 @@ function calcStats(m){
            def: Math.floor((b[2]*2+iv[2])*L/100)+5,
            vit: Math.floor((b[3]*2+iv[3])*L/100)+5 };
 }
+const MAX_LVL = 200;
 const xpFor = L => L<=1 ? 0 : Math.floor(L*L*L*0.8);
 function movesAt(id, lvl){
   const ls = learnset(id).filter(e => e[0] <= lvl).map(e => e[1]);
@@ -3701,7 +3721,7 @@ async function partyScreen(opts){
 function summaryScreen(m){
   return new Promise(resolve => {
     const sp = SPECIES[m.id], st = calcStats(m);
-    const next = m.lvl>=100 ? 0 : xpFor(m.lvl+1) - m.xp;
+    const next = m.lvl>=MAX_LVL ? 0 : xpFor(m.lvl+1) - m.xp;
     const el = panel(`<div class="sum"><div class="sl"><img src="${monSrc(m.id,false,m.shiny)}"><div><b>${sp.n}</b>${m.shiny?STAR:''} Nv.${m.lvl}</div>${typeTag(sp.t)} ${stTag(m)}
       <div class="xp">XP avant Nv.${m.lvl+1} : ${next}</div><div class="xp">${evoText(m.id)}</div>
       <div class="xp"><b>Talent : ${abilName(m)}</b> — ${ABIL[abilityOf(m)].d}</div><div class="xp"><b>Objet :</b> ${m.item ? ITEMS[m.item].n : 'aucun'}</div></div>
@@ -3783,6 +3803,10 @@ async function bagMenu(inBattleCtx){
       const before = ppMax(mv); mv.up = it.ppup === 'max' ? 3 : (mv.up||0) + 1; mv.pp += ppMax(mv) - before; S.bag[k]--;
       await say(`Les PP max de ${MOVES[mv.id][0]} passent de ${before} à ${ppMax(mv)} !`); continue;
     }
+    if (it.chroma || it.fossil || it.egg){
+      if (inBattleCtx){ await say('Ce n\'est pas le moment d\'utiliser ça !'); continue; }
+      const r = await useDeepItem(k); if (r === 'close') return null; continue;
+    }
     if (it.trade || it.ivmax){
       if (inBattleCtx){ await say('Ce n\'est pas le moment d\'utiliser ça !'); continue; }
       const ti = await partyScreen({title:`Utiliser ${it.n} sur…`, filter: it.trade ? (m => !!SPECIES[m.id].evoTrade) : (m => true), allowDisabled:true});
@@ -3794,7 +3818,7 @@ async function bagMenu(inBattleCtx){
     }
     if (it.stone || it.candy){
       if (inBattleCtx){ await say('Ce n\'est pas le moment d\'utiliser ça !'); continue; }
-      const ti = await partyScreen({title:`Utiliser ${it.n} sur…`, filter: it.stone ? (m => !!(SPECIES[m.id].evoItem && SPECIES[m.id].evoItem[k])) : (m => m.lvl < 100), allowDisabled:true});
+      const ti = await partyScreen({title:`Utiliser ${it.n} sur…`, filter: it.stone ? (m => !!(SPECIES[m.id].evoItem && SPECIES[m.id].evoItem[k])) : (m => m.lvl < MAX_LVL), allowDisabled:true});
       if (ti < 0) continue;
       const m = S.party[ti];
       if (it.stone){
@@ -3816,7 +3840,7 @@ async function bagMenu(inBattleCtx){
 function dexScreen(){
   return new Promise(resolve => {
     const total = DEX_N, seen = Object.keys(S.seen).filter(k => +k <= DEX_N).length, caught = Object.keys(S.caught).filter(k => +k <= DEX_N).length;
-    const MODES = [['all','Tous'],['got','Capturés'],['miss','Manquants'],['leg','Légendaires'],['shiny','Chromatiques'],['trade','Échange'],['evo','À faire évoluer']];
+    const MODES = [['all','Tous'],['got','Capturés'],['miss','Manquants'],['leg','Légendaires'],['shiny','Chromatiques'],['trade','Échange'],['fossil','Fossiles'],['evo','À faire évoluer']];
     const el = panel(`<div class="ptitle">Lumidex — vus ${seen} · capturés ${caught} / ${total}</div>
       <div class="dexfilters"><input class="dexsearch" type="search" placeholder="Nom ou n°…" autocomplete="off">${MODES.map(([k,l]) => `<button class="dchip${k==='all'?' on':''}" data-m="${k}">${l}</button>`).join('')}</div>
       <div class="dexfilters types">${Object.keys(TYPES).map(t => `<button class="dchip tchip" data-t="${t}" style="--tc:${TYPES[t].c}">${TYPES[t].n}</button>`).join('')}</div>
@@ -3837,6 +3861,7 @@ function dexScreen(){
       if (mode === 'got' && !S.caught[id]) return false;
       if (mode === 'miss' && S.caught[id]) return false;
       if (mode === 'leg' && !sp.leg) return false;
+      if (mode === 'fossil' && !sp.fossil) return false;
       if (mode === 'shiny' && !(S.shinies && S.shinies[id])) return false;
       if (mode === 'trade' && !(sp.tradeOnly || sp.evoTrade)) return false;
       if (mode === 'evo' && !canEvolve(id)) return false;
@@ -4028,7 +4053,7 @@ async function interact(){
   const sg = M.signs.find(s => s.x===fx && s.y===fy);
   if (sg){ await say(sg.text); return; }
   if (tileAt(fx,fy) === 'p'){ await say('Tu allumes l\'ordinateur.'); await pcScreen(); return; }
-  if (tileAt(fx,fy) === '~'){ await fishing(); return; }
+  if (tileAt(fx,fy) === '~'){ await waterInteract(fx, fy); return; }
   if (tileAt(fx,fy) === 'b'){ await say('Plein de livres sur les créatures de Lumiterra.'); return; }
 }
 async function talkTo(n){
@@ -4152,7 +4177,7 @@ async function evolveOutside(m, to){
   B = wasB; inBattle = wasIn;
 }
 async function levelUpOutside(m, n){
-  for (let i=0;i<n && m.lvl<100;i++){
+  for (let i=0;i<n && m.lvl<MAX_LVL;i++){
     const before = calcStats(m); m.lvl++; m.xp = Math.max(m.xp, xpFor(m.lvl)); const after = calcStats(m); m.hp = Math.min(after.hp, m.hp + after.hp - before.hp);
     await say(`${monName(m)} monte au niveau ${m.lvl} !`);
     for (const [lv, mid] of learnset(m.id)) if (lv === m.lvl) await learnMove(m, mid);
@@ -4183,7 +4208,7 @@ function trainerSees(t){
   for (let i=1;i<=4;i++){
     const x = t.x+dx*i, y = t.y+dy*i;
     if (x===P.x && y===P.y) return i;
-    const tt = tileAt(x,y); if (tt===null || SOLID.has(tt) || buildingAt(x,y) || npcAt(x,y)) return 0;
+    const tt = tileAt(x,y); if (tt===null || (SOLID.has(tt) && !(t.swim && tt==='~')) || buildingAt(x,y) || npcAt(x,y)) return 0;
   }
   return 0;
 }
@@ -4258,13 +4283,14 @@ function tryMove(dir){
     }).then(() => { busy = false; });
     return;
   }
-  if (S.admin && S.admin.noclip ? npcAt(nx,ny) : !passable(nx,ny)) return;
+  if (S.admin && S.admin.noclip ? npcAt(nx,ny) : !(passable(nx,ny) || surfPass(nx,ny))) return;
   if (S.ride === 'voiture' && tileAt(nx,ny) === 'h' && !(S.admin && S.admin.noclip)) return;
   companionStep(P.x, P.y);
   P.moving = true; P.t = 0; P.fx = P.x; P.fy = P.y; P.x = nx; P.y = ny; P.step++;
 }
 async function onStepDone(){
   syncPos();
+  if (S.surfing && tileAt(P.x,P.y) !== '~') surfOff();
   { const tt = tileAt(P.x,P.y); if (tt==='h') stepFx(P.x,P.y,true); else if ((tt===',' || tt===':') && Math.random()<0.5) stepFx(P.x,P.y,false); }
   // sortie d'intérieur
   if (M.interior && tileAt(P.x,P.y)==='x'){
@@ -4281,6 +4307,7 @@ async function onStepDone(){
   // rencontres
   const t = tileAt(P.x,P.y);
   if (await stepHooks()) return;
+  if (S.surfing && t === '~'){ await surfEncounter(); return; }
   const wildOk = M.def.wild && ((t==='h') || (M.cave && t===':'));
   if (wildOk && S.party.length && aliveCount() && !(S.admin && S.admin.noEnc) && !(S.repel > 0)){
     if (P.noEnc > 0) { P.noEnc--; return; }
@@ -4379,7 +4406,7 @@ function loop(now){
   if (S && !inBattle){
     S.time += dt/1000;
     if (P.moving){
-      P.t += dt / ((held.b && !S.ride ? 95 : 165) / ((S.admin && S.admin.fast ? 2.2 : 1) * (S.ride === 'voiture' ? 3.2 : S.ride === 'velo' ? 2.2 : 1)));
+      P.t += dt / ((held.b && !S.ride ? 95 : 165) / ((S.admin && S.admin.fast ? 2.2 : 1) * (S.ride === 'voiture' ? 3.2 : S.ride === 'velo' ? 2.2 : S.surfing ? 1.6 : 1)));
       if (P.t >= 1){ P.moving = false; P.t = 0; STEPPING = true; onStepDone().catch(e => { console.error(e); busy = false; }).then(() => { STEPPING = false; if (!busy && !handlers.length) continueWalk(); }); }
     } else if (!busy && !STEPPING && !handlers.length) continueWalk();
     updateNPCs();
@@ -4598,6 +4625,7 @@ async function useKeyItem(k){
   const it = ITEMS[k];
   if (it.repel){ S.bag[k]--; S.repel = it.repel; await say(`${it.n} activé : pas de créature sauvage pendant ${it.repel} pas.`); return; }
   if (it.ride){
+    if (S.surfing){ await say('Pas pendant que tu surfes !'); return; }
     if (M.interior || M.cave){ await say('Ce n\'est pas possible ici.'); return; }
     if (S.ride === it.ride){ S.ride = null; await say(it.ride==='voiture' ? 'Tu sors de la voiture.' : 'Tu descends du vélo.'); }
     else { if (it.ride==='voiture' && tileAt(P.x,P.y)==='h'){ await say('Impossible de garer la voiture dans les hautes herbes.'); return; } S.ride = it.ride; await say(it.ride==='voiture' ? 'Tu montes dans ta voiture. Vroum !' : 'Tu enfourches ton vélo !'); }
@@ -4637,6 +4665,7 @@ function carCanvas(dir){
   RIDE_CACHE[key]=cv; return cv;
 }
 function drawPlayerRide(c, x, y, st){
+  if (S.surfing){ drawSurfRide(c, x, y); return; }
   if (S.ride === 'voiture'){
     const img = carCanvas(P.dir), w = img.width/R, h = img.height/R;
     c.drawImage(img, x + 8 - w/2, y + 9 - h/2, w, h); return;
@@ -4693,7 +4722,7 @@ async function stepHooks(){
   { const msg = companionTick(); if (msg){ busy = true; await say(msg); busy = false; } }
   if (S.repel > 0){ S.repel--; if (S.repel === 0){ busy = true; await say('L\'effet du Repousse s\'est dissipé.'); busy = false; } }
   const dc = S.daycare;
-  dc.mons.forEach(m => { if (m.lvl < 100){ m.xp += 1; while (m.lvl < 100 && m.xp >= xpFor(m.lvl+1)) m.lvl++; } });
+  dc.mons.forEach(m => { if (m.lvl < MAX_LVL){ m.xp += 1; while (m.lvl < MAX_LVL && m.xp >= xpFor(m.lvl+1)) m.lvl++; } });
   if (dc.mons.length === 2 && !dc.egg && canBreed(dc.mons[0], dc.mons[1])){ dc.acc = (dc.acc||0) + 1; if (dc.acc >= 150){ dc.acc = 0; if (Math.random() < 0.7) dc.egg = true; } }
   for (const e of S.eggs) e.steps--;
   const ready = S.eggs.find(e => e.steps <= 0);
@@ -5126,11 +5155,11 @@ async function giveXp(){
   const each = Math.max(1, Math.floor(total / parts.length));
   for (const i of parts){
     const m = S.party[i];
-    if (m.lvl >= 100) continue;
+    if (m.lvl >= MAX_LVL) continue;
     const gain = Math.round(each * ((m.amitie||0) >= 150 ? 1.2 : 1) * (m.item === 'oeufchance' ? 1.5 : 1));
     m.xp += gain;
     await bmsg(`${monName(m)} gagne ${gain} points d'expérience !`, 800);
-    while (m.lvl < 100 && m.xp >= xpFor(m.lvl+1)){
+    while (m.lvl < MAX_LVL && m.xp >= xpFor(m.lvl+1)){
       const before = calcStats(m);
       m.lvl++;
       const after = calcStats(m);
@@ -5381,15 +5410,16 @@ async function adminMenu(){
   while (true){
     const i = await menu([
       'Ajouter une créature', 'Modifier l\'équipe', 'Objets', 'Argent', 'Badges', 'Téléportation',
-      'Lumidex', 'Soigner l\'équipe', 'Options de jeu', 'Événements', 'Œufs et pension', 'Créer une fusion', 'Monde (saison, météo)', 'Histoire, quêtes, Tour', 'Fermer'
+      'Lumidex', 'Soigner l\'équipe', 'Options de jeu', 'Événements', 'Œufs et pension', 'Créer une fusion', 'Monde (saison, météo)', 'Histoire, quêtes, Tour', 'Abysses, fossiles, surf, village', 'Fermer'
     ], {cls:'side admin', title:'MODE ADMIN'});
-    if (i < 0 || i === 14) return;
+    if (i < 0 || i === 15) return;
+    if (i === 14){ await adminDeep(); continue; }
     if (i === 13){ await adminStory(); continue; }
     if (i === 11){
       const a = await speciesPicker('Fusion — 1ʳᵉ créature (silhouette)'); if (!a) continue;
       const b = await speciesPicker('Fusion — 2ᵉ créature (couleurs)'); if (!b) continue;
       if (SPECIES[a].leg || SPECIES[b].leg){ await say('Les légendaires ne peuvent pas fusionner.'); continue; }
-      const lvl = await numberInput('Niveau de la fusion', 30, 1, 100); if (lvl === null) continue;
+      const lvl = await numberInput('Niveau de la fusion', 30, 1, MAX_LVL); if (lvl === null) continue;
       const fid = newFusionId(a, b), m = makeMon(fid, lvl); S.fusionCount = (S.fusionCount||0)+1;
       (S.party.length < 6 ? S.party : S.box).push(m); await say(`${SPECIES[fid].n} (Nv.${lvl}) a été créé !`);
     }
@@ -5408,7 +5438,7 @@ async function adminMenu(){
     if (i === 10) await adminEggs();
     if (i === 0){
       const id = await speciesPicker('Ajouter une créature'); if (!id) continue;
-      const lvl = await numberInput(`Niveau de ${SPECIES[id].n}`, 5, 1, 100); if (lvl === null) continue;
+      const lvl = await numberInput(`Niveau de ${SPECIES[id].n}`, 5, 1, MAX_LVL); if (lvl === null) continue;
       const sh = await menu(['Normale','Chromatique ✦'], {cls:'side small', title:'Couleur'}); if (sh < 0) continue;
       const m = makeMon(id, lvl, {shiny: sh === 1}); addCaught(id); if (m.shiny) S.shinies[id] = 1;
       if (S.party.length < 6){ S.party.push(m); await say(`${SPECIES[id].n} (Nv.${lvl}) rejoint ton équipe !`); }
@@ -5468,7 +5498,7 @@ async function adminParty(){
       if (v < 0 || v === 7) break;
       if (v === 6){ m.shiny = !m.shiny; if (m.shiny) S.shinies[m.id] = 1; await say(m.shiny ? `${monName(m)} brille de mille feux !` : `${monName(m)} retrouve ses couleurs habituelles.`); }
       if (v === 0){
-        const lvl = await numberInput(`Niveau de ${monName(m)}`, m.lvl, 1, 100); if (lvl === null) continue;
+        const lvl = await numberInput(`Niveau de ${monName(m)}`, m.lvl, 1, MAX_LVL); if (lvl === null) continue;
         const r = m.hp / calcStats(m).hp; m.lvl = lvl; m.xp = xpFor(lvl); m.hp = Math.max(m.hp>0?1:0, Math.round(calcStats(m).hp * r));
         const up = await ask('Mettre à jour ses capacités pour ce niveau ?');
         if (up === 0) m.moves = movesAt(m.id, lvl).map(k => ({id:k, pp:MOVES[k][4]}));
@@ -5762,6 +5792,7 @@ const TROPHIES = [
   ['egg','Nouvelle vie','Faire éclore un œuf.', ()=>(S.hatched||0)>=1],
   ['fish','Ça mord !','Pêcher un Lumi.', ()=>(S.fished||0)>=1],
   ['lvl100','Au sommet','Amener une créature au niveau 100.', ()=>S.party.concat(S.box).some(m => m.lvl>=100)],
+  ['lvl200','Au-delà des limites','Amener une créature au niveau 200.', ()=>S.party.concat(S.box).some(m => m.lvl>=200)],
   ['quests','Ami de tous','Terminer toutes les quêtes.', ()=>QUESTS.every(q => S.quests[q.id]==='done')],
   ['tower7','Grimpeur','Enchaîner 7 victoires à la Tour.', ()=>S.tower.best>=7],
   ['tower21','Maître de la Tour','Enchaîner 21 victoires à la Tour.', ()=>S.tower.best>=21],
@@ -6022,7 +6053,7 @@ SHOPS[2].push('ppplus');
 // ---------------- les Abysses : donjon généré, étage après étage ----------------
 const ABYSS_LOOT = ['hyperpotion','rappel','hypercapsule','superbonbon','baiesoin','baielum','totalsoin','ppplus'];
 const ABYSS_RARE = ['ppmax','bouteilleor','lienechange','restes','orbevie','ceinture','bandeau','oeufchance','griffe','casque'];
-function abyssLevel(f){ return Math.min(100, Math.round(46 + f*1.6)); }
+function abyssLevel(f){ return Math.min(MAX_LVL, Math.round(46 + f*1.6)); } // étage 34 ≈ Nv.100, étage 96 ≈ Nv.200
 function genAbyss(id){
   const [, fs, ss] = id.split('_'), floor = +fs || 1, seed = +ss || 1;
   const r = srand(seed*7919 + floor*104729), rn = n => Math.floor(r()*n);
@@ -6068,7 +6099,7 @@ function genAbyss(id){
   if (rest){ const c = pick(2); if (c) npcs.push({x:c[0], y:c[1], look:'spring', dir:'d', text:[], onTalk: async () => { await say('Une source claire scintille dans l\'obscurité...'); await healAnim(); healParty(); await say('Tes créatures sont en pleine forme !'); }}); }
   const odds = abyssOdds(floor), nA = abyssAlphaCount(floor, r);
   for (let a=0; a<nA; a++){ const c = pick(4); if (!c) break; const flag = 'ab_a'+floor+'_'+seed+'_'+a; const leg = floor >= 20 && r() < odds.legend*4, aid = leg ? abyssLegend(r) : pool[rn(pool.length)];
-    npcs.push({x:c[0], y:c[1], look:'mon', monId:aid, alpha:true, shiny: r() < odds.alphaShiny, dir:'d', show:S=>!S.flags[flag], text:[], onTalk: n => alphaBattle(n, flag, Math.min(100, lvl+8))}); }
+    npcs.push({x:c[0], y:c[1], look:'mon', monId:aid, alpha:true, shiny: r() < odds.alphaShiny, dir:'d', show:S=>!S.flags[flag], text:[], onTalk: n => alphaBattle(n, flag, Math.min(MAX_LVL, lvl+8))}); }
   MAPS[id] = { name:`Abysses — étage ${floor}`, cave:true, rows: g.map(row => row.join('')), npcs, trainers, signs:[], links:[], rate: 0.075,
     wild: pool.slice(0, 18).map((sid, i) => [sid, lvl-3, lvl+1, i < 6 ? 4 : 2]).concat([[MORPHIX, lvl-4, lvl, 1]]), lv:[lvl-3, lvl+1], abyss:{floor, seed}, start };
   return MAPS[id];
@@ -6086,9 +6117,9 @@ function abyssLegend(r){ const L = [40,50,51,52,53].concat(typeof ARCH_TRIO !== 
 function wildMon(id, lvl){
   const a = M && M.def && M.def.abyss; if (!a) return makeMon(id, lvl);
   const o = abyssOdds(a.floor);
-  if (Math.random() < o.legend){ const m = makeMon(abyssLegend(), Math.min(100, lvl+5)); m.iv = [15,15,15,15]; m.hp = calcStats(m).hp; return m; }
+  if (Math.random() < o.legend){ const m = makeMon(abyssLegend(), Math.min(MAX_LVL, lvl+5)); m.iv = [15,15,15,15]; m.hp = calcStats(m).hp; return m; }
   const m = makeMon(id, lvl);
-  if (Math.random() < o.wildAlpha){ m.alpha = true; m.lvl = Math.min(100, lvl+6); m.xp = xpFor(m.lvl); m.iv = [15,15,15,15]; m.item = 'restes'; m.hp = calcStats(m).hp; }
+  if (Math.random() < o.wildAlpha){ m.alpha = true; m.lvl = Math.min(MAX_LVL, lvl+6); m.xp = xpFor(m.lvl); m.iv = [15,15,15,15]; m.item = 'restes'; m.hp = calcStats(m).hp; }
   return m;
 }
 function abyssId(floor, seed){ return 'abyss_'+floor+'_'+seed; }
@@ -6311,6 +6342,367 @@ storyHint = function(){
   }
   return h;
 };
+
+// ====================== LUMITERRA — PROFONDEURS ======================
+// Monnaie et boutique des Abysses, fossiles et ADN, Surf et Mer d'Écume, village étendu.
+
+// ---------------- objets ----------------
+Object.assign(ITEMS, {
+  traceadn:{n:'Trace d\'ADN', p:15000, d:'Un fragment d\'ADN ancien. La paléontologue de Dunéa peut recréer une créature avec 5 traces (20 pour une créature mythique).'},
+  fossilespirale:{n:'Fossile Spirale', p:300000, fossil:true, d:'Une coquille pétrifiée. La paléontologue de Dunéa peut la ressusciter.'},
+  fossilegriffe:{n:'Fossile Griffe', p:300000, fossil:true, d:'Une griffe fossilisée. La paléontologue de Dunéa peut la ressusciter.'},
+  fossileaile:{n:'Fossile Aile', p:300000, fossil:true, d:'Une aile pétrifiée. La paléontologue de Dunéa peut la ressusciter.'},
+  leurrealpha:{n:'Leurre Alpha', p:0, d:'Utilisé à l\'escalier des Abysses : l\'étage suivant abrite 2 créatures Alpha de plus.'},
+  pierrechroma:{n:'Pierre Chroma', p:0, chroma:true, d:'Une pierre irisée des profondeurs. Rend une créature chromatique pour toujours.'},
+  oeufancestral:{n:'Œuf Ancestral', p:0, egg:true, d:'Un œuf venu du fond des Abysses. Il en sortira une créature légendaire.'},
+  cssurf:{n:'CS Surf', p:0, key:true, cs:'surf', d:'Apprend Surf. Hors combat, fais face à l\'eau et appuie sur A pour surfer.'}
+});
+MOVES.surf = ['Surf','EAU',90,100,15];
+ABYSS_LOOT.push('traceadn', 'traceadn');
+ABYSS_RARE.push('fossilespirale', 'fossilegriffe', 'fossileaile', 'traceadn');
+
+// ---------------- monnaie des Abysses ----------------
+const COIN = '◆';
+function abyssGain(cfg, res){
+  const a = M && M.def && M.def.abyss; if (!a || (res !== 'win' && res !== 'caught')) return 0;
+  const f = a.floor, t = cfg.trainer;
+  if (t && String(t.id||'').startsWith('ab_boss')) return 30 + Math.floor(f/2);
+  if (t) return 5 + Math.floor(f/5);
+  if (cfg.wild && cfg.wild.alpha) return 15 + Math.floor(f/5);
+  return 1 + Math.floor(f/10);
+}
+const _rbDeep = runBattle;
+runBattle = async function(cfg){
+  const res = await _rbDeep(cfg);
+  const n = abyssGain(cfg, res);
+  if (n){ S.abyssCoins = (S.abyssCoins||0) + n; S.abyssEarned = (S.abyssEarned||0) + n; toast(`+${n} ${COIN} Éclats abyssaux (total : ${S.abyssCoins})`); }
+  return res;
+};
+const ABYSS_SHOP = [
+  ['superbonbon', 20, 5], ['traceadn', 25, 1], ['ppmax', 30, 1], ['lienechange', 40, 1], ['leurrealpha', 50, 1],
+  ['bouteilleor', 60, 1], ['ultracapsule', 120, 1], ['pierrechroma', 150, 1], ['oeufancestral', 400, 1],
+  ['fossilespirale', 250, 1], ['fossilegriffe', 250, 1], ['fossileaile', 250, 1]
+];
+async function abyssShop(){
+  ensureMeta();
+  await say(['Marchande des Profondeurs : Ici, les Éclats ordinaires ne valent rien.', `Marchande : Je n'accepte que les Éclats abyssaux ${COIN}. On en gagne en remportant des combats dans les Abysses, et nulle part ailleurs.`]);
+  while (true){
+    const el = panel(`<div class="ptitle">Boutique des Abysses — ${S.abyssCoins||0} ${COIN}</div><div class="bdesc"></div>`, 'bag'); const desc = el.querySelector('.bdesc');
+    const i = await menu(ABYSS_SHOP.map(([k,p,q]) => ({label:(q>1 ? q+' × ' : '') + ITEMS[k].n, right:p+' '+COIN, disabled:(S.abyssCoins||0) < p})), {cls:'blist', parent:el, allowDisabled:true,
+      onFocus: s => { const k = ABYSS_SHOP[s][0]; desc.textContent = ITEMS[k].d + (S.bag[k] ? ` (tu en as ${S.bag[k]})` : ''); }});
+    el.remove(); if (i < 0) return;
+    const [k, p, q] = ABYSS_SHOP[i];
+    if ((S.abyssCoins||0) < p){ await say(`Il te faut ${p} ${COIN}.`); continue; }
+    if (await ask(`Acheter ${q>1 ? q+' × ' : ''}${ITEMS[k].n} pour ${p} ${COIN} ?`) !== 0) continue;
+    S.abyssCoins -= p; S.bag[k] = (S.bag[k]||0) + q;
+    await say(`Tu obtiens : ${q>1 ? q+' × ' : ''}${ITEMS[k].n} !`); checkTrophies();
+  }
+}
+// Leurre Alpha : +2 Alphas sur l'étage suivant
+let LURE_ON = false;
+const _alphaCountDeep = abyssAlphaCount;
+abyssAlphaCount = function(f, r){ return _alphaCountDeep(f, r) + (LURE_ON ? 2 : 0); };
+const _gotoAbyssDeep = gotoAbyss;
+gotoAbyss = function(floor, seed){
+  const fresh = !MAPS[abyssId(floor, seed)];
+  LURE_ON = fresh && S.abyss && S.abyss.lure > 0;
+  try { _gotoAbyssDeep(floor, seed); } finally { if (LURE_ON){ S.abyss.lure--; setTimeout(() => toast('Le Leurre Alpha attire les Alphas de cet étage…'), 600); } LURE_ON = false; }
+};
+const _stairsDeep = abyssStairs;
+abyssStairs = async function(floor, seed, bossId, boss){
+  if ((S.bag.leurrealpha||0) > 0 && !(S.abyss && S.abyss.lure > 0) && !(boss && !S.defeated[bossId])){
+    if (await ask(`Utiliser un Leurre Alpha pour l'étage ${floor+1} ? (il t'en reste ${S.bag.leurrealpha})`, ['Oui','Non']) === 0){ S.bag.leurrealpha--; S.abyss = S.abyss || {best:0, check:0}; S.abyss.lure = 1; }
+  }
+  return _stairsDeep(floor, seed, bossId, boss);
+};
+
+// ---------------- objets spéciaux (sac) ----------------
+async function useDeepItem(k){
+  const it = ITEMS[k];
+  if (it.fossil){ await say([it.d, 'Dunéa est l\'oasis au nord du Désert d\'Ambre.']); return; }
+  if (it.egg){
+    if (S.eggs.length >= 6){ await say('Tu portes déjà 6 œufs.'); return; }
+    S.bag[k]--; const id = abyssLegend();
+    S.eggs.push({id, steps: 300 + rnd(200), shiny: Math.random() < 0.05});
+    await say(['L\'Œuf Ancestral palpite doucement…', 'Tu le gardes au chaud. Marche longtemps pour qu\'il éclose !']); return;
+  }
+  if (it.chroma){
+    const i = await partyScreen({title:`Utiliser ${it.n} sur…`}); if (i < 0) return;
+    const m = S.party[i];
+    if (m.shiny){ await say(`${monName(m)} est déjà chromatique.`); return; }
+    if (await ask(`Rendre ${monName(m)} chromatique pour toujours ?`) !== 0) return;
+    S.bag[k]--; m.shiny = true; S.shinies[m.id] = 1; await healAnim();
+    await say(`${monName(m)} brille de mille feux ! Il est maintenant chromatique.`); checkTrophies(); return;
+  }
+}
+
+// ---------------- fossiles et ADN ----------------
+function reviveMon(id, lvl){
+  const m = makeMon(id, lvl); m.iv = m.iv.map(v => Math.max(v, 8 + rnd(8))); m.hp = calcStats(m).hp;
+  addCaught(id); S.revived = (S.revived||0) + 1;
+  if (S.party.length < 6) S.party.push(m); else S.box.push(m);
+  return m;
+}
+async function paleoTalk(){
+  ensureMeta();
+  await say(['Paléontologue Ambre : Bienvenue dans mon laboratoire de fortune !', 'Ambre : Donne-moi un fossile et je lui rendrai la vie. Avec 5 traces d\'ADN, je peux aussi recréer une créature disparue.', 'Ambre : Et on raconte qu\'avec 20 traces, on pourrait recréer Archéon, l\'ancêtre de toutes les créatures…']);
+  while (true){
+    const fos = Object.keys(FOSSIL_SPECIES).filter(k => S.bag[k] > 0), adn = S.bag.traceadn || 0;
+    const opts = [['Ressusciter un fossile','rev', !fos.length], [`Recréer depuis l'ADN (5 traces, tu en as ${adn})`,'adn', adn < 5], [`Recréer Archéon (20 traces)`,'arch', adn < 20], ['Acheter un fossile (300 000 É)','buy', false], ['Au revoir','x', false]];
+    const c = await menu(opts.map(o => ({label:o[0], disabled:o[2]})), {cls:'side', title:`Laboratoire — ${S.money} É`, allowDisabled:true});
+    const k = c < 0 ? 'x' : opts[c][1];
+    if (k === 'x') return;
+    if (k === 'rev'){
+      if (!fos.length){ await say('Tu n\'as aucun fossile.'); continue; }
+      const j = await menu(fos.map(f => ({label:ITEMS[f].n, right:'× '+S.bag[f]})), {cls:'side', title:'Quel fossile ?'}); if (j < 0) continue;
+      const f = fos[j]; S.bag[f]--;
+      await say('Ambre : Voyons voir… Machine en marche !'); await healAnim(); await healAnim();
+      const m = reviveMon(FOSSIL_SPECIES[f], 30);
+      await say([`${SPECIES[m.id].n} est revenu à la vie !`, S.party.includes(m) ? `${SPECIES[m.id].n} rejoint ton équipe.` : `Ton équipe est complète : ${SPECIES[m.id].n} part dans le PC.`]); checkTrophies();
+    }
+    if (k === 'adn'){
+      if (adn < 5) continue; S.bag.traceadn -= 5;
+      await say('Ambre : Cinq traces… assez pour reconstituer un génome complet !'); await healAnim(); await healAnim();
+      const m = reviveMon(FOSSIL_BASES[rnd(FOSSIL_BASES.length)], 30);
+      await say([`C'est un ${SPECIES[m.id].n} !`, S.party.includes(m) ? `${SPECIES[m.id].n} rejoint ton équipe.` : `Ton équipe est complète : ${SPECIES[m.id].n} part dans le PC.`]); checkTrophies();
+    }
+    if (k === 'arch'){
+      if (adn < 20) continue;
+      if (await ask('Utiliser 20 traces d\'ADN pour recréer Archéon ?') !== 0) continue;
+      S.bag.traceadn -= 20;
+      await say(['Ambre : Le génome est… immense. Les machines chauffent !', 'Une lumière dorée envahit le laboratoire…']); for (let i=0;i<4;i++) await healAnim();
+      const m = makeMon(ARCHEON, 70, {shiny: Math.random() < 0.02}); m.iv = [15,15,15,15]; m.hp = calcStats(m).hp;
+      addCaught(ARCHEON); S.revived = (S.revived||0) + 1; S.flags.archeon = 1; if (m.shiny) S.shinies[ARCHEON] = 1;
+      (S.party.length < 6 ? S.party : S.box).push(m);
+      await say(['Archéon est revenu à la vie !', 'Ambre : Incroyable… L\'ancêtre de Lumiterra, sous mes yeux !']); checkTrophies();
+    }
+    if (k === 'buy'){
+      const keys = Object.keys(FOSSIL_SPECIES);
+      const j = await menu(keys.map(f => ({label:ITEMS[f].n, right:'300 000 É', sub:SPECIES[FOSSIL_SPECIES[f]].n})), {cls:'side wide', title:'Fossiles à vendre'}); if (j < 0) continue;
+      if (S.money < 300000){ await say('Ambre : Désolée, un fossile intact coûte 300 000 Éclats. Ils sont extrêmement rares !'); continue; }
+      if (await ask(`Acheter le ${ITEMS[keys[j]].n} pour 300 000 Éclats ?`) !== 0) continue;
+      S.money -= 300000; S.bag[keys[j]] = (S.bag[keys[j]]||0) + 1; await say(`Tu achètes : ${ITEMS[keys[j]].n} !`);
+    }
+  }
+}
+
+// ---------------- Surf ----------------
+function surfMon(){ return S.party.find(m => m.moves.some(x => x.id === 'surf')); }
+function surfPass(x, y){ return !!(S.surfing && tileAt(x,y) === '~' && !npcAt(x,y)); }
+function surfOff(){ S.surfing = false; }
+async function waterInteract(fx, fy){
+  if (S.surfing){ await fishing(); return; }
+  const sm = surfMon();
+  if (!sm || M.interior){ await fishing(); return; }
+  const opts = [`Surfer avec ${monName(sm)}`]; if (S.bag.canne) opts.push('Pêcher'); opts.push('Annuler');
+  const c = await menu(opts, {cls:'side small', title:'L\'eau est d\'un bleu profond.'});
+  if (c < 0 || opts[c] === 'Annuler') return;
+  if (opts[c] === 'Pêcher'){ await fishing(); return; }
+  if (npcAt(fx, fy)) return;
+  S.ride = null; S.surfing = true; S.surfedOnce = 1;
+  await say(`${monName(sm)} se met à l'eau. Tu montes sur son dos !`);
+  P.moving = true; P.t = 0; P.fx = P.x; P.fy = P.y; P.x = fx; P.y = fy; P.step++;
+}
+const SURF_DEFAULT = ['Poissonor','Méduroi','Loutrin','Rainette','Manchoroi','Récifor','Murénor'].map(sid).filter(i => i > 0);
+async function surfEncounter(){
+  if (!S.party.length || !aliveCount() || (S.admin && S.admin.noEnc) || S.repel > 0) return false;
+  if (P.noEnc > 0){ P.noEnc--; return false; }
+  if (Math.random() >= 0.08) return false;
+  const F = SURF_WILD[M.id] || FISH[M.id];
+  let list = F && F.list.length ? F.list : SURF_DEFAULT.map(i => [i, 5]);
+  const lv = (F && F.lv) || M.def.lv || [10 + (S.badges||0)*6, 14 + (S.badges||0)*6];
+  const tot = list.reduce((a,w) => a + w[1], 0); let r = Math.random()*tot, pick = list[0];
+  for (const w of list){ r -= w[1]; if (r <= 0){ pick = w; break; } }
+  const lvl = Math.min(MAX_LVL, lv[0] + rnd(lv[1]-lv[0]+1));
+  busy = true;
+  await runBattle({wild: wildMon(pick[0], lvl)});
+  P.noEnc = 3; busy = false; return true;
+}
+function drawSurfRide(c, x, y){
+  const m = surfMon(), t = performance.now()/1000, bob = Math.sin(t*3)*0.8;
+  c.save(); c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 0.8;
+  for (let i=0;i<2;i++){ const k = ((t*0.8 + i*0.5) % 1); c.globalAlpha = 1-k; c.beginPath(); c.ellipse(x+8, y+15, 7+k*6, 2.2+k*1.5, 0, 0, 7); c.stroke(); }
+  c.restore();
+  if (m){ c.save(); c.translate(x+8, y+17+bob); if (P.dir === 'r') c.scale(-1,1); c.drawImage(monCanvas(m.id, P.dir === 'u', 128, m.shiny, false), -11, -16, 22, 22); c.restore(); }
+  c.save(); c.beginPath(); c.rect(x-2, y-14, 20, 21); c.clip();
+  c.drawImage(charCanvas(playerLook(), P.dir, 0), x, y-12+bob, 16, 22); c.restore();
+}
+const _gotoMapDeep = gotoMap;
+gotoMap = function(id, x, y, dir){ const r = _gotoMapDeep(id, x, y, dir); if (S && S.surfing && tileAt(P.x, P.y) !== '~') S.surfing = false; if (S && id === 'mer') S.flags.mer = 1; return r; };
+
+// ---------------- la Mer d'Écume ----------------
+const SURF_WILD = {};
+(function(){
+  const W = 44, H = 36, r = srand(4242), g = Array.from({length:H}, () => Array(W).fill('~'));
+  const isle = (cx, cy, rx, ry, grass) => {
+    for (let y=Math.max(1,cy-ry-1); y<=Math.min(H-2,cy+ry+1); y++) for (let x=Math.max(1,cx-rx-1); x<=Math.min(W-2,cx+rx+1); x++){
+      const d = ((x-cx)/rx)**2 + ((y-cy)/ry)**2 + (r()-0.5)*0.25;
+      if (d < 1) g[y][x] = 'd';
+      if (d < 0.55) g[y][x] = grass && r() < 0.55 ? 'h' : '.';
+      if (d < 0.5 && r() < 0.08) g[y][x] = 'T';
+    }
+  };
+  isle(7, 10, 4, 3, true); isle(31, 8, 6, 3, true); isle(21, 20, 7, 5, true); isle(36, 27, 4, 3, true); isle(9, 28, 5, 3, true); isle(40, 32, 3, 2, false);
+  for (let y=0;y<4;y++) for (let x=8;x<13;x++) g[y][x] = '~';
+  g[20][21] = '.'; g[21][21] = '.'; g[20][22] = '.';
+  MAPS.mer = { name:'Mer d\'Écume', biome:'tropical', rows: g.map(row => row.join('')), links:[], rate:0.12, lv:[40,46],
+    wild: [['Bzzbeille',40,44,6],['Pépiaile',40,44,6],['Rainette',41,45,6],['Crapaudor',43,46,3],['Reinvolt',43,46,3],['Floralie',41,45,4]].map(([n,a,b,w]) => [sid(n),a,b,w]).filter(w => w[0] > 0),
+    signs:[{x:20, y:22, text:['Mer d\'Écume','On dit qu\'un îlot secret se cache tout au sud-est…']}],
+    npcs:[
+      {x:21, y:21, look:'old', dir:'d', text:['Vieux plongeur : Les créatures de la mer sont bien plus fortes que celles du port.', 'Vieux plongeur : J\'ai vu un poisson géant, énorme, sur l\'îlot du sud-est. Un Alpha, j\'en suis sûr !', 'Vieux plongeur : Et dans le sable, on trouve parfois des traces d\'ADN rejetées par les Abysses…']},
+      {x:6, y:10, look:'item', dir:'d', itemBall:'traceadn', flag:'it_mer_0', show:S=>!S.flags.it_mer_0, text:[]},
+      {x:32, y:8, look:'item', dir:'d', itemBall:'hypercapsule', flag:'it_mer_1', show:S=>!S.flags.it_mer_1, text:[]},
+      {x:24, y:19, look:'item', dir:'d', itemBall:'superbonbon', flag:'it_mer_2', show:S=>!S.flags.it_mer_2, text:[]},
+      {x:9, y:28, look:'item', dir:'d', itemBall:'traceadn', flag:'it_mer_3', show:S=>!S.flags.it_mer_3, text:[]},
+      {x:36, y:27, look:'item', dir:'d', itemBall:'pierreeau', flag:'it_mer_4', show:S=>!S.flags.it_mer_4, text:[]},
+      {x:41, y:33, look:'item', dir:'d', itemBall:'fossilespirale', flag:'it_mer_5', show:S=>!S.flags.it_mer_5, text:[]}
+    ],
+    trainers:[
+      {id:'mer_t0', x:15, y:6, dir:'d', swim:true, name:'Nageur Théo', look:'boy', team:[[sid('Poissonor'),40],[sid('Méduroi'),41]], money:1600, pre:'La mer, c\'est mon terrain !', post:'Je bois la tasse…'},
+      {id:'mer_t1', x:27, y:13, dir:'l', swim:true, name:'Nageuse Iris', look:'girl', team:[[sid('Manchoroi'),42],[sid('Récifor'),42]], money:1700, pre:'Tu surfes bien, mais sais-tu combattre ?', post:'Tu nages comme un poisson !'},
+      {id:'mer_t2', x:13, y:23, dir:'r', swim:true, name:'Plongeur Malo', look:'boy', team:[[sid('Murénor'),43],[sid('Dragocarpe'),44]], money:1800, pre:'Je cherche des fossiles au fond de l\'eau !', post:'Je retourne plonger.'},
+      {id:'mer_t3', x:33, y:31, dir:'u', swim:true, name:'Surfeuse Nina', look:'girl', team:[[sid('Loutrin'),44],[sid('Méduroi'),45],[sid('Poissonor'),45]], money:1900, pre:'La plus grosse vague est pour moi !', post:'Je me suis fait rouler…'}
+    ]};
+  MAPS.mer.trainers.forEach(t => { t.team = t.team.filter(e => e[0] > 0); MAPS.mer.rows[t.y] = MAPS.mer.rows[t.y].slice(0,t.x) + '~' + MAPS.mer.rows[t.y].slice(t.x+1); });
+  MAPS.mer.npcs.concat(MAPS.mer.signs).forEach(n => { const row = MAPS.mer.rows[n.y]; if (row[n.x] === '~' || row[n.x] === 'T') MAPS.mer.rows[n.y] = row.slice(0,n.x) + 'd' + row.slice(n.x+1); });
+  SURF_WILD.mer = {lv:[40,46], list:[['Poissonor',10],['Méduroi',8],['Murénor',5],['Récifor',6],['Manchoroi',6],['Dragocarpe',2],['Loutrin',6]].map(([n,w]) => [sid(n), w]).filter(w => w[0] > 0)};
+  FISH.mer = {lv:[42,48], list:[['Poissonor',8],['Dragocarpe',4],['Méduroi',5],['Murénor',5]].map(([n,w]) => [sid(n), w]).filter(w => w[0] > 0)};
+  // passage au sud de Port-Écume
+  MAPS.ville2.rows = MAPS.ville2.rows.map((row, y) => y === MAPS.ville2.rows.length-1 ? row.slice(0,9) + '~~~' + row.slice(12) : row);
+  linkMaps('ville2', 's', 10, 'mer', 10);
+  SPAWN.mer = [21, 20];
+  WORLD_NODES.mer = [0.40, 0.76, 'route']; WORLD_LINKS.push(['ville2','mer']);
+})();
+
+// ---------------- village étendu ----------------
+Object.assign(VBUILD, {
+  verger:{n:'Verger', type:'PLA', cost:8000, roof:'#5aa04a', sign:'VERGER', prod:'baiesoin', per:1, slow:2, d:'Cultive des Baies Sève (objet tenu).'},
+  dojo:{n:'Dojo', type:'NOR', cost:20000, roof:'#a04a3a', sign:'DOJO', prod:'superbonbon', per:1, slow:3, d:'Entraîne tes créatures : produit des Super Bonbons.'},
+  musee:{n:'Musée Fossile', type:'ROC', cost:40000, roof:'#9a8060', sign:'MUSÉE', prod:'traceadn', per:1, slow:5, d:'Ses chercheurs extraient des traces d\'ADN.'},
+  observatoire:{n:'Observatoire', type:'LUM', cost:60000, roof:'#4a4a8a', sign:'OBSERVATOIRE', prod:'ppplus', per:1, slow:4, d:'Étudie les étoiles : produit des PP Plus.'}
+});
+VPLOTS.push([4,19],[11,19],[18,19],[4,25],[11,25],[18,25]);
+MAPS.village.rows = MAPS.village.rows.slice(0, 19).concat([
+  'T........................T',
+  'T........................T',
+  'T........................T',
+  'T,,,,,,,,,,,,,,,,,,,,,,,,T',
+  'T........................T',
+  'T........................T',
+  'T........................T',
+  'T........................T',
+  'T........................T',
+  'T,,,,,,,,,,,,,,,,,,,,,,,,T',
+  'T..ff...............ff...T',
+  'TTTTTTTTTTTTTTTTTTTTTTTTTT']);
+const VRANKS = [null, {plots:6}, {plots:9, cost:30000}, {plots:12, cost:80000}];
+function vRank(){ return (S && S.village && S.village.rank) || 1; }
+function vPlotCount(){ return VRANKS[vRank()].plots; }
+function ensureVillage(){ S.village = S.village || {slots:[]}; while (S.village.slots.length < vPlotCount()) S.village.slots.push(null); return S.village; }
+const _villageBuildingsDeep = villageBuildings;
+villageBuildings = function(){ ensureVillage(); return _villageBuildingsDeep(); };
+const _villageNpcsDeep = villageNpcs;
+villageNpcs = function(){
+  ensureVillage();
+  const out = _villageNpcsDeep().filter(n => !(n.look === 'plot' && n.plot >= vPlotCount()));
+  const built = S.village.slots.filter(Boolean).length;
+  for (let i = vPlotCount(); i < VPLOTS.length; i++){ const [x,y] = VPLOTS[i]; if (i % 3 === 0) out.push({x:x+1, y:y+2, sx:x+1, sy:y+2, look:'old', dir:'d', text:['Ce terrain n\'est pas encore à toi.', 'Parle à l\'Intendante pour agrandir le village.']}); }
+  if (built >= 3) out.push({x:22, y:13, sx:22, sy:13, look:'clerk', dir:'l', name:'Marchand', text:[], onTalk: villageMerchant});
+  if (built >= 6) out.push({x:2, y:14, sx:2, sy:14, look:'girl', dir:'r', wander:true, text:['Avant, il n\'y avait que des champs ici. Maintenant c\'est un vrai village !', 'Le Musée Fossile, avec une créature Roche, trouve des traces d\'ADN plus vite.']});
+  if (vRank() >= 3) out.push({x:13, y:9, sx:13, sy:9, look:'mystic', dir:'d', text:[], onTalk: villageElder});
+  return out;
+};
+function villageMerchantStock(){
+  const day = String(dayKey()), r = srand([...day].reduce((h,ch) => (h*31 + ch.charCodeAt(0))>>>0, 11));
+  const pool = [['traceadn',15000],['ppplus',12000],['superbonbon',6000],['bouteilleor',45000],['lienechange',30000],['hypercapsule',2500],['pierrelune',6000],['pierresoleil',6000],['restes',20000],['oeufchance',25000]];
+  const out = []; while (out.length < 4){ const p = pool[Math.floor(r()*pool.length)]; if (!out.includes(p)) out.push(p); }
+  return out;
+}
+async function villageMerchant(){
+  await say('Marchand : Ton village attire du monde ! J\'ai fait un détour pour te proposer mes trouvailles du jour.');
+  while (true){
+    const st = villageMerchantStock();
+    const i = await menu(st.map(([k,p]) => ({label:ITEMS[k].n, right:p+' É', sub:ITEMS[k].d})), {cls:'side wide', title:`Trouvailles du jour — ${S.money} É`}); if (i < 0) return;
+    const [k, p] = st[i];
+    if (S.money < p){ await say(`Il te faut ${p} Éclats.`); continue; }
+    S.money -= p; S.bag[k] = (S.bag[k]||0) + 1; await say(`Tu achètes : ${ITEMS[k].n} !`);
+  }
+}
+async function villageElder(){
+  ensureMeta(); const k = 'elder_' + String(dayKey());
+  if (S.flags[k]){ await say('Sage du village : Reviens demain, je méditerai sur ton avenir.'); return; }
+  S.flags[k] = 1; const gift = ['traceadn','ppplus','superbonbon','bouteilleor'][rnd(4)];
+  S.bag[gift] = (S.bag[gift]||0) + 1;
+  await say(['Sage du village : Ton village est devenu une vraie cité. Les créatures s\'y sentent chez elles.', `Sage : Prends ceci, pour aujourd'hui : ${ITEMS[gift].n}.`]);
+}
+const _intendanteDeep = intendanteTalk;
+intendanteTalk = async function(){
+  ensureVillage();
+  while (true){
+    const rk = vRank(), next = VRANKS[rk+1];
+    const opts = [['Conseils','tips']]; if (next) opts.push([`Agrandir le village (${next.cost} É → ${next.plots} parcelles)`,'up']); opts.push(['Au revoir','x']);
+    const c = await menu(opts.map(o => o[0]), {cls:'side', title:`Ton village — rang ${rk} · ${S.village.slots.filter(Boolean).length}/${vPlotCount()} bâtiments`});
+    const k = c < 0 ? 'x' : opts[c][1];
+    if (k === 'x') return;
+    if (k === 'tips'){ await _intendanteDeep(); await say(['Intendante : Chaque bâtiment peut monter jusqu\'au niveau 5.', 'Intendante : Le Musée Fossile donne des traces d\'ADN, l\'Observatoire des PP Plus, et le Dojo des Super Bonbons.', 'Intendante : Plus ton village grandit, plus il attire de visiteurs intéressants…']); }
+    if (k === 'up'){
+      if (S.money < next.cost){ await say(`Il te faut ${next.cost} Éclats.`); continue; }
+      if (await ask(`Agrandir le village pour ${next.cost} Éclats ?`) !== 0) continue;
+      S.money -= next.cost; S.village.rank = rk + 1; ensureVillage(); await healAnim();
+      await say(`Le village passe au rang ${rk+1} ! ${next.plots} parcelles sont maintenant disponibles, plus au sud.`); refreshVillage(); checkTrophies(); return;
+    }
+  }
+};
+
+// ---------------- PNJ : paléontologue, CS Surf, marchande des Abysses ----------------
+const _extraNpcsDeep = extraNpcs;
+extraNpcs = function(m){
+  _extraNpcsDeep(m); if (!S) return;
+  const push = (n, x, y) => { const [fx, fy] = freeNear(m, x, y); m.npcs.push(Object.assign({dir:'d', text:[]}, n, {x:fx, y:fy, sx:fx, sy:fy})); };
+  if (m.id === 'ville5') push({look:'mystic', name:'Ambre', onTalk: paleoTalk}, 16, 13);
+  if (m.id === 'ville2') push({look:'worker', name:'Surfeur', onTalk: surfGiver}, 16, 12);
+  if (m.id === 'mont') push({look:'clerk', name:'Marchande', onTalk: abyssShop}, 7, 13);
+  if (m.id.startsWith('abyss_') && MAPS[m.id] && MAPS[m.id].abyss && MAPS[m.id].abyss.floor % 5 === 0){ const st = MAPS[m.id].start; push({look:'clerk', name:'Marchande', onTalk: abyssShop}, st[0]+2, st[1]); }
+  if (m.id === 'mer' && !S.flags.mer_alpha){ push({look:'mon', monId: sid('Dragocarpe') > 0 ? sid('Dragocarpe') : SURF_DEFAULT[0], alpha:true, shiny:false, show:S2 => !S2.flags.mer_alpha, onTalk: n => alphaBattle(n, 'mer_alpha', 52)}, 39, 32); }
+};
+async function surfGiver(){
+  ensureMeta();
+  if ((S.badges||0) < 4){ await say(['Surfeur : Au sud du port s\'étend la Mer d\'Écume.', 'Surfeur : Reviens avec 4 badges, et je t\'apprendrai à surfer !']); return; }
+  if (!S.flags.cssurf){ S.flags.cssurf = 1; S.bag.cssurf = 1;
+    await say(['Surfeur : 4 badges ! Tu es prêt pour le large.', 'Tu reçois la CS Surf !', 'Surfeur : Apprends Surf à une de tes créatures, puis fais face à l\'eau et appuie sur A.', 'Surfeur : La Mer d\'Écume commence juste au sud du port. Bon vent !']); return; }
+  await say(['Surfeur : En surfant, tu peux aussi pêcher. Et les créatures du large sont coriaces !']);
+}
+
+// ---------------- trophées ----------------
+TROPHIES.push(
+  ['abyss100','Le fond du fond','Atteindre l\'étage 100 des Abysses.', ()=>(S.abyss && S.abyss.best>=100)],
+  ['abysscoin','Trésor des profondeurs','Gagner 500 Éclats abyssaux.', ()=>(S.abyssEarned||0)>=500],
+  ['fossil','Paléontologue','Ressusciter une créature disparue.', ()=>(S.revived||0)>=1],
+  ['archeon','L\'Ancêtre','Recréer Archéon.', ()=>!!S.caught[ARCHEON]],
+  ['surf','Au large !','Surfer jusqu\'à la Mer d\'Écume.', ()=>!!(S.flags && S.flags.mer)],
+  ['village3','Bâtisseur','Faire passer ton village au rang 3.', ()=>vRank()>=3]
+);
+
+// ---------------- ADMIN ----------------
+async function adminDeep(){
+  while (true){
+    const v = await menu([`Éclats abyssaux (${S.abyssCoins||0} ${COIN})`, 'Fossiles et ADN (1 de chaque + 20 traces)', 'Objets des Abysses (leurres, pierres chroma, œuf ancestral)',
+      'Surf (CS Surf + Surf appris par le 1ᵉʳ)', `Abysses : record et reprise (${(S.abyss && S.abyss.best)||0})`, `Niveau ${MAX_LVL} pour toute l'équipe`,
+      `Village : rang 3 et bâtiments niveau 5`, 'Téléporter à la Mer d\'Écume', 'Retour'], {cls:'side admin', title:'Abysses, fossiles, surf, village'});
+    if (v < 0 || v === 8) return;
+    if (v === 0){ const n = await numberInput('Éclats abyssaux', S.abyssCoins||0, 0, 999999); if (n !== null) S.abyssCoins = n; }
+    if (v === 1){ Object.keys(FOSSIL_SPECIES).forEach(k => S.bag[k] = (S.bag[k]||0) + 1); S.bag.traceadn = (S.bag.traceadn||0) + 20; await say('Tu reçois 3 fossiles et 20 traces d\'ADN.'); }
+    if (v === 2){ ['leurrealpha','pierrechroma'].forEach(k => S.bag[k] = (S.bag[k]||0) + 5); S.bag.oeufancestral = (S.bag.oeufancestral||0) + 1; await say('Tu reçois 5 Leurres Alpha, 5 Pierres Chroma et 1 Œuf Ancestral.'); }
+    if (v === 3){ S.bag.cssurf = 1; ensureMeta(); S.flags.cssurf = 1; const m = S.party[0];
+      if (m && !m.moves.some(x => x.id === 'surf')){ if (m.moves.length >= 4) m.moves[3] = {id:'surf', pp:15}; else m.moves.push({id:'surf', pp:15}); }
+      await say(m ? `${monName(m)} connaît Surf. Fais face à l'eau et appuie sur A.` : 'CS Surf ajoutée au sac.'); }
+    if (v === 4){ S.abyss = S.abyss || {best:0, check:0}; const n = await numberInput('Record des Abysses (étage)', S.abyss.best, 0, 999); if (n === null) continue;
+      S.abyss.best = n; S.abyss.check = Math.floor(n/10)*10; await say(`Record : étage ${n}. Reprise possible à l'étage ${S.abyss.check+1}.`); }
+    if (v === 5){ S.party.forEach(m => { m.lvl = MAX_LVL; m.xp = xpFor(MAX_LVL); m.hp = calcStats(m).hp; }); await say(`Toute l'équipe est au niveau ${MAX_LVL} !`); checkTrophies(); }
+    if (v === 6){ ensureVillage(); S.village.rank = 3; ensureVillage(); S.village.slots.forEach(sl => { if (sl) sl.lvl = VMAXLVL; }); await say('Le village est au rang 3 et tous ses bâtiments sont au niveau 5.'); refreshVillage(); }
+    if (v === 7){ S.surfing = false; await fadeTo(async () => { const [x,y] = SPAWN.mer; gotoMap('mer', x, y, 'd'); }); return; }
+  }
+}
 
 // ====================== LUMITERRA — BOUTIQUE, ÉDITION COMPLÈTE, ACHATS INTÉGRÉS ======================
 // Dans l'application (App Store / Google Play), les achats passent par RevenueCat.
