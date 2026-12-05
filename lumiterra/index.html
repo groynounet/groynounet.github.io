@@ -4181,7 +4181,7 @@ async function onStepDone(){
       for (const w of M.def.wild){ r -= wt(w); if (r <= 0){ pick = w; break; } }
       const lvl = pick[1] + rnd(pick[2]-pick[1]+1);
       busy = true;
-      await runBattle({wild: makeMon(pick[0], lvl)});
+      await runBattle({wild: (typeof wildMon === 'function') ? wildMon(pick[0], lvl) : makeMon(pick[0], lvl)});
       P.noEnc = 3;
       busy = false;
     }
@@ -5489,7 +5489,7 @@ function extraNpcs(m){
   if (m.id === 'reserve'){ const sp = SPAWN.reserve; add({look:'ranger', name:'Garde', onTalk: reserveExit}, sp[0]+2, sp[1]); }
 }
 async function talkHook(n){ if (n.onTalk){ await n.onTalk(n); return true; } return false; }
-function extraShinyMul(){ let r = 1; if (S && S.bag && S.bag.charmechroma) r *= 3; if (M && M.id === 'reserve') r *= 4; return r; }
+function extraShinyMul(){ let r = 1; if (S && S.bag && S.bag.charmechroma) r *= 3; if (M && M.id === 'reserve') r *= 4; if (M && M.def && M.def.abyss && typeof abyssOdds === 'function') r *= abyssOdds(M.def.abyss.floor).shinyMul; return r; }
 
 // ---------------- notifications (trophées) ----------------
 function toast(html){
@@ -5953,11 +5953,29 @@ function genAbyss(id){
   for (let i=0;i<nI;i++){ const c = pick(3); if (!c) break; const flag = 'ab_i'+floor+'_'+seed+'_'+i, rare = r() < 0.12 + floor*0.004;
     npcs.push({x:c[0], y:c[1], look:'item', dir:'d', itemBall: rare ? ABYSS_RARE[rn(ABYSS_RARE.length)] : ABYSS_LOOT[rn(ABYSS_LOOT.length)], flag, show:S=>!S.flags[flag], text:[]}); }
   if (rest){ const c = pick(2); if (c) npcs.push({x:c[0], y:c[1], look:'spring', dir:'d', text:[], onTalk: async () => { await say('Une source claire scintille dans l\'obscurité...'); await healAnim(); healParty(); await say('Tes créatures sont en pleine forme !'); }}); }
-  if (floor % 5 === 0 || r() < 0.15){ const c = pick(4); if (c){ const flag = 'ab_a'+floor+'_'+seed; const aid = pool[rn(pool.length)];
-    npcs.push({x:c[0], y:c[1], look:'mon', monId:aid, alpha:true, shiny: srand(seed+floor)() < 0.1, dir:'d', show:S=>!S.flags[flag], text:[], onTalk: n => alphaBattle(n, flag, Math.min(100, lvl+8))}); } }
+  const odds = abyssOdds(floor), nA = (floor % 5 === 0 ? 1 : 0) + (r() < odds.alpha ? 1 : 0) + (floor >= 30 && r() < odds.alpha/2 ? 1 : 0);
+  for (let a=0; a<nA; a++){ const c = pick(4); if (!c) break; const flag = 'ab_a'+floor+'_'+seed+'_'+a; const leg = floor >= 20 && r() < odds.legend*4, aid = leg ? abyssLegend(r) : pool[rn(pool.length)];
+    npcs.push({x:c[0], y:c[1], look:'mon', monId:aid, alpha:true, shiny: r() < odds.alphaShiny, dir:'d', show:S=>!S.flags[flag], text:[], onTalk: n => alphaBattle(n, flag, Math.min(100, lvl+8))}); }
   MAPS[id] = { name:`Abysses — étage ${floor}`, cave:true, rows: g.map(row => row.join('')), npcs, trainers, signs:[], links:[], rate: 0.075,
     wild: pool.slice(0, 18).map((sid, i) => [sid, lvl-3, lvl+1, i < 6 ? 4 : 2]).concat([[MORPHIX, lvl-4, lvl, 1]]), lv:[lvl-3, lvl+1], abyss:{floor, seed}, start };
   return MAPS[id];
+}
+// plus on descend, plus les rencontres rares sont fréquentes
+function abyssOdds(f){ return {
+  alpha: Math.min(0.8, 0.15 + f*0.015),          // chance d'un Alpha supplémentaire à l'étage
+  alphaShiny: Math.min(0.4, 0.1 + f*0.005),      // un Alpha chromatique
+  wildAlpha: Math.min(0.15, f*0.004),            // une créature sauvage Alpha dans les hautes herbes
+  shinyMul: 1 + f/10,                            // chromatiques sauvages : ×2 à l'étage 10, ×6 à l'étage 50
+  legend: f < 20 ? 0 : Math.min(0.05, 0.005 + (f-20)*0.0015) // légendaire sauvage, à partir de l'étage 20
+}; }
+function abyssLegend(r){ const L = [40,50,51,52,53].concat(typeof ARCH_TRIO !== 'undefined' ? ARCH_TRIO : []); return L[Math.floor((r ? r() : Math.random())*L.length)]; }
+function wildMon(id, lvl){
+  const a = M && M.def && M.def.abyss; if (!a) return makeMon(id, lvl);
+  const o = abyssOdds(a.floor);
+  if (Math.random() < o.legend){ const m = makeMon(abyssLegend(), Math.min(100, lvl+5)); m.iv = [15,15,15,15]; m.hp = calcStats(m).hp; return m; }
+  const m = makeMon(id, lvl);
+  if (Math.random() < o.wildAlpha){ m.alpha = true; m.lvl = Math.min(100, lvl+6); m.xp = xpFor(m.lvl); m.iv = [15,15,15,15]; m.item = 'restes'; m.hp = calcStats(m).hp; }
+  return m;
 }
 function abyssId(floor, seed){ return 'abyss_'+floor+'_'+seed; }
 function gotoAbyss(floor, seed){
@@ -5969,7 +5987,7 @@ function gotoAbyss(floor, seed){
 async function abyssEntrance(){
   ensureMeta(); S.abyss = S.abyss || {best:0, check:0};
   if (!S.flags.champion){ await say(['Gardienne des Abysses : Sous le Mont Céleste s\'ouvrent les Abysses, un gouffre sans fond qui change à chaque visite.', 'Gardienne : Seuls les Champions peuvent y descendre.']); return; }
-  await say(['Gardienne des Abysses : Les Abysses changent de forme à chaque descente.', 'Gardienne : Plus tu descends, plus les créatures sont fortes, et plus les trésors sont rares. Un Gardien protège l\'escalier tous les 10 étages.', 'Gardienne : Les créatures Alpha y rôdent aussi : énormes, parfaites… et parfois chromatiques.']);
+  await say(['Gardienne des Abysses : Les Abysses changent de forme à chaque descente.', 'Gardienne : Plus tu descends, plus les créatures sont fortes, et plus les trésors sont rares. Un Gardien protège l\'escalier tous les 10 étages.', 'Gardienne : Les créatures Alpha y rôdent aussi : énormes, parfaites… et parfois chromatiques.', 'Gardienne : Plus tu descends, plus les Alphas et les chromatiques sont fréquents. Au-delà du 20ᵉ étage, même des légendaires s\'y égarent.']);
   const opts = ['Descendre à l\'étage 1']; if (S.abyss.check >= 10) opts.push(`Reprendre à l\'étage ${S.abyss.check+1}`); opts.push('Pas maintenant');
   const c = await menu(opts, {cls:'side', title:`Abysses — record : étage ${S.abyss.best}`});
   if (c < 0 || opts[c] === 'Pas maintenant') return;
@@ -5990,7 +6008,8 @@ async function abyssStairs(floor, seed, bossId, boss){
     await say([`Un coffre ancien s'ouvre près de l'escalier...`, `Tu reçois ${q>1 ? q+' × ' : ''}${ITEMS[k].n} !`, `Point de reprise : tu pourras désormais recommencer à l'étage ${floor+1}.`]);
   }
   checkTrophies();
-  const c = await menu([`Descendre à l'étage ${floor+1}`, 'Remonter à la surface', 'Rester ici'], {cls:'side', title:`Étage ${floor} — record ${S.abyss.best}`});
+  const o = abyssOdds(floor+1);
+  const c = await menu([`Descendre à l'étage ${floor+1}`, 'Remonter à la surface', 'Rester ici'], {cls:'side', title:`Étage ${floor} (record ${S.abyss.best}). Étage ${floor+1} : Alpha ${Math.round(o.alpha*100)} %, chromatiques ×${o.shinyMul.toFixed(1)}${o.legend ? `, légendaire ${(o.legend*100).toFixed(1)} %` : ''}`});
   if (c === 0){ busy = true; await fadeTo(async () => gotoAbyss(floor+1, seed)); busy = false; saveGame(); }
   if (c === 1){ busy = true; await fadeTo(async () => { Object.keys(MAPS).forEach(k => { if (k.startsWith('abyss_')) delete MAPS[k]; }); const [x,y] = SPAWN.mont; gotoMap('mont', x, y, 'd'); }); busy = false; saveGame(); }
 }
