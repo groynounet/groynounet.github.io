@@ -3434,7 +3434,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '26 · 6 déc. 02:30';
+const GAME_VERSION = '27 · 6 déc. 02:34';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -6549,7 +6549,7 @@ function transformMon(m, o){
 }
 const _wildMonGod = wildMon;
 // au-delà de l'étage 1000 (et seulement là), les créatures dépassent le niveau 200
-function godLevel(f, spread){ return Math.min(999, 205 + Math.floor((f - ABYSS_GOD) / 4) + (spread ? rnd(11) : 0)); }
+function godLevel(f, spread){ return Math.min(9999, 205 + Math.floor((f - ABYSS_GOD) / 4) + (spread ? rnd(11) : 0)); }
 function setLevel(m, L){ m.lvl = L; m.xp = xpFor(L); m.hp = calcStats(m).hp; return m; }
 wildMon = function(id, lvl){ const m = _wildMonGod(id, lvl), a = M && M.def && M.def.abyss;
   if (a && a.floor >= ABYSS_GOD){ transformMon(m, {alpha:true, shiny:true, perfect:true}); setLevel(m, godLevel(a.floor, true)); } return m; };
@@ -6862,7 +6862,7 @@ async function adminDeep(){
       `Village : rang 3 et bâtiments niveau 5`, 'Téléporter à la Mer d\'Écume', 'Transformer mes créatures (Alpha, chromatique, potentiel)', 'Aller à un étage des Abysses', 'Retour'], {cls:'side admin', title:'Abysses, fossiles, surf, village'});
     if (v < 0 || v === 10) return;
     if (v === 8) await adminTransform();
-    if (v === 9){ const n = await numberInput('Étage des Abysses (1000 et plus : tout est Alpha, chromatique et parfait)', Math.max(1, (S.abyss && S.abyss.best)||1), 1, 9999); if (n === null) continue;
+    if (v === 9){ const n = await numberInput('Étage des Abysses (1000 et plus : tout est Alpha, chromatique et parfait)', Math.max(1, (S.abyss && S.abyss.best)||1), 1, 99999); if (n === null) continue;
       ensureMeta(); S.abyss = S.abyss || {best:0, check:0}; S.abyss.seed = 1 + rnd(99999); S.surfing = false;
       Object.keys(S.flags).forEach(k => { if (k.startsWith('ab_')) delete S.flags[k]; }); Object.keys(S.defeated).forEach(k => { if (k.startsWith('ab_')) delete S.defeated[k]; });
       await fadeTo(async () => gotoAbyss(n, S.abyss.seed)); return; }
@@ -6872,7 +6872,7 @@ async function adminDeep(){
     if (v === 3){ S.bag.cssurf = 1; ensureMeta(); S.flags.cssurf = 1; const m = S.party[0];
       if (m && !m.moves.some(x => x.id === 'surf')){ if (m.moves.length >= 4) m.moves[3] = {id:'surf', pp:15}; else m.moves.push({id:'surf', pp:15}); }
       await say(m ? `${monName(m)} connaît Surf. Fais face à l'eau et appuie sur A.` : 'CS Surf ajoutée au sac.'); }
-    if (v === 4){ S.abyss = S.abyss || {best:0, check:0}; const n = await numberInput('Record des Abysses (étage)', S.abyss.best, 0, 9999); if (n === null) continue;
+    if (v === 4){ S.abyss = S.abyss || {best:0, check:0}; const n = await numberInput('Record des Abysses (étage)', S.abyss.best, 0, 99999); if (n === null) continue;
       S.abyss.best = n; S.abyss.check = Math.floor(n/10)*10; await say(`Record : étage ${n}. Reprise possible à l'étage ${S.abyss.check+1}.`); }
     if (v === 5){ S.party.forEach(m => { m.lvl = MAX_LVL; m.xp = xpFor(MAX_LVL); m.hp = calcStats(m).hp; }); await say(`Toute l'équipe est au niveau ${MAX_LVL} !`); checkTrophies(); }
     if (v === 6){ ensureVillage(); S.village.rank = 3; ensureVillage(); S.village.slots.forEach(sl => { if (sl) sl.lvl = VMAXLVL; }); await say('Le village est au rang 3 et tous ses bâtiments sont au niveau 5.'); refreshVillage(); }
