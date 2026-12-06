@@ -3585,7 +3585,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '32 · 6 déc. 16:43';
+const GAME_VERSION = '33 · 6 déc. 16:46';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -7038,8 +7038,10 @@ async function adminDeep(){
   while (true){
     const v = await menu([`Éclats abyssaux (${S.abyssCoins||0} ${COIN})`, 'Fossiles et ADN (1 de chaque + 20 traces)', 'Objets des Abysses (leurres, pierres chroma, œuf ancestral)',
       'Surf (CS Surf + Surf appris par le 1ᵉʳ)', `Abysses : record et reprise (${(S.abyss && S.abyss.best)||0})`, `Niveau ${MAX_LVL} pour toute l'équipe`,
-      `Village : rang 3 et bâtiments niveau 5`, 'Téléporter à la Mer d\'Écume', 'Transformer mes créatures (Alpha, chromatique, potentiel)', 'Aller à un étage des Abysses', 'Retour'], {cls:'side admin', title:'Abysses, fossiles, surf, village'});
-    if (v < 0 || v === 10) return;
+      `Village : rang 3 et bâtiments niveau 5`, 'Téléporter à la Mer d\'Écume', 'Transformer mes créatures (Alpha, chromatique, potentiel)', 'Aller à un étage des Abysses', 'Créer une créature (niveau jusqu\'à 9999)', 'Retour'], {cls:'side admin', title:'Abysses, fossiles, surf, village'});
+    if (v < 0 || v === 11) return;
+    if (v === 10){ const id = await speciesPicker('Créer une créature'); if (!id) continue; const L = await numberInput('Niveau', 1200, 1, 9999); if (L === null) continue;
+      const m = makeMon(id, Math.min(L, MAX_LVL)); setLevel(m, L); await adminTransform([m]); addCaught(id); (S.party.length < 6 ? S.party : S.box).push(m); await say(`${SPECIES[id].n} niveau ${L} ajouté ${S.party.includes(m) ? 'à ton équipe' : 'au PC'}.`); }
     if (v === 8) await adminTransform();
     if (v === 9){ const n = await numberInput('Étage des Abysses (1000 et plus : tout est Alpha, chromatique et parfait)', Math.max(1, (S.abyss && S.abyss.best)||1), 1, 99999); if (n === null) continue;
       ensureMeta(); S.abyss = S.abyss || {best:0, check:0}; S.abyss.seed = 1 + rnd(99999); S.surfing = false;
