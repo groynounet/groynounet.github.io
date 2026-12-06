@@ -3585,7 +3585,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '33 · 6 déc. 16:46';
+const GAME_VERSION = '34 · 6 déc. 17:35';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -6740,9 +6740,25 @@ const _abyssLegendGod = abyssLegend;
 abyssLegend = function(r){ const rr = r || Math.random, a = M && M.def && M.def.abyss, f = a ? a.floor : 0;
   if (f >= ABYSS_GOD) return ALL_LEGENDS[Math.floor(rr() * ALL_LEGENDS.length)];
   if (f >= 100 && rr() < 0.08) return ARCHEON;
+  if (f >= 100 && rr() < 0.08 && sid('Éclipsia') > 0) return sid('Éclipsia');
   return _abyssLegendGod(rr); };
 const _abyssOddsGod = abyssOdds;
 abyssOdds = function(f){ const o = _abyssOddsGod(f); if (f >= ABYSS_GOD) o.legend = 0.35; return o; };
+// toutes les espèces du Lumidex dans les Abysses : chaque étage en abrite 18, et on fait le tour complet tous les ~9 étages
+const ABYSS_DEX = SPECIES.map((sp, i) => i).filter(i => i > 0 && i <= DEX_N && SPECIES[i] && !SPECIES[i].leg && !SPECIES[i].fusion);
+function abyssFloorSpecies(floor, seed){
+  const r = srand(9973 + (seed||0)), perm = ABYSS_DEX.slice();
+  for (let i = perm.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [perm[i], perm[j]] = [perm[j], perm[i]]; }
+  const out = [], st = ((floor - 1) * 18) % perm.length; for (let k = 0; k < 18; k++) out.push(perm[(st + k) % perm.length]); return out;
+}
+const _genAbyssDex = genAbyss;
+genAbyss = function(id){
+  const m = _genAbyssDex(id);
+  if (m && m.abyss){ const sp = abyssFloorSpecies(m.abyss.floor, m.abyss.seed), lv = m.lv || [40, 50];
+    m.wild = sp.map((sid2, i) => [sid2, lv[0], lv[1], i < 6 ? 4 : 2]).concat([[MORPHIX, lv[0] - 1, lv[1] - 1, 1]]);
+    let k = 0; m.npcs.forEach(n => { if (n.alpha && n.monId && !SPECIES[n.monId].leg){ n.monId = sp[(k++ * 5 + 3) % sp.length]; } }); }
+  return m;
+};
 const _genAbyssGod = genAbyss;
 genAbyss = function(id){
   const m = _genAbyssGod(id);
