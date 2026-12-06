@@ -5434,13 +5434,19 @@ function drawBattle(){
     c.fillStyle=bg; roundRect(c,x,y,102,h,6); c.fill(); c.restore();
     c.strokeStyle='rgba(60,55,90,0.85)'; c.lineWidth=1; roundRect(c,x,y,102,h,6); c.stroke();
     const tc = TYPES[SPECIES[m.id].t].c; c.fillStyle=tc; roundRect(c,x+3,y+3,3,h-6,1.5); c.fill();
-    c.fillStyle='#24203a'; c.font='800 8.5px -apple-system, "Segoe UI", sans-serif'; c.textAlign='left'; c.fillText(monName(m), x+10, y+11);
+    const lvT = 'Nv.' + m.lvl; c.font='800 7.5px -apple-system, "Segoe UI", sans-serif'; const lvW = c.measureText(lvT).width;
+    const ballOn = !showHp && !B.trainer && S.caught[m.id];
+    const marksW = (m.shiny ? 9 : 0) + (m.alpha ? 7 : 0) + (isPerfect(m) ? 8 : 0) + (ballOn ? 8 : 0);
+    const room = (x + 97 - lvW - 4) - (x + 12) - marksW;
+    let fs = 8.5; c.font = `800 ${fs}px -apple-system, "Segoe UI", sans-serif`;
+    while (fs > 5.5 && c.measureText(monName(m)).width > room){ fs -= 0.5; c.font = `800 ${fs}px -apple-system, "Segoe UI", sans-serif`; }
+    c.fillStyle='#24203a'; c.textAlign='left'; c.fillText(monName(m), x+10, y+11);
     let ix = x + 12 + c.measureText(monName(m)).width;
     if (m.shiny){ c.fillStyle='#e8a010'; c.font='900 8px sans-serif'; c.fillText('✦', ix, y+11); ix += 9; }
     if (m.alpha){ c.fillStyle='#d03030'; c.font='900 8px sans-serif'; c.fillText('α', ix, y+11); ix += 7; }
     if (isPerfect(m)){ c.fillStyle='#2a7ae0'; c.font='900 7.5px sans-serif'; c.fillText('★', ix, y+11); ix += 8; }
     if (!showHp && !B.trainer && S.caught[baseForm(m.id)===m.id ? m.id : m.id]){ const g = c.createRadialGradient(ix+2, y+6, 0.3, ix+3, y+7.5, 3.6); g.addColorStop(0,'#ff9a8a'); g.addColorStop(1,'#b81e1e'); c.fillStyle=g; c.beginPath(); c.arc(ix+3, y+7.6, 3.2, Math.PI, 0); c.fill(); c.fillStyle='#f4f4f8'; c.beginPath(); c.arc(ix+3, y+7.6, 3.2, 0, Math.PI); c.fill(); c.strokeStyle='#2a2638'; c.lineWidth=0.6; c.beginPath(); c.arc(ix+3, y+7.6, 3.2, 0, 7); c.moveTo(ix-0.2, y+7.6); c.lineTo(ix+6.2, y+7.6); c.stroke(); c.fillStyle='#fff'; c.beginPath(); c.arc(ix+3,y+7.6,1,0,7); c.fill(); c.stroke(); }
-    c.textAlign='right'; c.font='700 7px -apple-system, "Segoe UI", sans-serif'; c.fillStyle='#5a5470'; c.fillText('Nv.'+m.lvl, x+97, y+11);
+    c.textAlign='right'; c.font='800 7.5px -apple-system, "Segoe UI", sans-serif'; c.fillStyle = m.lvl > 200 ? '#c02060' : '#3a3458'; c.fillText(lvT, x+97, y+11);
     if (m.st){ const col={brn:'#e86a2a',psn:'#a04ad0',par:'#d8b020',slp:'#8a8a9a'}[m.st]; c.fillStyle=col; roundRect(c,x+10,y+14,16,7,2); c.fill(); c.fillStyle='#fff'; c.font='800 5px sans-serif'; c.textAlign='center'; c.fillText(ST_NAMES[m.st], x+18, y+19.3); }
     const st = calcStats(m), r = clamp(disp/st.hp,0,1);
     c.fillStyle='#2a2638'; roundRect(c,x+28,y+14.5,69,6.5,3.2); c.fill();
@@ -6540,15 +6546,20 @@ function transformMon(m, o){
   return m;
 }
 const _wildMonGod = wildMon;
+// au-delà de l'étage 1000 (et seulement là), les créatures dépassent le niveau 200
+function godLevel(f, spread){ return Math.min(999, 205 + Math.floor((f - ABYSS_GOD) / 4) + (spread ? rnd(11) : 0)); }
+function setLevel(m, L){ m.lvl = L; m.xp = xpFor(L); m.hp = calcStats(m).hp; return m; }
 wildMon = function(id, lvl){ const m = _wildMonGod(id, lvl), a = M && M.def && M.def.abyss;
-  if (a && a.floor >= ABYSS_GOD){ transformMon(m, {alpha:true, shiny:true, perfect:true}); m.hp = calcStats(m).hp; } return m; };
+  if (a && a.floor >= ABYSS_GOD){ transformMon(m, {alpha:true, shiny:true, perfect:true}); setLevel(m, godLevel(a.floor, true)); } return m; };
+const _alphaBattleGod = alphaBattle;
+alphaBattle = function(n, flag, lvl){ const a = M && M.def && M.def.abyss; return _alphaBattleGod(n, flag, a && a.floor >= ABYSS_GOD ? godLevel(a.floor) + 10 : lvl); };
 const _genAbyssGod = genAbyss;
 genAbyss = function(id){
   const m = _genAbyssGod(id);
   if (m && m.abyss && m.abyss.floor >= ABYSS_GOD){
     m.npcs.forEach(n => { if (n.alpha) n.shiny = true; });
     m.trainers.forEach(t => { const team = t.team; if (!team) return;
-      Object.defineProperty(t, 'mons', {configurable:true, get: () => team.map(([sid2, l, it]) => { const x = makeMon(sid2, l, {shiny:true}); transformMon(x, {alpha:true, perfect:true}); x.hp = calcStats(x).hp; if (it) x.item = it; return x; })}); });
+      Object.defineProperty(t, 'mons', {configurable:true, get: () => team.map(([sid2, l, it]) => { const x = makeMon(sid2, l, {shiny:true}); transformMon(x, {alpha:true, perfect:true}); setLevel(x, godLevel(m.abyss.floor) + (String(t.id||'').startsWith('ab_boss') ? 15 : 0) + rnd(6)); if (it) x.item = it; return x; })}); });
     m.name = `Abysses — étage ${m.abyss.floor} ✦α★`;
   }
   return m;
