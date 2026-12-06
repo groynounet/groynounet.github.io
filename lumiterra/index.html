@@ -265,6 +265,8 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
 
 .dc{position:relative}.dcal{position:absolute;top:2%;right:6%;font-size:.7em;color:#c03030;font-weight:800}
 
+.pcswap .pcc{border-color:#e0a020;box-shadow:0 0 0 calc(var(--u)*1.5) #e0a020;animation:pcpulse .8s infinite alternate}@keyframes pcpulse{to{opacity:.6}}
+
 </style>
 </head>
 <body>
@@ -3752,11 +3754,12 @@ async function partyMenu(){
     const i = await partyScreen({title:'Équipe — choisis une créature'});
     if (i < 0) return;
     const m = S.party[i];
-    const c = await menu(['Résumé','Déplacer','Objet','Retour'], {cls:'side small'});
+    const c = await menu(['Résumé','Changer de place','Objet', ...(i > 0 ? ['Mettre en tête'] : []), 'Retour'], {cls:'side small'});
+    if (c === 3 && i > 0){ S.party.splice(i,1); S.party.unshift(m); continue; }
     if (c === 0) await summaryScreen(m);
     if (c === 2) await heldMenu(m);
     if (c === 1){
-      const j = await partyScreen({title:`Échanger ${monName(m)} avec…`});
+      const j = await partyScreen({title:`Mettre ${monName(m)} à la place de…`});
       if (j >= 0 && j !== i){ const t = S.party[i]; S.party[i] = S.party[j]; S.party[j] = t; }
     }
   }
@@ -3994,7 +3997,7 @@ function pcCell(m, sel, picked){
 }
 function pcScreen(){
   return new Promise(resolve => {
-    let box = 0, cur = {zone:'box', i:0}, multi = false, showF = false;
+    let box = 0, cur = {zone:'box', i:0}, multi = false, showF = false, swapFrom = -1;
     const picked = new Set();
     const el = panel('', 'pcp');
     const nFilters = () => PCV.flags.size + PCV.types.size + (PCV.q ? 1 : 0);
@@ -4017,14 +4020,15 @@ function pcScreen(){
       box = Math.min(box, boxCount()-1);
       const page = LIST.slice(box*BOX_SIZE, (box+1)*BOX_SIZE), m = curMon(), D = dupCounts();
       let info = '<i>Case vide.</i>';
-      if (multi) info = picked.size ? `<b>${picked.size} sélectionnée${picked.size>1?'s':''}</b> — A ou « Actions » pour agir sur la sélection.` : '<i>Touche les créatures de la boîte pour les sélectionner.</i>';
+      if (swapFrom >= 0) info = `<b>Changer de place :</b> touche la créature de l'équipe à échanger avec ${monName(S.party[swapFrom])}. (B pour annuler)`;
+      else if (multi) info = picked.size ? `<b>${picked.size} sélectionnée${picked.size>1?'s':''}</b> — A ou « Actions » pour agir sur la sélection.` : '<i>Touche les créatures de la boîte pour les sélectionner.</i>';
       else if (m){ const sp = SPECIES[m.id];
         info = `<b>${sp.n}</b>${m.shiny ? STAR : ''}${m.alpha ? ' <span class="alphatag">Alpha</span>' : ''} · Nv.${m.lvl} ${monTypes(m.id).map(typeTag).join(' ')} ${stTag(m)}${D[m.id] > 1 ? ` <span class="pcdup">×${D[m.id]}</span>` : ''}<br>
           <span class="pcmeta">Talent : ${abilName(m)}${m.item ? ' · Objet : ' + ITEMS[m.item].n : ''}${(m.iv||[]).every(v => v >= 15) ? ' · Potentiel parfait' : ''}${sp.leg ? ' · Légendaire' : ''}</span>`; }
       const nf = nFilters();
       el.innerHTML = `<div class="pctop"><div class="ptitle">PC — ${S.box.length} créature${S.box.length>1?'s':''} rangée${S.box.length>1?'s':''}${nf ? ` · ${LIST.length} affichée${LIST.length>1?'s':''}` : ''}</div></div>
         <div class="pclabel">Équipe</div>
-        <div class="pcparty">${Array.from({length:6}, (_, k) => `<div data-z="party" data-i="${k}">${pcCell(S.party[k], !multi && cur.zone==='party' && cur.i===k)}</div>`).join('')}</div>
+        <div class="pcparty">${Array.from({length:6}, (_, k) => `<div data-z="party" data-i="${k}"${swapFrom === k ? ' class="pcswap"' : ''}>${pcCell(S.party[k], !multi && cur.zone==='party' && cur.i===k)}</div>`).join('')}</div>
         <div class="pctools"><button class="pcsort">Tri : ${PC_SORTS[PCV.sortI][0]}</button><button class="pcfbtn${nf?' on':''}">Filtres${nf ? ' (' + nf + ')' : ''}</button><button class="pcmulti${multi?' on':''}">${multi ? 'Sélection ✓' : 'Sélection'}</button>${multi ? `<button class="pcacts">Actions${picked.size ? ' (' + picked.size + ')' : ''}</button>` : ''}</div>
         ${showF ? `<div class="pcfilt"><input class="pcsearch" type="search" placeholder="Nom…" value="${PCV.q.replace(/"/g,'')}" autocomplete="off">
           ${PC_FLAGS.map(([k,l]) => `<button class="dchip${PCV.flags.has(k)?' on':''}" data-f="${k}">${l}</button>`).join('')}
@@ -4037,6 +4041,7 @@ function pcScreen(){
       const on = (sel, fn) => el.querySelectorAll(sel).forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); fn(b); }));
       on('[data-z]', d => { const z = d.dataset.z, k = +d.dataset.i;
         if (multi){ if (z !== 'box') return; const mm = page[k]; if (!mm) return; picked.has(mm) ? picked.delete(mm) : picked.add(mm); cur = {zone:'box', i:k}; draw(); return; }
+        if (swapFrom >= 0){ if (z === 'party' && S.party[k] && k !== swapFrom){ const t = S.party[swapFrom]; S.party[swapFrom] = S.party[k]; S.party[k] = t; cur = {zone:'party', i:k}; } swapFrom = -1; draw(); return; }
         if (cur.zone === z && cur.i === k) act(); else { cur = {zone:z, i:k}; draw(); } });
       on('.pcnav', b => { box = (box + +b.dataset.nav + boxCount()) % boxCount(); draw(); });
       on('.pcsort', () => { PCV.sortI = (PCV.sortI + 1) % PC_SORTS.length; box = 0; draw(); });
@@ -4091,8 +4096,13 @@ function pcScreen(){
     async function act(){
       if (acting) return; const m = curMon(); if (!m) return; acting = true; popHandler(h);
       const inParty = cur.zone === 'party';
-      const opts = [inParty ? 'Ranger dans la boîte' : 'Prendre dans l\'équipe', 'Résumé', 'Relâcher', 'Annuler'];
-      const c = await menu(opts, {cls:'side', title: monName(m) + ' Nv.' + m.lvl});
+      const opts = [inParty ? 'Ranger dans la boîte' : 'Prendre dans l\'équipe', 'Résumé', 'Relâcher'];
+      if (inParty && S.party.length > 1) opts.push('Changer de place'); if (inParty && cur.i > 0) opts.push('Mettre en tête');
+      opts.push('Annuler');
+      const c0 = await menu(opts, {cls:'side', title: monName(m) + ' Nv.' + m.lvl}), lab = opts[c0];
+      if (lab === 'Changer de place'){ swapFrom = cur.i; acting = false; pushHandler(h); draw(); return; }
+      if (lab === 'Mettre en tête'){ S.party.splice(cur.i,1); S.party.unshift(m); cur.i = 0; acting = false; pushHandler(h); draw(); return; }
+      const c = c0 > 2 ? 3 : c0;
       if (c === 0){
         if (inParty){
           if (S.party.length <= 1) await say('Tu dois garder au moins une créature avec toi !');
@@ -4116,8 +4126,10 @@ function pcScreen(){
     }
     const h = k => {
       if (acting) return;
+      if (k === 'B' && swapFrom >= 0){ swapFrom = -1; draw(); return; }
       if (k === 'B' || k === 'start'){ if (multi && k === 'B'){ multi = false; picked.clear(); draw(); return; } popHandler(h); el.remove(); resolve(); return; }
-      if (k === 'A'){ if (multi) groupAct(); else act(); return; }
+      if (k === 'A'){ if (multi) groupAct(); else if (swapFrom >= 0){ if (cur.zone === 'party' && S.party[cur.i] && cur.i !== swapFrom){ const t = S.party[swapFrom]; S.party[swapFrom] = S.party[cur.i]; S.party[cur.i] = t; } swapFrom = -1; draw(); } else act(); return; }
+      if (k === 'B' && swapFrom >= 0){ swapFrom = -1; draw(); return; }
       const g = el.querySelector('.pcgrid'), cols = g ? getComputedStyle(g).gridTemplateColumns.split(' ').length : 6;
       if (cur.zone === 'party'){
         if (k === 'l') cur.i = Math.max(0, cur.i-1); if (k === 'r') cur.i = Math.min(5, cur.i+1);
