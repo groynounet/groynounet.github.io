@@ -270,6 +270,8 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
 .perfstar{color:#2a7ae0;font-weight:900;margin-left:.15em}.alphamini{color:#d03030;font-weight:900;margin-left:.15em}.perfline{font-size:.7em;font-weight:700;color:#2a7ae0}
 .pciv{right:2px;top:34%;bottom:auto;font-size:.62em;color:#fff;background:#2a7ae0;border-radius:50%;width:1.35em;height:1.35em;display:flex;align-items:center;justify-content:center;line-height:1}
 
+.bagtabs{display:flex;flex-wrap:wrap;gap:calc(var(--u)*1.2);margin:calc(var(--u)*1) 0 calc(var(--u)*1.5)}.bagtabs .dchip{font-size:.62em}.bagtabs .bagsort{margin-left:auto;background:#4a3a8a;color:#fff;border-color:#4a3a8a}
+
 </style>
 </head>
 <body>
@@ -3577,7 +3579,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '28 · 6 déc. 08:07';
+const GAME_VERSION = '29 · 6 déc. 08:10';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -3838,7 +3840,9 @@ function menu(items, opts){
     const close = () => { popHandler(h); el.remove(); };
     const choose = i => { close(); resolve(i); };
     const cols = opts.cols || 1;
+    if (opts.ctl) opts.ctl.cancel = () => { if (el.isConnected) choose(-1); };
     const h = k => {
+      if (opts.onKey && opts.onKey(k)){ choose(-1); return; }
       if (k==='u') sel = (sel - cols + items.length) % items.length;
       else if (k==='d') sel = (sel + cols) % items.length;
       else if (k==='l' && cols>1) sel = (sel - 1 + items.length) % items.length;
@@ -3937,15 +3941,35 @@ function useItemOn(itemId, m){
   if (it.cure){ if (!m.st) return null; m.st = null; m.slp = 0; return `${monName(m)} est guéri !`; }
   return null;
 }
+const BAG_TABS = [['all','Tout'],['soin','Soins'],['ball','Capsules'],['evo','Évolution'],['held','Tenus'],['rare','Rares'],['key','Clés']];
+const BAG_SORTS = ['Ordre d\'obtention', 'A → Z', 'Quantité'];
+const BAGV = {tab:'all', sort:0};
+function bagCat(k){ const it = ITEMS[k] || {};
+  if (it.key || it.ride || it.cs) return 'key';
+  if (it.ball) return 'ball';
+  if (it.heal || it.cure || it.revive || it.repel) return 'soin';
+  if (it.held) return 'held';
+  if (it.stone || it.candy || it.ppup || it.ivmax || it.trade) return 'evo';
+  return 'rare'; }
 async function bagMenu(inBattleCtx){
   while (true){
-    const keys = Object.keys(S.bag).filter(k => S.bag[k] > 0);
-    if (!keys.length){ await say('Ton sac est vide.'); return null; }
-    const el = panel(`<div class="ptitle">Sac</div><div class="bdesc"></div>`, 'bag');
+    const all = Object.keys(S.bag).filter(k => S.bag[k] > 0 && ITEMS[k]);
+    if (!all.length){ await say('Ton sac est vide.'); return null; }
+    const tabs = BAG_TABS.filter(t => t[0] === 'all' || all.some(k => bagCat(k) === t[0]));
+    if (!tabs.some(t => t[0] === BAGV.tab)) BAGV.tab = 'all';
+    let keys = all.filter(k => BAGV.tab === 'all' || bagCat(k) === BAGV.tab);
+    if (BAGV.sort === 1) keys = keys.slice().sort((x, y) => ITEMS[x].n.localeCompare(ITEMS[y].n, 'fr'));
+    else if (BAGV.sort === 2) keys = keys.slice().sort((x, y) => S.bag[y] - S.bag[x] || ITEMS[x].n.localeCompare(ITEMS[y].n, 'fr'));
+    const el = panel(`<div class="ptitle">Sac</div><div class="bagtabs">${tabs.map(t => `<button class="dchip${t[0]===BAGV.tab?' on':''}" data-bt="${t[0]}">${t[1]}${t[0]==='all' ? '' : ' ' + all.filter(k => bagCat(k) === t[0]).length}</button>`).join('')}<button class="dchip bagsort">⇅ ${BAG_SORTS[BAGV.sort]}</button></div><div class="bdesc"></div>`, 'bag');
     const desc = el.querySelector('.bdesc');
+    let redraw = false; const ctl = {};
+    el.querySelectorAll('[data-bt]').forEach(bt => bt.addEventListener('pointerdown', e => { e.preventDefault(); BAGV.tab = bt.dataset.bt; redraw = true; ctl.cancel(); }));
+    el.querySelector('.bagsort').addEventListener('pointerdown', e => { e.preventDefault(); BAGV.sort = (BAGV.sort + 1) % BAG_SORTS.length; redraw = true; ctl.cancel(); });
     const items = keys.map(k => ({label: ITEMS[k].n, right:'×'+S.bag[k]}));
-    const i = await menu(items, {cls:'blist', parent:el, onFocus: s => desc.textContent = ITEMS[keys[s]].d});
+    const i = await menu(items, {cls:'blist', parent:el, ctl, onFocus: s => desc.textContent = ITEMS[keys[s]] ? ITEMS[keys[s]].d : '',
+      onKey: k => { if (k === 'l' || k === 'r'){ const j = tabs.findIndex(t => t[0] === BAGV.tab); BAGV.tab = tabs[(j + (k === 'r' ? 1 : tabs.length-1)) % tabs.length][0]; redraw = true; return true; } return false; }});
     el.remove();
+    if (redraw) continue;
     if (i < 0) return null;
     const k = keys[i], it = ITEMS[k];
     if (it.held){
