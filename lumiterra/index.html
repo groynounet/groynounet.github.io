@@ -276,6 +276,8 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
 
 .bagtabs{display:flex;flex-wrap:wrap;gap:calc(var(--u)*1.2);margin:calc(var(--u)*1) 0 calc(var(--u)*1.5)}.bagtabs .dchip{font-size:.62em}.bagtabs .bagsort{margin-left:auto;background:#4a3a8a;color:#fff;border-color:#4a3a8a}
 
+.bkta{width:100%;box-sizing:border-box;font:12px ui-monospace,monospace;border-radius:8px;border:1px solid #c8c0e0;padding:6px;margin:6px 0;user-select:text;-webkit-user-select:text}.bkbtns{display:flex;gap:8px;flex-wrap:wrap}.bkbtn{font:inherit;font-size:.7em;font-weight:700;padding:6px 12px;border-radius:14px;border:1px solid #c8c0e0;background:#fffdf4;color:#4a3a8a;cursor:pointer}.bkbtn.ok{background:#4a3a8a;color:#fff}
+
 </style>
 </head>
 <body>
@@ -3583,7 +3585,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '31 · 6 déc. 09:52';
+const GAME_VERSION = '32 · 6 déc. 16:43';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -3823,6 +3825,7 @@ function hideDialog(){ dlg.classList.remove('show'); }
 // items: [{label, right, sub, disabled, color}] ; opts: {cls, cols, cancel, title, onFocus, start}
 function menu(items, opts){
   opts = opts || {};
+  items = items.map(it => typeof it === 'string' ? {label: it} : it);
   return new Promise(resolve => {
     const el = document.createElement('div');
     el.className = 'menu ' + (opts.cls || 'side');
@@ -3830,7 +3833,6 @@ function menu(items, opts){
     if (opts.title){ const t = document.createElement('div'); t.className='mtitle'; t.textContent = opts.title; el.appendChild(t); }
     let sel = opts.start || 0;
     const nodes = items.map((it, i) => {
-      if (typeof it === 'string') it = items[i] = {label: it};
       const n = document.createElement('div'); n.className = 'mi' + (it.disabled ? ' dis' : '');
       if (it.html) n.innerHTML = it.html; else {
         n.innerHTML = `<span class="l">${it.label}</span>` + (it.right!==undefined ? `<span class="r">${it.right}</span>` : '') + (it.sub ? `<span class="s">${it.sub}</span>` : '');
@@ -4717,8 +4719,9 @@ function continueWalk(){
 async function titleScreen(){
   const sv = loadSave();
   const el = panel(`<div class="title"><div class="logo">LUMITERRA</div><div class="subt">L'aventure des créatures de lumière</div><div class="tmons">${[1,4,7].map(id=>`<img src="${monSrc(id)}">`).join('')}</div></div>`, 'titlep');
-  const opts = sv ? ['Continuer', 'Nouvelle partie'] : ['Nouvelle partie'];
+  const opts = (sv ? ['Continuer', 'Nouvelle partie'] : ['Nouvelle partie']).concat(['Importer une sauvegarde']);
   let i = await menu(opts, {cls:'center', parent:el, cancel:false});
+  if (opts[i] === 'Importer une sauvegarde'){ el.remove(); if (!(await importBackup())) return titleScreen(); return; }
   if (sv && i === 0){ el.remove(); S = normalizeState(sv); gotoMap(S.map, S.x, S.y, S.dir); return; }
   if (sv){ const c = await menu(['Effacer et recommencer','Annuler'], {cls:'center', parent:el, title:'La sauvegarde actuelle sera écrasée.'}); if (c !== 0){ el.remove(); return titleScreen(); } }
   el.remove();
@@ -4782,7 +4785,7 @@ async function startMenu(){
     if (k === 'journal') await journalMenu();
     if (k === 'shop') await shopMenu();
     if (k === 'trade'){ if (await exchangeMenu() === 'close') break; }
-    if (k === 'save'){ syncPos(); const ok = saveGame(); await say(ok ? 'Partie sauvegardée !' : 'La sauvegarde a échoué sur cet appareil.'); }
+    if (k === 'save'){ await backupMenu(); }
   }
   busy = false;
 }
@@ -7356,6 +7359,58 @@ async function vaultScreen(){
     (S.party.length < 6 ? S.party : S.box).push(m); saveGame();
     await say(`${m.nick || SPECIES[m.id].n} rejoint ${S.party.includes(m) ? 'ton équipe' : 'ton PC'} !`);
   }
+}
+
+// ---------------- Copie de sauvegarde : exporter / importer ----------------
+const b64e = s => btoa(unescape(encodeURIComponent(s))), b64d = s => decodeURIComponent(escape(atob(s)));
+function backupCode(){ syncPos(); saveGame(); return 'LUMI1:' + b64e(JSON.stringify({v:1, date:new Date().toISOString(), save:S, coffre:vaultLoad()})); }
+function parseBackup(txt){
+  txt = String(txt || '').trim(); const i = txt.indexOf('LUMI1:'); if (i < 0) return null;
+  try { const o = JSON.parse(b64d(txt.slice(i + 6).replace(/\s+/g, ''))); return o && o.save && o.save.party ? o : null; } catch(e){ return null; }
+}
+async function exportBackup(){
+  const code = backupCode(), d = new Date(), name = `Lumiterra-sauvegarde-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.txt`;
+  const c = await menu(['Enregistrer le fichier (Fichiers, iCloud…)', 'Copier le code', 'Annuler'], {cls:'side', title:'Exporter une copie de ta partie'});
+  if (c === 0){
+    const file = new File([code], name, {type:'text/plain'});
+    try { if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:'Sauvegarde Lumiterra'}); S.lastBackup = Date.now(); saveGame(); await say('Copie exportée ! Garde ce fichier en lieu sûr.'); return; } } catch(e){ if (e && e.name === 'AbortError') return; }
+    try { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); S.lastBackup = Date.now(); saveGame(); await say(`Fichier « ${name} » téléchargé.`); return; } catch(e){}
+    await say('Impossible d\'enregistrer un fichier ici. Utilise « Copier le code ».'); return;
+  }
+  if (c === 1){
+    let ok = false; try { await navigator.clipboard.writeText(code); ok = true; } catch(e){}
+    if (!ok){ const ta = document.createElement('textarea'); ta.value = code; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch(e){} ta.remove(); }
+    if (ok){ S.lastBackup = Date.now(); saveGame(); }
+    await say(ok ? ['Code copié !', 'Colle-le dans Notes, un mail ou un message à toi-même pour le garder.'] : 'La copie a échoué sur cet appareil.');
+  }
+}
+function pasteBox(){
+  return new Promise(res => {
+    const el = panel(`<div class="ptitle">Importer une copie</div><p class="bdesc">Colle le code de sauvegarde (il commence par LUMI1:), ou choisis le fichier exporté.</p>
+      <textarea class="bkta" rows="6" placeholder="LUMI1:…"></textarea><div class="bkbtns"><label class="bkbtn">Choisir un fichier<input type="file" accept=".txt,.json,text/plain" hidden></label><button class="bkbtn ok">Importer</button><button class="bkbtn">Annuler</button></div>`, 'bag');
+    const ta = el.querySelector('textarea'), done = v => { popHandler(h); el.remove(); res(v); }, h = k => { if (k === 'B') done(null); };
+    ta.addEventListener('keydown', e => e.stopPropagation());
+    el.querySelector('input').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { ta.value = r.result; }; r.readAsText(f); });
+    const bs = el.querySelectorAll('button'); bs[0].addEventListener('click', () => done(ta.value)); bs[1].addEventListener('click', () => done(null));
+    pushHandler(h); setTimeout(() => ta.focus(), 50);
+  });
+}
+async function importBackup(){
+  const txt = await pasteBox(); if (txt === null) return false;
+  const o = parseBackup(txt);
+  if (!o){ await say('Ce code n\'est pas une sauvegarde Lumiterra valide.'); return false; }
+  const sv = o.save, info = `${sv.name || 'Dresseur'} — ${(sv.badges||0)} badges, ${Object.keys(sv.caught||{}).length} capturées (copie du ${new Date(o.date).toLocaleDateString('fr-FR')})`;
+  if (await ask(`Charger cette partie ? ${info}. La partie actuelle de cet appareil sera remplacée.`, ['Charger','Annuler']) !== 0) return false;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(sv)); } catch(e){ await say('Impossible d\'écrire la sauvegarde.'); return false; }
+  if (Array.isArray(o.coffre) && o.coffre.length){ const cur = vaultLoad(), seen = new Set(cur.map(m => JSON.stringify(m))); o.coffre.forEach(m => { if (!seen.has(JSON.stringify(m)) && cur.length < VAULT_MAX) cur.push(m); }); vaultSave(cur); }
+  await say('Partie importée ! Le jeu redémarre.'); location.reload(); return true;
+}
+async function backupMenu(){
+  syncPos(); const ok = saveGame();
+  const days = S.lastBackup ? Math.floor((Date.now() - S.lastBackup) / 86400000) : null;
+  const c = await menu(['Exporter une copie de ma partie', 'Importer une copie', 'Fermer'], {cls:'side', title: (ok ? 'Partie sauvegardée sur cet appareil. ' : 'La sauvegarde a échoué ! ') + (days === null ? 'Aucune copie exportée pour l\'instant.' : `Dernière copie : il y a ${days} jour${days>1?'s':''}.`)});
+  if (c === 0) await exportBackup();
+  if (c === 1) await importBackup();
 }
 
 // ====================== LUMITERRA — BOUTIQUE, ÉDITION COMPLÈTE, ACHATS INTÉGRÉS ======================
