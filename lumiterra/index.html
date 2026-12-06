@@ -3434,7 +3434,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '25 · 6 déc. 02:17';
+const GAME_VERSION = '26 · 6 déc. 02:30';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -6555,6 +6555,15 @@ wildMon = function(id, lvl){ const m = _wildMonGod(id, lvl), a = M && M.def && M
   if (a && a.floor >= ABYSS_GOD){ transformMon(m, {alpha:true, shiny:true, perfect:true}); setLevel(m, godLevel(a.floor, true)); } return m; };
 const _alphaBattleGod = alphaBattle;
 alphaBattle = function(n, flag, lvl){ const a = M && M.def && M.def.abyss; return _alphaBattleGod(n, flag, a && a.floor >= ABYSS_GOD ? godLevel(a.floor) + 10 : lvl); };
+// légendaires : Archéon (rare) dès l'étage 100, tous les légendaires à partir de 1000
+const ALL_LEGENDS = SPECIES.map((sp, i) => i).filter(i => i > 0 && i <= DEX_N && SPECIES[i] && SPECIES[i].leg);
+const _abyssLegendGod = abyssLegend;
+abyssLegend = function(r){ const rr = r || Math.random, a = M && M.def && M.def.abyss, f = a ? a.floor : 0;
+  if (f >= ABYSS_GOD) return ALL_LEGENDS[Math.floor(rr() * ALL_LEGENDS.length)];
+  if (f >= 100 && rr() < 0.08) return ARCHEON;
+  return _abyssLegendGod(rr); };
+const _abyssOddsGod = abyssOdds;
+abyssOdds = function(f){ const o = _abyssOddsGod(f); if (f >= ABYSS_GOD) o.legend = 0.35; return o; };
 const _genAbyssGod = genAbyss;
 genAbyss = function(id){
   const m = _genAbyssGod(id);
