@@ -267,6 +267,9 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
 
 .pcswap .pcc{border-color:#e0a020;box-shadow:0 0 0 calc(var(--u)*1.5) #e0a020;animation:pcpulse .8s infinite alternate}@keyframes pcpulse{to{opacity:.6}}
 
+.perfstar{color:#2a7ae0;font-weight:900;margin-left:.15em}.alphamini{color:#d03030;font-weight:900;margin-left:.15em}.perfline{font-size:.7em;font-weight:700;color:#2a7ae0}
+.pciv{right:2px;top:34%;bottom:auto;font-size:.62em;color:#fff;background:#2a7ae0;border-radius:50%;width:1.35em;height:1.35em;display:flex;align-items:center;justify-content:center;line-height:1}
+
 </style>
 </head>
 <body>
@@ -2882,7 +2885,8 @@ function fusionName(a, b){
 function fusionSpecies(a, b){
   const A = SPECIES[a], Bs = SPECIES[b];
   const x = Array.from(new Set(A.s.x.concat(Bs.s.x))).slice(0, 5);
-  return { n: fusionName(a,b), t: A.t, t2: Bs.t !== A.t ? Bs.t : undefined, b: A.b.map((v,i) => Math.min(150, Math.round((v + Bs.b[i]) / 2 * 1.12))), cr: 45, stage: 3, fusion:true, fa:a, fb:b,
+  const lg = !!(A.leg || Bs.leg);
+  return { n: fusionName(a,b), t: A.t, t2: Bs.t !== A.t ? Bs.t : undefined, b: A.b.map((v,i) => Math.min(lg ? 170 : 150, Math.round((v + Bs.b[i]) / 2 * 1.12))), cr: lg ? 3 : 45, stage: 3, fusion:true, legFusion: lg, fa:a, fb:b,
     s: { sh: A.s.sh, c: Bs.s.c, c2: A.s.c2, x, iris: shade(Bs.s.c, -0.4) },
     d: `Fusion de ${A.n} et de ${Bs.n}, née à l'autel de Dunéa. Elle hérite du corps de l'un et des couleurs de l'autre.` };
 }
@@ -2903,10 +2907,10 @@ learnset = function(id){
   if (sp && sp.fusion){ const all = _learnset2(sp.fa).concat(_learnset2(sp.fb)); all.sort((x,y) => x[0]-y[0]); return all; }
   return _learnset2(id);
 };
-const canFuse = m => m && !SPECIES[m.id].leg && !SPECIES[m.id].fusion && m.id !== MORPHIX;
+const canFuse = m => m && !SPECIES[m.id].fusion && m.id !== MORPHIX;
 async function fusionTalk(){
   await say(['Alchimiste Nova : Bienvenue à l\'Autel de Fusion.', 'Je peux unir deux créatures en une seule, unique au monde.', 'La première donne sa silhouette et son type, la seconde ses couleurs et son second type. Leurs capacités se mélangent.']);
-  if (S.party.filter(canFuse).length < 2){ await say('Alchimiste Nova : Il te faut deux créatures non légendaires dans ton équipe (Morphix et les fusions ne peuvent pas fusionner).'); return; }
+  if (S.party.filter(canFuse).length < 2){ await say('Alchimiste Nova : Il te faut deux créatures dans ton équipe (Morphix et les fusions ne peuvent pas fusionner). Même deux légendaires peuvent fusionner !'); return; }
   const a = await partyScreen({title:'Fusion — 1ʳᵉ créature (silhouette)', filter: canFuse}); if (a < 0) return;
   const b = await partyScreen({title:'Fusion — 2ᵉ créature (couleurs)', filter: m => canFuse(m) && m !== S.party[a]}); if (b < 0 || b === a) return;
   const ma = S.party[a], mb = S.party[b];
@@ -3718,6 +3722,10 @@ function monImg(id, size, back){ return monCanvas(id, back, size*2).toDataURL();
 const IMG_CACHE = {};
 function monSrc(id, back, shiny){ const k = id+(back?'b':'')+(shiny?'s':''); return IMG_CACHE[k] || (IMG_CACHE[k] = monCanvas(id, back, 192, shiny).toDataURL()); }
 const STAR = '<span class="shinystar" title="Chromatique">✦</span>';
+const isPerfect = m => !!(m && m.iv && m.iv.length && m.iv.every(v => v >= 15));
+const PERF = '<span class="perfstar" title="Potentiel parfait">★</span>';
+const ALPHA_T = '<span class="alphamini" title="Alpha">α</span>';
+const monMarks = m => (m.shiny ? STAR : '') + (m.alpha ? ALPHA_T : '') + (isPerfect(m) ? PERF : '');
 
 // Équipe : retourne l'index choisi, ou -1
 async function partyScreen(opts){
@@ -3728,7 +3736,7 @@ async function partyScreen(opts){
   };
   draw();
   const items = S.party.map((m) => { const st = calcStats(m);
-    return { html: `<img src="${monSrc(m.id,false,m.shiny)}"><div class="pinfo"><div><b>${monName(m)}</b>${m.shiny?STAR:''} <span class="lv">Nv.${m.lvl}</span> ${stTag(m)}${m.item ? ` <span class="held">${ITEMS[m.item].n}</span>` : ''}</div>${hpBar(m.hp, st.hp)}<div class="hpt">${m.hp}/${st.hp} PV</div></div>`,
+    return { html: `<img src="${monSrc(m.id,false,m.shiny)}"><div class="pinfo"><div><b>${monName(m)}</b>${monMarks(m)} <span class="lv">Nv.${m.lvl}</span> ${stTag(m)}${m.item ? ` <span class="held">${ITEMS[m.item].n}</span>` : ''}</div>${hpBar(m.hp, st.hp)}<div class="hpt">${m.hp}/${st.hp} PV</div></div>`,
       disabled: opts.filter ? !opts.filter(m) : false }; });
   const r = await menu(items, {cls:'plist', parent:el, cancel: opts.cancel!==false, allowDisabled: !!opts.allowDisabled});
   el.remove(); return r;
@@ -3737,7 +3745,7 @@ function summaryScreen(m){
   return new Promise(resolve => {
     const sp = SPECIES[m.id], st = calcStats(m);
     const next = m.lvl>=MAX_LVL ? 0 : xpFor(m.lvl+1) - m.xp;
-    const el = panel(`<div class="sum"><div class="sl"><img src="${monSrc(m.id,false,m.shiny)}"><div><b>${sp.n}</b>${m.shiny?STAR:''} Nv.${m.lvl}</div>${typeTag(sp.t)} ${stTag(m)}
+    const el = panel(`<div class="sum"><div class="sl"><img src="${monSrc(m.id,false,m.shiny)}"><div><b>${sp.n}</b>${monMarks(m)} Nv.${m.lvl}</div>${isPerfect(m) ? '<div class="perfline">★ Potentiel parfait</div>' : ''}${typeTag(sp.t)} ${stTag(m)}
       <div class="xp">XP avant Nv.${m.lvl+1} : ${next}</div><div class="xp">${evoText(m.id)}</div>
       <div class="xp"><b>Talent : ${abilName(m)}</b> — ${ABIL[abilityOf(m)].d}</div><div class="xp"><b>Objet :</b> ${m.item ? ITEMS[m.item].n : 'aucun'}</div></div>
       <div class="sr"><table>
@@ -3992,7 +4000,7 @@ function pcCell(m, sel, picked){
   return `<div class="pcc${sel?' sel':''}${picked?' picked':''}${sp.leg?' leg':''}${m.shiny?' shiny':''}" style="--tc:${tc}">
     <img src="${monSrc(m.id,false,m.shiny)}" alt="">
     <span class="pclv">${m.lvl}</span>
-    ${m.shiny ? '<span class="pcsh">✦</span>' : ''}${m.alpha ? '<span class="pcal">α</span>' : ''}${m.item ? '<span class="pcit"></span>' : ''}${perfect ? '<span class="pciv">★</span>' : ''}
+    ${m.shiny ? '<span class="pcsh">✦</span>' : ''}${m.alpha ? '<span class="pcal">α</span>' : ''}${m.item ? '<span class="pcit"></span>' : ''}${perfect ? '<span class="pciv" title="Potentiel parfait">★</span>' : ''}
     ${m.hp <= 0 ? '<span class="pcko">K.O.</span>' : ''}${picked ? '<span class="pcpick">✓</span>' : ''}</div>`;
 }
 function pcScreen(){
@@ -4023,8 +4031,8 @@ function pcScreen(){
       if (swapFrom >= 0) info = `<b>Changer de place :</b> touche la créature de l'équipe à échanger avec ${monName(S.party[swapFrom])}. (B pour annuler)`;
       else if (multi) info = picked.size ? `<b>${picked.size} sélectionnée${picked.size>1?'s':''}</b> — A ou « Actions » pour agir sur la sélection.` : '<i>Touche les créatures de la boîte pour les sélectionner.</i>';
       else if (m){ const sp = SPECIES[m.id];
-        info = `<b>${sp.n}</b>${m.shiny ? STAR : ''}${m.alpha ? ' <span class="alphatag">Alpha</span>' : ''} · Nv.${m.lvl} ${monTypes(m.id).map(typeTag).join(' ')} ${stTag(m)}${D[m.id] > 1 ? ` <span class="pcdup">×${D[m.id]}</span>` : ''}<br>
-          <span class="pcmeta">Talent : ${abilName(m)}${m.item ? ' · Objet : ' + ITEMS[m.item].n : ''}${(m.iv||[]).every(v => v >= 15) ? ' · Potentiel parfait' : ''}${sp.leg ? ' · Légendaire' : ''}</span>`; }
+        info = `<b>${sp.n}</b>${m.shiny ? STAR : ''}${m.alpha ? ' <span class="alphatag">Alpha</span>' : ''}${isPerfect(m) ? PERF : ''} · Nv.${m.lvl} ${monTypes(m.id).map(typeTag).join(' ')} ${stTag(m)}${D[m.id] > 1 ? ` <span class="pcdup">×${D[m.id]}</span>` : ''}<br>
+          <span class="pcmeta">Talent : ${abilName(m)}${m.item ? ' · Objet : ' + ITEMS[m.item].n : ''}${sp.leg ? ' · Légendaire' : ''}</span>`; }
       const nf = nFilters();
       el.innerHTML = `<div class="pctop"><div class="ptitle">PC — ${S.box.length} créature${S.box.length>1?'s':''} rangée${S.box.length>1?'s':''}${nf ? ` · ${LIST.length} affichée${LIST.length>1?'s':''}` : ''}</div></div>
         <div class="pclabel">Équipe</div>
@@ -4062,6 +4070,7 @@ function pcScreen(){
       try {
         const sel = () => [...picked];
         const opts = [[`Tout sélectionner (${LIST.length} affichées)`,'all'], ['Sélectionner les doublons (garder le meilleur de chaque)','dups']];
+        if (picked.size && typeof STORE !== 'undefined' && !STORE) opts.push(['Admin : Alpha / chromatique / potentiel','adm']);
         if (picked.size) opts.push([`Prendre dans l'équipe (${Math.min(picked.size, 6 - S.party.length)} place${6 - S.party.length > 1 ? 's' : ''})`,'take'], ['Retirer les objets tenus','items'], [`Relâcher (${picked.size})`,'rel'], ['Vider la sélection','clear']);
         opts.push(['Annuler','x']);
         const c = await menu(opts.map(o => o[0]), {cls:'side', title: picked.size ? `${picked.size} créature${picked.size>1?'s':''} sélectionnée${picked.size>1?'s':''}` : 'Sélection multiple'});
@@ -4091,6 +4100,7 @@ function pcScreen(){
           }
         }
         if (k === 'clear') picked.clear();
+        if (k === 'adm') await adminTransform([...picked]);
       } finally { acting = false; pushHandler(h); draw(); }
     }
     async function act(){
@@ -5427,6 +5437,8 @@ function drawBattle(){
     c.fillStyle='#24203a'; c.font='800 8.5px -apple-system, "Segoe UI", sans-serif'; c.textAlign='left'; c.fillText(monName(m), x+10, y+11);
     let ix = x + 12 + c.measureText(monName(m)).width;
     if (m.shiny){ c.fillStyle='#e8a010'; c.font='900 8px sans-serif'; c.fillText('✦', ix, y+11); ix += 9; }
+    if (m.alpha){ c.fillStyle='#d03030'; c.font='900 8px sans-serif'; c.fillText('α', ix, y+11); ix += 7; }
+    if (isPerfect(m)){ c.fillStyle='#2a7ae0'; c.font='900 7.5px sans-serif'; c.fillText('★', ix, y+11); ix += 8; }
     if (!showHp && !B.trainer && S.caught[baseForm(m.id)===m.id ? m.id : m.id]){ const g = c.createRadialGradient(ix+2, y+6, 0.3, ix+3, y+7.5, 3.6); g.addColorStop(0,'#ff9a8a'); g.addColorStop(1,'#b81e1e'); c.fillStyle=g; c.beginPath(); c.arc(ix+3, y+7.6, 3.2, Math.PI, 0); c.fill(); c.fillStyle='#f4f4f8'; c.beginPath(); c.arc(ix+3, y+7.6, 3.2, 0, Math.PI); c.fill(); c.strokeStyle='#2a2638'; c.lineWidth=0.6; c.beginPath(); c.arc(ix+3, y+7.6, 3.2, 0, 7); c.moveTo(ix-0.2, y+7.6); c.lineTo(ix+6.2, y+7.6); c.stroke(); c.fillStyle='#fff'; c.beginPath(); c.arc(ix+3,y+7.6,1,0,7); c.fill(); c.stroke(); }
     c.textAlign='right'; c.font='700 7px -apple-system, "Segoe UI", sans-serif'; c.fillStyle='#5a5470'; c.fillText('Nv.'+m.lvl, x+97, y+11);
     if (m.st){ const col={brn:'#e86a2a',psn:'#a04ad0',par:'#d8b020',slp:'#8a8a9a'}[m.st]; c.fillStyle=col; roundRect(c,x+10,y+14,16,7,2); c.fill(); c.fillStyle='#fff'; c.font='800 5px sans-serif'; c.textAlign='center'; c.fillText(ST_NAMES[m.st], x+18, y+19.3); }
@@ -5522,7 +5534,6 @@ async function adminMenu(){
     if (i === 11){
       const a = await speciesPicker('Fusion — 1ʳᵉ créature (silhouette)'); if (!a) continue;
       const b = await speciesPicker('Fusion — 2ᵉ créature (couleurs)'); if (!b) continue;
-      if (SPECIES[a].leg || SPECIES[b].leg){ await say('Les légendaires ne peuvent pas fusionner.'); continue; }
       const lvl = await numberInput('Niveau de la fusion', 30, 1, MAX_LVL); if (lvl === null) continue;
       const fid = newFusionId(a, b), m = makeMon(fid, lvl); S.fusionCount = (S.fusionCount||0)+1;
       (S.party.length < 6 ? S.party : S.box).push(m); await say(`${SPECIES[fid].n} (Nv.${lvl}) a été créé !`);
@@ -6520,6 +6531,29 @@ abyssStairs = async function(floor, seed, bossId, boss){
   return _stairsDeep(floor, seed, bossId, boss);
 };
 
+// ---------------- étage 1000 : tout est Alpha, chromatique et parfait ----------------
+const ABYSS_GOD = 1000;
+function transformMon(m, o){
+  if (o.alpha !== undefined) m.alpha = o.alpha;
+  if (o.shiny !== undefined){ m.shiny = o.shiny; if (o.shiny) S.shinies[m.id] = 1; }
+  if (o.perfect){ const h0 = calcStats(m).hp; m.iv = [15,15,15,15]; m.hp = Math.min(calcStats(m).hp, Math.max(0, m.hp + calcStats(m).hp - h0)); }
+  return m;
+}
+const _wildMonGod = wildMon;
+wildMon = function(id, lvl){ const m = _wildMonGod(id, lvl), a = M && M.def && M.def.abyss;
+  if (a && a.floor >= ABYSS_GOD){ transformMon(m, {alpha:true, shiny:true, perfect:true}); m.hp = calcStats(m).hp; } return m; };
+const _genAbyssGod = genAbyss;
+genAbyss = function(id){
+  const m = _genAbyssGod(id);
+  if (m && m.abyss && m.abyss.floor >= ABYSS_GOD){
+    m.npcs.forEach(n => { if (n.alpha) n.shiny = true; });
+    m.trainers.forEach(t => { const team = t.team; if (!team) return;
+      Object.defineProperty(t, 'mons', {configurable:true, get: () => team.map(([sid2, l, it]) => { const x = makeMon(sid2, l, {shiny:true}); transformMon(x, {alpha:true, perfect:true}); x.hp = calcStats(x).hp; if (it) x.item = it; return x; })}); });
+    m.name = `Abysses — étage ${m.abyss.floor} ✦α★`;
+  }
+  return m;
+};
+
 // ---------------- objets spéciaux (sac) ----------------
 async function useDeepItem(k){
   const it = ITEMS[k];
@@ -6788,19 +6822,35 @@ TROPHIES.push(
 );
 
 // ---------------- ADMIN ----------------
+const TRANSFORMS = [['Alpha', {alpha:true}], ['Chromatique', {shiny:true}], ['Alpha + chromatique', {alpha:true, shiny:true}], ['Potentiel parfait', {perfect:true}],
+  ['Tout : Alpha + chromatique + parfait', {alpha:true, shiny:true, perfect:true}], ['Retirer Alpha', {alpha:false}], ['Retirer chromatique', {shiny:false}]];
+async function adminTransform(list){
+  if (!list){
+    const sc = await menu([`Équipe (${S.party.length})`, `PC (${S.box.length})`, `Tout (${S.party.length + S.box.length})`], {cls:'side admin', title:'Quelles créatures ?'}); if (sc < 0) return;
+    list = sc === 0 ? S.party : sc === 1 ? S.box : S.party.concat(S.box);
+  }
+  const t = await menu(TRANSFORMS.map(x => x[0]), {cls:'side admin', title:`Transformer ${list.length} créature${list.length>1?'s':''}`}); if (t < 0) return;
+  list.forEach(m => transformMon(m, TRANSFORMS[t][1]));
+  await say(`${list.length} créature${list.length>1?'s':''} : ${TRANSFORMS[t][0].toLowerCase()} !`); checkTrophies();
+}
 async function adminDeep(){
   while (true){
     const v = await menu([`Éclats abyssaux (${S.abyssCoins||0} ${COIN})`, 'Fossiles et ADN (1 de chaque + 20 traces)', 'Objets des Abysses (leurres, pierres chroma, œuf ancestral)',
       'Surf (CS Surf + Surf appris par le 1ᵉʳ)', `Abysses : record et reprise (${(S.abyss && S.abyss.best)||0})`, `Niveau ${MAX_LVL} pour toute l'équipe`,
-      `Village : rang 3 et bâtiments niveau 5`, 'Téléporter à la Mer d\'Écume', 'Retour'], {cls:'side admin', title:'Abysses, fossiles, surf, village'});
-    if (v < 0 || v === 8) return;
+      `Village : rang 3 et bâtiments niveau 5`, 'Téléporter à la Mer d\'Écume', 'Transformer mes créatures (Alpha, chromatique, potentiel)', 'Aller à un étage des Abysses', 'Retour'], {cls:'side admin', title:'Abysses, fossiles, surf, village'});
+    if (v < 0 || v === 10) return;
+    if (v === 8) await adminTransform();
+    if (v === 9){ const n = await numberInput('Étage des Abysses (1000 et plus : tout est Alpha, chromatique et parfait)', Math.max(1, (S.abyss && S.abyss.best)||1), 1, 9999); if (n === null) continue;
+      ensureMeta(); S.abyss = S.abyss || {best:0, check:0}; S.abyss.seed = 1 + rnd(99999); S.surfing = false;
+      Object.keys(S.flags).forEach(k => { if (k.startsWith('ab_')) delete S.flags[k]; }); Object.keys(S.defeated).forEach(k => { if (k.startsWith('ab_')) delete S.defeated[k]; });
+      await fadeTo(async () => gotoAbyss(n, S.abyss.seed)); return; }
     if (v === 0){ const n = await numberInput('Éclats abyssaux', S.abyssCoins||0, 0, 999999); if (n !== null) S.abyssCoins = n; }
     if (v === 1){ Object.keys(FOSSIL_SPECIES).forEach(k => S.bag[k] = (S.bag[k]||0) + 1); S.bag.traceadn = (S.bag.traceadn||0) + 20; await say('Tu reçois 3 fossiles et 20 traces d\'ADN.'); }
     if (v === 2){ ['leurrealpha','pierrechroma'].forEach(k => S.bag[k] = (S.bag[k]||0) + 5); S.bag.oeufancestral = (S.bag.oeufancestral||0) + 1; await say('Tu reçois 5 Leurres Alpha, 5 Pierres Chroma et 1 Œuf Ancestral.'); }
     if (v === 3){ S.bag.cssurf = 1; ensureMeta(); S.flags.cssurf = 1; const m = S.party[0];
       if (m && !m.moves.some(x => x.id === 'surf')){ if (m.moves.length >= 4) m.moves[3] = {id:'surf', pp:15}; else m.moves.push({id:'surf', pp:15}); }
       await say(m ? `${monName(m)} connaît Surf. Fais face à l'eau et appuie sur A.` : 'CS Surf ajoutée au sac.'); }
-    if (v === 4){ S.abyss = S.abyss || {best:0, check:0}; const n = await numberInput('Record des Abysses (étage)', S.abyss.best, 0, 999); if (n === null) continue;
+    if (v === 4){ S.abyss = S.abyss || {best:0, check:0}; const n = await numberInput('Record des Abysses (étage)', S.abyss.best, 0, 9999); if (n === null) continue;
       S.abyss.best = n; S.abyss.check = Math.floor(n/10)*10; await say(`Record : étage ${n}. Reprise possible à l'étage ${S.abyss.check+1}.`); }
     if (v === 5){ S.party.forEach(m => { m.lvl = MAX_LVL; m.xp = xpFor(MAX_LVL); m.hp = calcStats(m).hp; }); await say(`Toute l'équipe est au niveau ${MAX_LVL} !`); checkTrophies(); }
     if (v === 6){ ensureVillage(); S.village.rank = 3; ensureVillage(); S.village.slots.forEach(sl => { if (sl) sl.lvl = VMAXLVL; }); await say('Le village est au rang 3 et tous ses bâtiments sont au niveau 5.'); refreshVillage(); }
