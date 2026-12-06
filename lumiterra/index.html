@@ -252,6 +252,17 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
   .pcgrid{grid-template-columns:repeat(10,1fr)}
 }
 
+.pctools{display:flex;gap:calc(var(--u)*1.5);flex-wrap:wrap;font-size:.7em}
+.pctools button{font:inherit;font-size:.9em;font-weight:600;border:calc(var(--u)*1) solid #c8c0e0;background:#fffdf4;border-radius:calc(var(--u)*4);padding:calc(var(--u)*1.2) calc(var(--u)*3);color:#4a3a8a}
+.pctools button.on{background:#4a3a8a;color:#fff;border-color:#4a3a8a}
+.pctools .pcacts{background:#e04848;color:#fff;border-color:#c03030}
+.pcfilt{display:flex;flex-wrap:wrap;gap:calc(var(--u)*1.5);padding:calc(var(--u)*2);background:rgba(255,255,255,.55);border-radius:calc(var(--u)*3);align-items:center}
+.pcsearch{font:inherit;font-size:.62em;padding:calc(var(--u)*1.4) calc(var(--u)*3);border-radius:calc(var(--u)*6);border:calc(var(--u)*1) solid #c8c0e0;width:calc(var(--u)*34);background:#fff}
+.pcc.picked{border-color:#2a9a5a;box-shadow:0 0 0 calc(var(--u)*1) #2a9a5a,inset 0 calc(var(--u)*-2) 0 var(--tc,transparent);background:#e8f8ec}
+.pcpick{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46%;height:46%;border-radius:50%;background:rgba(42,154,90,.88);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:.9em}
+.pcdup{font-size:.85em;font-weight:800;color:#c05a00;background:#fff0d8;border-radius:calc(var(--u)*3);padding:0 calc(var(--u)*2)}
+.pcempty{text-align:center;font-size:.65em;color:#6a6080;font-style:italic}
+
 </style>
 </head>
 <body>
@@ -3846,7 +3857,7 @@ function dexScreen(){
       <div class="dexfilters types">${Object.keys(TYPES).map(t => `<button class="dchip tchip" data-t="${t}" style="--tc:${TYPES[t].c}">${TYPES[t].n}</button>`).join('')}</div>
       <div class="dexgrid"></div><div class="dexinfo">Touche une créature pour voir sa fiche.</div>`, 'dex');
     const grid = el.querySelector('.dexgrid'), info = el.querySelector('.dexinfo'), search = el.querySelector('.dexsearch');
-    let mode = 'all', type = null, q = '', sel = 1, visible = [];
+    const modes = new Set(), types = new Set(); let q = '', sel = 1, visible = [];
     const cells = {};
     for (let id=1; id<=total; id++){
       const c = document.createElement('div'); c.className = 'dc' + (S.caught[id]?' got':'') + (SPECIES[id].leg?' leg':'') + (S.shinies && S.shinies[id] ? ' shiny' : '');
@@ -3858,14 +3869,14 @@ function dexScreen(){
     const canEvolve = id => { const sp = SPECIES[id]; return S.caught[id] && ((sp.evo && !S.caught[sp.evo[1]]) || (sp.evoTrade && !S.caught[sp.evoTrade]) || (sp.evoItem && Object.values(sp.evoItem).some(t => !S.caught[t]))); };
     function match(id){
       const sp = SPECIES[id];
-      if (mode === 'got' && !S.caught[id]) return false;
-      if (mode === 'miss' && S.caught[id]) return false;
-      if (mode === 'leg' && !sp.leg) return false;
-      if (mode === 'fossil' && !sp.fossil) return false;
-      if (mode === 'shiny' && !(S.shinies && S.shinies[id])) return false;
-      if (mode === 'trade' && !(sp.tradeOnly || sp.evoTrade)) return false;
-      if (mode === 'evo' && !canEvolve(id)) return false;
-      if (type && !(S.seen[id] && monTypes(id).includes(type))) return false;
+      if (modes.has('got') && !S.caught[id]) return false;
+      if (modes.has('miss') && S.caught[id]) return false;
+      if (modes.has('leg') && !sp.leg) return false;
+      if (modes.has('fossil') && !sp.fossil) return false;
+      if (modes.has('shiny') && !(S.shinies && S.shinies[id])) return false;
+      if (modes.has('trade') && !(sp.tradeOnly || sp.evoTrade)) return false;
+      if (modes.has('evo') && !canEvolve(id)) return false;
+      if (types.size && !(S.seen[id] && monTypes(id).some(t => types.has(t)))) return false;
       if (q){ const n = q.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
         const nm = S.seen[id] ? sp.n.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase() : '';
         if (!(nm.includes(n) || String(id) === n.replace(/^0+/,''))) return false; }
@@ -3884,8 +3895,11 @@ function dexScreen(){
       if (!S.seen[sel]) info.innerHTML = `<b>N°${String(sel).padStart(3,'0')} — ???</b><br>Pas encore rencontrée.${sp.tradeOnly ? ' <i>Elle n\'apparaît que par échange.</i>' : ''}`;
       else info.innerHTML = `<b>N°${String(sel).padStart(3,'0')} — ${sp.n}</b> ${monTypes(sel).map(typeTag).join(' ')} ${S.caught[sel]?'✔︎ capturé':'vu'}<br>${S.caught[sel] ? sp.d + '<br><i>' + evoText(sel) + '</i>' : 'Capture-la pour en savoir plus.'}`;
     }
-    el.querySelectorAll('.dchip[data-m]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); mode = b.dataset.m; el.querySelectorAll('.dchip[data-m]').forEach(x => x.classList.toggle('on', x === b)); apply(); }));
-    el.querySelectorAll('.tchip').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); type = type === b.dataset.t ? null : b.dataset.t; el.querySelectorAll('.tchip').forEach(x => x.classList.toggle('on', x.dataset.t === type)); apply(); }));
+    const syncChips = () => { el.querySelectorAll('.dchip[data-m]').forEach(x => x.classList.toggle('on', x.dataset.m === 'all' ? !modes.size : modes.has(x.dataset.m))); el.querySelectorAll('.tchip').forEach(x => x.classList.toggle('on', types.has(x.dataset.t))); };
+    el.querySelectorAll('.dchip[data-m]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); const k = b.dataset.m;
+      if (k === 'all'){ modes.clear(); types.clear(); } else if (modes.has(k)) modes.delete(k); else { modes.add(k); if (k === 'got') modes.delete('miss'); if (k === 'miss') modes.delete('got'); }
+      syncChips(); apply(); }));
+    el.querySelectorAll('.tchip').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); const t = b.dataset.t; types.has(t) ? types.delete(t) : types.add(t); syncChips(); apply(); }));
     search.addEventListener('input', () => { q = search.value.trim(); apply(); });
     search.addEventListener('keydown', e => e.stopPropagation());
     apply();
@@ -3958,44 +3972,119 @@ async function shopScreen(list){
 }
 // ---------------- PC : boîtes en grille de miniatures ----------------
 const BOX_SIZE = 30;
-const PC_SORTS = [['Ordre de capture', null], ['Numéro', (a,b) => a.id - b.id], ['Niveau', (a,b) => b.lvl - a.lvl], ['Type', (a,b) => SPECIES[a.id].t.localeCompare(SPECIES[b.id].t) || a.id - b.id], ['Chromatiques d\'abord', (a,b) => (b.shiny?1:0) - (a.shiny?1:0) || a.id - b.id]];
-function pcCell(m, sel){
+const dupCounts = () => { const c = {}; S.box.concat(S.party).forEach(m => c[m.id] = (c[m.id]||0) + 1); return c; };
+const monScore = m => (m.shiny ? 1e6 : 0) + (m.alpha ? 5e5 : 0) + (m.iv||[]).reduce((a,b) => a+b, 0) * 1000 + m.lvl;
+const PC_SORTS = [['Ordre de capture', null], ['Numéro', (a,b) => a.id - b.id], ['Niveau', (a,b) => b.lvl - a.lvl], ['Type', (a,b) => SPECIES[a.id].t.localeCompare(SPECIES[b.id].t) || a.id - b.id], ['Chromatiques d\'abord', (a,b) => (b.shiny?1:0) - (a.shiny?1:0) || a.id - b.id],
+  ['Doublons d\'abord', (a,b,D) => ((D[b.id]>1) - (D[a.id]>1)) || (D[b.id] - D[a.id]) || a.id - b.id || monScore(b) - monScore(a)]];
+const PC_FLAGS = [['dup','Doublons', (m,D) => D[m.id] > 1], ['shiny','Chromatiques', m => m.shiny], ['alpha','Alphas', m => m.alpha], ['leg','Légendaires', m => SPECIES[m.id].leg],
+  ['fossil','Fossiles', m => SPECIES[m.id].fossil], ['perfect','Potentiel parfait', m => (m.iv||[]).every(v => v >= 15)], ['item','Avec objet', m => !!m.item],
+  ['l100','Niveau 100+', m => m.lvl >= 100], ['evo','Peut évoluer', m => { const sp = SPECIES[m.id]; return !!(sp.evo || sp.evoItem || sp.evoTrade); }]];
+const PCV = {sortI:0, flags:new Set(), types:new Set(), q:''};
+function pcCell(m, sel, picked){
   if (!m) return `<div class="pcc empty${sel?' sel':''}"></div>`;
   const sp = SPECIES[m.id], tc = TYPES[sp.t].c, perfect = (m.iv||[]).every(v => v >= 15);
-  return `<div class="pcc${sel?' sel':''}${sp.leg?' leg':''}${m.shiny?' shiny':''}" style="--tc:${tc}">
+  return `<div class="pcc${sel?' sel':''}${picked?' picked':''}${sp.leg?' leg':''}${m.shiny?' shiny':''}" style="--tc:${tc}">
     <img src="${monSrc(m.id,false,m.shiny)}" alt="">
     <span class="pclv">${m.lvl}</span>
     ${m.shiny ? '<span class="pcsh">✦</span>' : ''}${m.alpha ? '<span class="pcal">α</span>' : ''}${m.item ? '<span class="pcit"></span>' : ''}${perfect ? '<span class="pciv">★</span>' : ''}
-    ${m.hp <= 0 ? '<span class="pcko">K.O.</span>' : ''}</div>`;
+    ${m.hp <= 0 ? '<span class="pcko">K.O.</span>' : ''}${picked ? '<span class="pcpick">✓</span>' : ''}</div>`;
 }
 function pcScreen(){
   return new Promise(resolve => {
-    let box = 0, sortI = 0, cur = {zone:'box', i:0};
+    let box = 0, cur = {zone:'box', i:0}, multi = false, showF = false;
+    const picked = new Set();
     const el = panel('', 'pcp');
-    const boxCount = () => Math.max(1, Math.ceil((S.box.length + 1) / BOX_SIZE));
-    const sorted = () => { const f = PC_SORTS[sortI][1]; return f ? S.box.slice().sort(f) : S.box.slice(); };
-    const curMon = () => cur.zone === 'party' ? S.party[cur.i] : sorted()[box*BOX_SIZE + cur.i];
+    const nFilters = () => PCV.flags.size + PCV.types.size + (PCV.q ? 1 : 0);
+    const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+    function view(){
+      const D = dupCounts(), f = PC_SORTS[PCV.sortI][1];
+      let list = S.box.filter(m => {
+        for (const k of PCV.flags){ const fl = PC_FLAGS.find(x => x[0] === k); if (fl && !fl[2](m, D)) return false; }
+        if (PCV.types.size && !monTypes(m.id).some(t => PCV.types.has(t))) return false;
+        if (PCV.q && !norm(monName(m) + ' ' + SPECIES[m.id].n).includes(norm(PCV.q))) return false;
+        return true; });
+      if (f) list = list.slice().sort((a,b) => f(a,b,D));
+      return list;
+    }
+    let LIST = [];
+    const boxCount = () => Math.max(1, Math.ceil((LIST.length + (nFilters() ? 0 : 1)) / BOX_SIZE));
+    const curMon = () => cur.zone === 'party' ? S.party[cur.i] : LIST[box*BOX_SIZE + cur.i];
     function draw(){
+      LIST = view(); [...picked].forEach(m => { if (!S.box.includes(m)) picked.delete(m); });
       box = Math.min(box, boxCount()-1);
-      const list = sorted(), page = list.slice(box*BOX_SIZE, (box+1)*BOX_SIZE), m = curMon();
+      const page = LIST.slice(box*BOX_SIZE, (box+1)*BOX_SIZE), m = curMon(), D = dupCounts();
       let info = '<i>Case vide.</i>';
-      if (m){ const sp = SPECIES[m.id];
-        info = `<b>${sp.n}</b>${m.shiny ? STAR : ''}${m.alpha ? ' <span class="alphatag">Alpha</span>' : ''} · Nv.${m.lvl} ${monTypes(m.id).map(typeTag).join(' ')} ${stTag(m)}<br>
+      if (multi) info = picked.size ? `<b>${picked.size} sélectionnée${picked.size>1?'s':''}</b> — A ou « Actions » pour agir sur la sélection.` : '<i>Touche les créatures de la boîte pour les sélectionner.</i>';
+      else if (m){ const sp = SPECIES[m.id];
+        info = `<b>${sp.n}</b>${m.shiny ? STAR : ''}${m.alpha ? ' <span class="alphatag">Alpha</span>' : ''} · Nv.${m.lvl} ${monTypes(m.id).map(typeTag).join(' ')} ${stTag(m)}${D[m.id] > 1 ? ` <span class="pcdup">×${D[m.id]}</span>` : ''}<br>
           <span class="pcmeta">Talent : ${abilName(m)}${m.item ? ' · Objet : ' + ITEMS[m.item].n : ''}${(m.iv||[]).every(v => v >= 15) ? ' · Potentiel parfait' : ''}${sp.leg ? ' · Légendaire' : ''}</span>`; }
-      el.innerHTML = `<div class="pctop"><div class="ptitle">PC — ${S.box.length} créature${S.box.length>1?'s':''} rangée${S.box.length>1?'s':''}</div></div>
+      const nf = nFilters();
+      el.innerHTML = `<div class="pctop"><div class="ptitle">PC — ${S.box.length} créature${S.box.length>1?'s':''} rangée${S.box.length>1?'s':''}${nf ? ` · ${LIST.length} affichée${LIST.length>1?'s':''}` : ''}</div></div>
         <div class="pclabel">Équipe</div>
-        <div class="pcparty">${Array.from({length:6}, (_, k) => `<div data-z="party" data-i="${k}">${pcCell(S.party[k], cur.zone==='party' && cur.i===k)}</div>`).join('')}</div>
-        <div class="pcboxbar"><button class="pcnav" data-nav="-1">◀</button><span>Boîte ${box+1} / ${boxCount()}</span><button class="pcnav" data-nav="1">▶</button><button class="pcsort">Tri : ${PC_SORTS[sortI][0]}</button></div>
-        <div class="pcgrid">${Array.from({length:BOX_SIZE}, (_, k) => `<div data-z="box" data-i="${k}">${pcCell(page[k], cur.zone==='box' && cur.i===k)}</div>`).join('')}</div>
-        <div class="pcinfo">${info}</div><div class="hint">A : options · B : fermer</div>`;
-      el.querySelectorAll('[data-z]').forEach(d => d.addEventListener('pointerdown', e => { e.preventDefault();
-        const z = d.dataset.z, k = +d.dataset.i; if (cur.zone === z && cur.i === k) act(); else { cur = {zone:z, i:k}; draw(); } }));
-      el.querySelectorAll('.pcnav').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); box = (box + +b.dataset.nav + boxCount()) % boxCount(); draw(); }));
-      el.querySelector('.pcsort').addEventListener('pointerdown', e => { e.preventDefault(); sortI = (sortI + 1) % PC_SORTS.length; box = 0; draw(); });
+        <div class="pcparty">${Array.from({length:6}, (_, k) => `<div data-z="party" data-i="${k}">${pcCell(S.party[k], !multi && cur.zone==='party' && cur.i===k)}</div>`).join('')}</div>
+        <div class="pctools"><button class="pcsort">Tri : ${PC_SORTS[PCV.sortI][0]}</button><button class="pcfbtn${nf?' on':''}">Filtres${nf ? ' (' + nf + ')' : ''}</button><button class="pcmulti${multi?' on':''}">${multi ? 'Sélection ✓' : 'Sélection'}</button>${multi ? `<button class="pcacts">Actions${picked.size ? ' (' + picked.size + ')' : ''}</button>` : ''}</div>
+        ${showF ? `<div class="pcfilt"><input class="pcsearch" type="search" placeholder="Nom…" value="${PCV.q.replace(/"/g,'')}" autocomplete="off">
+          ${PC_FLAGS.map(([k,l]) => `<button class="dchip${PCV.flags.has(k)?' on':''}" data-f="${k}">${l}</button>`).join('')}
+          ${Object.keys(TYPES).map(t => `<button class="dchip tchip${PCV.types.has(t)?' on':''}" data-t="${t}" style="--tc:${TYPES[t].c}">${TYPES[t].n}</button>`).join('')}
+          ${nf ? '<button class="dchip pcreset">✕ Tout effacer</button>' : ''}</div>` : ''}
+        <div class="pcboxbar"><button class="pcnav" data-nav="-1">◀</button><span>Boîte ${box+1} / ${boxCount()}</span><button class="pcnav" data-nav="1">▶</button></div>
+        <div class="pcgrid">${Array.from({length:BOX_SIZE}, (_, k) => `<div data-z="box" data-i="${k}">${pcCell(page[k], !multi && cur.zone==='box' && cur.i===k, page[k] && picked.has(page[k]))}</div>`).join('')}</div>
+        ${!LIST.length && nf ? '<div class="pcempty">Aucune créature ne correspond à ces filtres.</div>' : ''}
+        <div class="pcinfo">${info}</div><div class="hint">${multi ? 'Touche pour cocher · A : actions · B : quitter la sélection' : 'A : options · B : fermer'}</div>`;
+      const on = (sel, fn) => el.querySelectorAll(sel).forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); fn(b); }));
+      on('[data-z]', d => { const z = d.dataset.z, k = +d.dataset.i;
+        if (multi){ if (z !== 'box') return; const mm = page[k]; if (!mm) return; picked.has(mm) ? picked.delete(mm) : picked.add(mm); cur = {zone:'box', i:k}; draw(); return; }
+        if (cur.zone === z && cur.i === k) act(); else { cur = {zone:z, i:k}; draw(); } });
+      on('.pcnav', b => { box = (box + +b.dataset.nav + boxCount()) % boxCount(); draw(); });
+      on('.pcsort', () => { PCV.sortI = (PCV.sortI + 1) % PC_SORTS.length; box = 0; draw(); });
+      on('.pcfbtn', () => { showF = !showF; draw(); });
+      on('.pcmulti', () => { multi = !multi; if (!multi) picked.clear(); draw(); });
+      on('.pcacts', () => groupAct());
+      on('[data-f]', b => { const k = b.dataset.f; PCV.flags.has(k) ? PCV.flags.delete(k) : PCV.flags.add(k); box = 0; cur.i = 0; draw(); });
+      on('.pcfilt .tchip', b => { const t = b.dataset.t; PCV.types.has(t) ? PCV.types.delete(t) : PCV.types.add(t); box = 0; cur.i = 0; draw(); });
+      on('.pcreset', () => { PCV.flags.clear(); PCV.types.clear(); PCV.q = ''; box = 0; draw(); });
+      const se = el.querySelector('.pcsearch');
+      if (se){ se.addEventListener('keydown', e => e.stopPropagation()); se.addEventListener('change', () => { PCV.q = se.value.trim(); box = 0; draw(); }); se.addEventListener('search', () => { PCV.q = se.value.trim(); box = 0; draw(); }); }
       const close = document.createElement('div'); close.className = 'closebtn'; close.textContent = '✕';
       close.addEventListener('pointerdown', e => { e.preventDefault(); h('B'); }); el.appendChild(close);
     }
     let acting = false;
+    async function groupAct(){
+      if (acting) return; acting = true; popHandler(h);
+      try {
+        const sel = () => [...picked];
+        const opts = [[`Tout sélectionner (${LIST.length} affichées)`,'all'], ['Sélectionner les doublons (garder le meilleur de chaque)','dups']];
+        if (picked.size) opts.push([`Prendre dans l'équipe (${Math.min(picked.size, 6 - S.party.length)} place${6 - S.party.length > 1 ? 's' : ''})`,'take'], ['Retirer les objets tenus','items'], [`Relâcher (${picked.size})`,'rel'], ['Vider la sélection','clear']);
+        opts.push(['Annuler','x']);
+        const c = await menu(opts.map(o => o[0]), {cls:'side', title: picked.size ? `${picked.size} créature${picked.size>1?'s':''} sélectionnée${picked.size>1?'s':''}` : 'Sélection multiple'});
+        const k = c < 0 ? 'x' : opts[c][1];
+        if (k === 'all') LIST.forEach(m => picked.add(m));
+        if (k === 'dups'){
+          const groups = {}; S.box.concat(S.party).forEach(m => (groups[m.id] = groups[m.id] || []).push(m));
+          let n = 0; Object.values(groups).forEach(g => { if (g.length < 2) return; const best = g.slice().sort((a,b) => monScore(b) - monScore(a))[0];
+            g.forEach(m => { if (m !== best && S.box.includes(m) && !m.shiny && !m.alpha && !SPECIES[m.id].leg){ picked.add(m); n++; } }); });
+          await say(n ? `${n} doublon${n>1?'s':''} sélectionné${n>1?'s':''}. Le meilleur de chaque espèce est gardé, ainsi que les chromatiques, Alphas et légendaires.` : 'Aucun doublon à sélectionner.');
+        }
+        if (k === 'take'){
+          const free = 6 - S.party.length; if (free <= 0){ await say('Ton équipe est complète (6 créatures).'); }
+          else { const mv = sel().slice(0, free); mv.forEach(m => { S.box.splice(S.box.indexOf(m),1); S.party.push(m); picked.delete(m); });
+            await say(`${mv.length} créature${mv.length>1?'s':''} rejoin${mv.length>1?'nent':'t'} ton équipe.` + (picked.size ? ` (${picked.size} restent sélectionnées : plus de place.)` : '')); }
+        }
+        if (k === 'items'){ let n = 0; sel().forEach(m => { if (m.item){ S.bag[m.item] = (S.bag[m.item]||0) + 1; m.item = null; n++; } }); await say(n ? `${n} objet${n>1?'s':''} rangé${n>1?'s':''} dans ton sac.` : 'Aucune de ces créatures ne tient d\'objet.'); }
+        if (k === 'rel'){
+          let list = sel(); const rare = list.filter(m => m.shiny || m.alpha || SPECIES[m.id].leg);
+          if (rare.length){
+            const r = await menu([`Relâcher sans les ${rare.length} rares`, `Tout relâcher (${list.length}, rares compris)`, 'Annuler'], {cls:'side', title:`Attention : ${rare.length} chromatique${rare.length>1?'s':''}, Alpha${rare.length>1?'s':''} ou légendaire${rare.length>1?'s':''} dans la sélection`});
+            if (r < 0 || r === 2) list = []; else if (r === 0) list = list.filter(m => !rare.includes(m));
+          }
+          if (list.length && await ask(`Relâcher ${list.length} créature${list.length>1?'s':''} ? C'est définitif.`) === 0){
+            let it = 0; list.forEach(m => { S.box.splice(S.box.indexOf(m),1); if (m.item){ S.bag[m.item] = (S.bag[m.item]||0) + 1; it++; } picked.delete(m); });
+            await say(`${list.length} créature${list.length>1?'s':''} retourne${list.length>1?'nt':''} à la nature.${it ? ` ${it} objet${it>1?'s':''} rangé${it>1?'s':''} dans ton sac.` : ''}`);
+          }
+        }
+        if (k === 'clear') picked.clear();
+      } finally { acting = false; pushHandler(h); draw(); }
+    }
     async function act(){
       if (acting) return; const m = curMon(); if (!m) return; acting = true; popHandler(h);
       const inParty = cur.zone === 'party';
@@ -4024,8 +4113,8 @@ function pcScreen(){
     }
     const h = k => {
       if (acting) return;
-      if (k === 'B' || k === 'start'){ popHandler(h); el.remove(); resolve(); return; }
-      if (k === 'A'){ act(); return; }
+      if (k === 'B' || k === 'start'){ if (multi && k === 'B'){ multi = false; picked.clear(); draw(); return; } popHandler(h); el.remove(); resolve(); return; }
+      if (k === 'A'){ if (multi) groupAct(); else act(); return; }
       const g = el.querySelector('.pcgrid'), cols = g ? getComputedStyle(g).gridTemplateColumns.split(' ').length : 6;
       if (cur.zone === 'party'){
         if (k === 'l') cur.i = Math.max(0, cur.i-1); if (k === 'r') cur.i = Math.min(5, cur.i+1);
@@ -4033,7 +4122,7 @@ function pcScreen(){
       } else {
         if (k === 'l'){ if (cur.i % cols === 0){ box = (box - 1 + boxCount()) % boxCount(); cur.i += cols-1; } else cur.i--; }
         if (k === 'r'){ if (cur.i % cols === cols-1){ box = (box + 1) % boxCount(); cur.i -= cols-1; } else cur.i++; }
-        if (k === 'u'){ if (cur.i < cols) cur = {zone:'party', i:cur.i}; else cur.i -= cols; }
+        if (k === 'u'){ if (cur.i < cols){ if (!multi) cur = {zone:'party', i:cur.i}; } else cur.i -= cols; }
         if (k === 'd') cur.i = Math.min(BOX_SIZE-1, cur.i + cols);
       }
       draw();
