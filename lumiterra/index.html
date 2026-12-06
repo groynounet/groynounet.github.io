@@ -3579,7 +3579,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '29 · 6 déc. 08:10';
+const GAME_VERSION = '30 · 6 déc. 08:40';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -3631,7 +3631,7 @@ function makeMon(id, lvl, opts){
   m.shiny = opts.shiny !== undefined ? !!opts.shiny : (!SPECIES[id].leg || Math.random() < 0.5) && Math.random() < shinyRate(id) * (opts.shinyMul || 1);
   m.hp = calcStats(m).hp; return m;
 }
-function monName(m){ return SPECIES[m.id].n; }
+function monName(m){ return m.nick || SPECIES[m.id].n; }
 function ppMax(mv){ return MOVES[mv.id][4] + 5*(mv.up||0); }
 function healMon(m){ m.hp = calcStats(m).hp; m.st = null; m.slp = 0; m.moves.forEach(mv => mv.pp = ppMax(mv)); }
 function healParty(){ S.party.forEach(healMon); }
@@ -4206,7 +4206,7 @@ function pcScreen(){
       el.innerHTML = `<div class="pctop"><div class="ptitle">PC — ${S.box.length} créature${S.box.length>1?'s':''} rangée${S.box.length>1?'s':''}${nf ? ` · ${LIST.length} affichée${LIST.length>1?'s':''}` : ''}</div></div>
         <div class="pclabel">Équipe</div>
         <div class="pcparty">${Array.from({length:6}, (_, k) => `<div data-z="party" data-i="${k}"${swapFrom === k ? ' class="pcswap"' : ''}>${pcCell(S.party[k], !multi && cur.zone==='party' && cur.i===k)}</div>`).join('')}</div>
-        <div class="pctools"><button class="pcsort">Tri : ${PC_SORTS[PCV.sortI][0]}</button><button class="pcfbtn${nf?' on':''}">Filtres${nf ? ' (' + nf + ')' : ''}</button><button class="pcmulti${multi?' on':''}">${multi ? 'Sélection ✓' : 'Sélection'}</button>${multi ? `<button class="pcacts">Actions${picked.size ? ' (' + picked.size + ')' : ''}</button>` : ''}</div>
+        <div class="pctools"><button class="pcsort">Tri : ${PC_SORTS[PCV.sortI][0]}</button><button class="pcfbtn${nf?' on':''}">Filtres${nf ? ' (' + nf + ')' : ''}</button><button class="pcvault">Coffre (${vaultLoad().length})</button><button class="pcmulti${multi?' on':''}">${multi ? 'Sélection ✓' : 'Sélection'}</button>${multi ? `<button class="pcacts">Actions${picked.size ? ' (' + picked.size + ')' : ''}</button>` : ''}</div>
         ${showF ? `<div class="pcfilt"><input class="pcsearch" type="search" placeholder="Nom…" value="${PCV.q.replace(/"/g,'')}" autocomplete="off">
           ${PC_FLAGS.map(([k,l]) => `<button class="dchip${PCV.flags.has(k)?' on':''}" data-f="${k}">${l}</button>`).join('')}
           ${Object.keys(TYPES).map(t => `<button class="dchip tchip${PCV.types.has(t)?' on':''}" data-t="${t}" style="--tc:${TYPES[t].c}">${TYPES[t].n}</button>`).join('')}
@@ -4225,6 +4225,7 @@ function pcScreen(){
       on('.pcfbtn', () => { showF = !showF; draw(); });
       on('.pcmulti', () => { multi = !multi; if (!multi) picked.clear(); draw(); });
       on('.pcacts', () => groupAct());
+      on('.pcvault', async () => { if (acting) return; acting = true; popHandler(h); try { await vaultScreen(); } finally { acting = false; pushHandler(h); draw(); } });
       on('[data-f]', b => { const k = b.dataset.f; PCV.flags.has(k) ? PCV.flags.delete(k) : PCV.flags.add(k); box = 0; cur.i = 0; draw(); });
       on('.pcfilt .tchip', b => { const t = b.dataset.t; PCV.types.has(t) ? PCV.types.delete(t) : PCV.types.add(t); box = 0; cur.i = 0; draw(); });
       on('.pcreset', () => { PCV.flags.clear(); PCV.types.clear(); PCV.q = ''; box = 0; draw(); });
@@ -4240,6 +4241,7 @@ function pcScreen(){
         const sel = () => [...picked];
         const opts = [[`Tout sélectionner (${LIST.length} affichées)`,'all'], ['Sélectionner les doublons (garder le meilleur de chaque)','dups']];
         if (picked.size && typeof STORE !== 'undefined' && !STORE) opts.push(['Admin : Alpha / chromatique / potentiel','adm']);
+        if (picked.size) opts.push([`Mettre au Coffre éternel (${picked.size})`,'vault']);
         if (picked.size) opts.push([`Prendre dans l'équipe (${Math.min(picked.size, 6 - S.party.length)} place${6 - S.party.length > 1 ? 's' : ''})`,'take'], ['Retirer les objets tenus','items'], [`Relâcher (${picked.size})`,'rel'], ['Vider la sélection','clear']);
         opts.push(['Annuler','x']);
         const c = await menu(opts.map(o => o[0]), {cls:'side', title: picked.size ? `${picked.size} créature${picked.size>1?'s':''} sélectionnée${picked.size>1?'s':''}` : 'Sélection multiple'});
@@ -4270,15 +4272,17 @@ function pcScreen(){
         }
         if (k === 'clear') picked.clear();
         if (k === 'adm') await adminTransform([...picked]);
+        if (k === 'vault'){ await vaultDeposit([...picked]); picked.clear(); }
       } finally { acting = false; pushHandler(h); draw(); }
     }
     async function act(){
       if (acting) return; const m = curMon(); if (!m) return; acting = true; popHandler(h);
       const inParty = cur.zone === 'party';
       const opts = [inParty ? 'Ranger dans la boîte' : 'Prendre dans l\'équipe', 'Résumé', 'Relâcher'];
-      if (inParty && S.party.length > 1) opts.push('Changer de place'); if (inParty && cur.i > 0) opts.push('Mettre en tête');
+      opts.splice(opts.length, 0, 'Mettre au Coffre'); if (inParty && S.party.length > 1) opts.push('Changer de place'); if (inParty && cur.i > 0) opts.push('Mettre en tête');
       opts.push('Annuler');
       const c0 = await menu(opts, {cls:'side', title: monName(m) + ' Nv.' + m.lvl}), lab = opts[c0];
+      if (lab === 'Mettre au Coffre'){ await vaultDeposit([m]); cur.i = Math.max(0, Math.min(cur.i, (inParty ? S.party.length : BOX_SIZE) - 1)); acting = false; pushHandler(h); draw(); return; }
       if (lab === 'Changer de place'){ swapFrom = cur.i; acting = false; pushHandler(h); draw(); return; }
       if (lab === 'Mettre en tête'){ S.party.splice(cur.i,1); S.party.unshift(m); cur.i = 0; acting = false; pushHandler(h); draw(); return; }
       const c = c0 > 2 ? 3 : c0;
@@ -5701,10 +5705,11 @@ async function adminMenu(){
   while (true){
     const i = await menu([
       'Ajouter une créature', 'Modifier l\'équipe', 'Objets', 'Argent', 'Badges', 'Téléportation',
-      'Lumidex', 'Soigner l\'équipe', 'Options de jeu', 'Événements', 'Œufs et pension', 'Créer une fusion', 'Monde (saison, météo)', 'Histoire, quêtes, Tour', 'Abysses, fossiles, surf, village', 'Fermer'
+      'Lumidex', 'Soigner l\'équipe', 'Options de jeu', 'Événements', 'Œufs et pension', 'Créer une fusion', 'Monde (saison, météo)', 'Histoire, quêtes, Tour', 'Abysses, fossiles, surf, village', 'Fin de jeu : expéditions, avis, échanges, Maîtres', 'Fermer'
     ], {cls:'side admin', title:'MODE ADMIN'});
-    if (i < 0 || i === 15) return;
+    if (i < 0 || i === 16) return;
     if (i === 14){ await adminDeep(); continue; }
+    if (i === 15){ await adminEnd2(); continue; }
     if (i === 13){ await adminStory(); continue; }
     if (i === 11){
       const a = await speciesPicker('Fusion — 1ʳᵉ créature (silhouette)'); if (!a) continue;
@@ -6721,7 +6726,7 @@ function setLevel(m, L){ m.lvl = L; m.xp = xpFor(L); m.hp = calcStats(m).hp; ret
 wildMon = function(id, lvl){ const m = _wildMonGod(id, lvl), a = M && M.def && M.def.abyss;
   if (a && a.floor >= ABYSS_GOD){ transformMon(m, {alpha:true, shiny:true, perfect:true}); setLevel(m, godLevel(a.floor, true)); } return m; };
 const _alphaBattleGod = alphaBattle;
-alphaBattle = function(n, flag, lvl){ const a = M && M.def && M.def.abyss; return _alphaBattleGod(n, flag, a && a.floor >= ABYSS_GOD ? godLevel(a.floor) + 10 : lvl); };
+alphaBattle = function(n, flag, lvl){ const a = M && M.def && M.def.abyss; return _alphaBattleGod(n, flag, a && a.floor >= ABYSS_GOD ? Math.min(9999, godLevel(a.floor) + 10) : lvl); };
 // légendaires : Archéon (rare) dès l'étage 100, tous les légendaires à partir de 1000
 const ALL_LEGENDS = SPECIES.map((sp, i) => i).filter(i => i > 0 && i <= DEX_N && SPECIES[i] && SPECIES[i].leg);
 const _abyssLegendGod = abyssLegend;
@@ -6737,7 +6742,7 @@ genAbyss = function(id){
   if (m && m.abyss && m.abyss.floor >= ABYSS_GOD){
     m.npcs.forEach(n => { if (n.alpha) n.shiny = true; });
     m.trainers.forEach(t => { const team = t.team; if (!team) return;
-      Object.defineProperty(t, 'mons', {configurable:true, get: () => team.map(([sid2, l, it]) => { const x = makeMon(sid2, l, {shiny:true}); transformMon(x, {alpha:true, perfect:true}); setLevel(x, godLevel(m.abyss.floor) + (String(t.id||'').startsWith('ab_boss') ? 15 : 0) + rnd(6)); if (it) x.item = it; return x; })}); });
+      Object.defineProperty(t, 'mons', {configurable:true, get: () => team.map(([sid2, l, it]) => { const x = makeMon(sid2, l, {shiny:true}); transformMon(x, {alpha:true, perfect:true}); setLevel(x, Math.min(9999, godLevel(m.abyss.floor) + (String(t.id||'').startsWith('ab_boss') ? 15 : 0) + rnd(6))); if (it) x.item = it; return x; })}); });
     m.name = `Abysses — étage ${m.abyss.floor} ✦α★`;
   }
   return m;
@@ -7044,6 +7049,308 @@ async function adminDeep(){
     if (v === 5){ S.party.forEach(m => { m.lvl = MAX_LVL; m.xp = xpFor(MAX_LVL); m.hp = calcStats(m).hp; }); await say(`Toute l'équipe est au niveau ${MAX_LVL} !`); checkTrophies(); }
     if (v === 6){ ensureVillage(); S.village.rank = 3; ensureVillage(); S.village.slots.forEach(sl => { if (sl) sl.lvl = VMAXLVL; }); await say('Le village est au rang 3 et tous ses bâtiments sont au niveau 5.'); refreshVillage(); }
     if (v === 7){ S.surfing = false; await fadeTo(async () => { const [x,y] = SPAWN.mer; gotoMap('mer', x, y, 'd'); }); return; }
+  }
+}
+
+// ====================== LUMITERRA — FIN DE JEU (2) ======================
+// Échanges avec des PNJ, Courtier quotidien, Expéditions, Avis de recherche, Défi des Maîtres.
+
+const weekKey = () => Math.floor((Date.now() + 3*86400000) / 604800000);
+const dayStr = () => String(dayKey());
+function hashStr(s){ return [...String(s)].reduce((h, ch) => (h*31 + ch.charCodeAt(0)) >>> 0, 7); }
+function finalForm(id){ let k = id, n = 0; while (SPECIES[k] && SPECIES[k].evo && n++ < 4) k = SPECIES[k].evo[1]; return k; }
+const ownedAll = () => S.party.concat(S.box);
+function plural(n, w){ return `${n} ${w}${n > 1 ? 's' : ''}`; }
+
+// espèces sauvages trouvables quelque part (pour les échanges)
+const WILD_POOL = (() => { const set = new Set();
+  Object.values(MAPS).forEach(mp => (mp.wild || []).forEach(w => { const id = w[0]; if (id > 0 && SPECIES[id] && !SPECIES[id].leg && !SPECIES[id].fusion && !SPECIES[id].fossil && id <= DEX_N) set.add(id); }));
+  return [...set].sort((a, b) => a - b); })();
+const TRADE_BASES = SPECIES.map((sp, i) => i).filter(i => i > 0 && i <= DEX_N && SPECIES[i].evoTrade);
+
+// ---------------- choisir une créature à donner ----------------
+async function pickMonToGive(wantId, title){
+  const cands = ownedAll().filter(m => m.id === wantId);
+  if (!cands.length) return null;
+  const i = await menu(cands.map(m => ({label:`${monName(m)} Nv.${m.lvl}${m.shiny ? ' ✦' : ''}${m.alpha ? ' α' : ''}`, right: S.party.includes(m) ? 'Équipe' : 'PC'})), {cls:'side', title});
+  if (i < 0) return null;
+  const m = cands[i];
+  if (S.party.includes(m) && S.party.length <= 1){ await say('Tu dois garder au moins une créature avec toi !'); return null; }
+  return m;
+}
+async function doTrade(give, got, npc){
+  const inParty = S.party.includes(give), arr = inParty ? S.party : S.box, idx = arr.indexOf(give);
+  if (give.item){ S.bag[give.item] = (S.bag[give.item]||0) + 1; give.item = null; }
+  arr.splice(idx, 1, got); addCaught(got.id); if (got.shiny) S.shinies[got.id] = 1;
+  S.npcTrades = (S.npcTrades||0) + 1;
+  await say([`Tu échanges ${monName(give)} contre ${monName(got)} !`, `${npc} : Prends-en bien soin !`]);
+  if (SPECIES[got.id].evoTrade){ await say(`Quoi ? ${monName(got)} réagit à l'échange !`); await evolveOutside(got, SPECIES[got.id].evoTrade); addCaught(got.id); }
+  checkTrophies(); saveGame();
+}
+
+// ---------------- échanges fixes dans les villes ----------------
+const TRADE_TOWNS = [['ville1','Léo','Caillou'],['ville2','Maëlle','Bulle'],['ville3','Hector','Zap'],['ville4','Iris','Feuillu'],['ville5','Samir','Mirage'],['ville6','Nora','Flocon'],['ville7','Basile','Brume'],['ville8','Céleste','Soleil'],['archipel','Kai','Corail']];
+const NPC_TRADES = TRADE_TOWNS.map(([map, npc, nick], i) => {
+  const r = srand(9100 + i*37), pick = a => a[Math.floor(r()*a.length)];
+  const region = WILD_POOL.slice(Math.floor(WILD_POOL.length * i/9), Math.floor(WILD_POOL.length * (i+1)/9));
+  const want = pick(region.length ? region : WILD_POOL);
+  let give = i % 3 === 1 && TRADE_BASES.length ? TRADE_BASES[(i/3|0) % TRADE_BASES.length] : pick(WILD_POOL.filter(id => id !== want && !region.includes(id)));
+  return {map, npc, nick, want, give, flag:'npctrade_' + i, shiny: i === 8};
+});
+async function townTrade(t){
+  ensureMeta();
+  if (S.flags[t.flag]){ await say(`${t.npc} : ${t.nick} va bien ? Je suis content de notre échange !`); return; }
+  await say([`${t.npc} : Salut ! Je cherche un ${SPECIES[t.want].n} depuis des semaines…`, `${t.npc} : Si tu m'en donnes un, je te donne mon ${SPECIES[t.give].n}, ${t.nick} !${SPECIES[t.give].evoTrade ? ' On dit qu\'il change pendant les échanges…' : ''}${t.shiny ? ' Il brille, tu sais !' : ''}`]);
+  if (!ownedAll().some(m => m.id === t.want)){ await say(`${t.npc} : Tu n'en as pas ? Reviens quand tu auras un ${SPECIES[t.want].n} !`); return; }
+  if (await ask(`Échanger un ${SPECIES[t.want].n} contre ${t.nick} (${SPECIES[t.give].n}) ?`) !== 0){ await say(`${t.npc} : Dommage…`); return; }
+  const give = await pickMonToGive(t.want, `Quel ${SPECIES[t.want].n} donner ?`); if (!give) return;
+  const got = makeMon(t.give, Math.max(5, give.lvl), {shiny: !!t.shiny}); got.nick = t.nick; got.ot = t.npc; got.iv = got.iv.map(v => Math.max(v, 10)); got.hp = calcStats(got).hp;
+  S.flags[t.flag] = 1; await doTrade(give, got, t.npc);
+}
+
+// ---------------- Courtier : offres du jour ----------------
+function brokerOffers(){
+  const r = srand(hashStr('courtier' + dayStr())), pick = a => a[Math.floor(r()*a.length)];
+  const evolved = WILD_POOL.filter(id => SPECIES[id].stage >= 2);
+  return [0,1,2].map(k => {
+    const want = pick(k === 2 && evolved.length ? evolved : WILD_POOL);
+    let give = pick(WILD_POOL); if (give === want) give = WILD_POOL[(WILD_POOL.indexOf(give)+3) % WILD_POOL.length];
+    if (k === 2) give = finalForm(give);
+    return {k, want, give, shiny: k >= 1, alpha: k === 2, perfect: k === 2, flag:`broker_${dayStr()}_${k}`};
+  });
+}
+async function brokerTalk(){
+  ensureMeta();
+  await say(['Courtière Mila : Bienvenue à la Bourse aux échanges de Port-Écume !', 'Mila : Chaque jour, j\'ai trois offres. Plus l\'offre est rare, plus ma créature est exceptionnelle.']);
+  while (true){
+    const offers = brokerOffers();
+    const i = await menu(offers.map(o => ({label:`${SPECIES[o.want].n} → ${SPECIES[o.give].n}${o.shiny ? ' ✦' : ''}${o.alpha ? ' α★' : ''}`, right: S.flags[o.flag] ? 'Fait' : ownedAll().some(m => m.id === o.want) ? '✓' : '', disabled: !!S.flags[o.flag],
+      sub: o.k === 0 ? 'Échange simple' : o.k === 1 ? 'Ma créature est chromatique' : 'Chromatique, Alpha et potentiel parfait'})), {cls:'side wide', title:'Offres du jour (renouvelées chaque jour)', allowDisabled:true});
+    if (i < 0) return;
+    const o = offers[i];
+    if (S.flags[o.flag]){ await say('Mila : Cette offre est déjà conclue. Reviens demain !'); continue; }
+    if (!ownedAll().some(m => m.id === o.want)){ await say(`Mila : Il me faut un ${SPECIES[o.want].n}. Tu n'en as pas.`); continue; }
+    const give = await pickMonToGive(o.want, `Quel ${SPECIES[o.want].n} donner ?`); if (!give) continue;
+    const got = makeMon(o.give, Math.max(5, give.lvl), {shiny: o.shiny}); got.ot = 'Mila';
+    if (o.alpha) got.alpha = true; if (o.perfect) got.iv = [15,15,15,15]; got.hp = calcStats(got).hp;
+    S.flags[o.flag] = 1; await doTrade(give, got, 'Mila');
+  }
+}
+
+// ---------------- Expéditions ----------------
+const EXP_DEST = [
+  {n:'Prairies lointaines', h:1, loot:['potion','superpotion','capsule','baie','repousse'], rare:['superbonbon'], lv:1},
+  {n:'Grottes de cristal', h:4, loot:['hypercapsule','pierrelune','pierrefoudre','pierredure','totalsoin'], rare:['traceadn','ppplus'], lv:2},
+  {n:'Volcan endormi', h:8, loot:['pierrefeu','charbon','hyperpotion','superbonbon','pierresoleil'], rare:['traceadn','fossilegriffe','bouteilleor'], lv:3},
+  {n:'Fosse océanique', h:12, loot:['pierreeau','eaumystique','superbonbon','ppplus','traceadn'], rare:['fossilespirale','fossileaile','pierrechroma','oeufancestral'], lv:5}
+];
+const TYPE_BONUS = {ROC:'traceadn', EAU:'pierreeau', FEU:'pierrefeu', PLA:'pierreplante', FOU:'pierrefoudre', LUM:'pierresoleil', OMB:'pierrelune'};
+function ensureExp(){ S.exp = S.exp || {slots:[], done:0}; return S.exp; }
+async function expeditionTalk(){
+  const E = ensureExp();
+  await say(['Cheffe d\'expédition Tara : J\'organise des expéditions avec les créatures de ton PC.', 'Tara : Elles partent en temps réel, même quand tu ne joues pas, et reviennent avec des objets et de l\'expérience.']);
+  while (true){
+    const now = Date.now();
+    const rows = E.slots.map(sl => { const left = sl.end - now; return {label:`${monName(sl.m)} — ${EXP_DEST[sl.d].n}`, right: left <= 0 ? 'Rentrée !' : fmtLeft(left)}; });
+    const opts = rows.slice(); const canSend = E.slots.length < 3;
+    if (canSend) opts.push({label:'Envoyer une créature', right:`${E.slots.length}/3`});
+    opts.push({label:'Au revoir'});
+    const c = await menu(opts, {cls:'side wide', title:`Expéditions (${E.done||0} terminées)`});
+    if (c < 0 || c === opts.length - 1) return;
+    if (c < rows.length){
+      const sl = E.slots[c];
+      if (sl.end > Date.now()){ await say(`Tara : ${monName(sl.m)} est encore en route. Retour dans ${fmtLeft(sl.end - Date.now())}.`); continue; }
+      await expeditionReturn(c); continue;
+    }
+    if (!S.box.length){ await say('Tara : Seules les créatures rangées dans le PC peuvent partir. Ton PC est vide.'); continue; }
+    const cand = S.box.slice().sort((a, b) => b.lvl - a.lvl);
+    const mi = await menu(cand.slice(0, 60).map(m => ({label:`${monName(m)}${m.shiny?' ✦':''}${m.alpha?' α':''}`, right:'Nv.' + m.lvl})), {cls:'side wide', title:'Quelle créature du PC envoyer ?'}); if (mi < 0) continue;
+    const m = cand[mi];
+    const di = await menu(EXP_DEST.map(d => ({label:d.n, right:d.h + ' h', sub: d.lv >= 5 ? 'Butin très rare possible' : d.lv >= 3 ? 'Butin rare possible' : 'Butin courant'})), {cls:'side wide', title:`Destination de ${monName(m)}`}); if (di < 0) continue;
+    S.box.splice(S.box.indexOf(m), 1);
+    E.slots.push({m, d:di, start:Date.now(), end:Date.now() + EXP_DEST[di].h*3600000});
+    await say(`Tara : ${monName(m)} part pour : ${EXP_DEST[di].n}. Retour dans ${EXP_DEST[di].h} h !`); saveGame();
+  }
+}
+function fmtLeft(ms){ const mn = Math.ceil(ms/60000); return mn >= 60 ? `${Math.floor(mn/60)} h ${String(mn%60).padStart(2,'0')}` : `${mn} min`; }
+async function expeditionReturn(idx){
+  const E = ensureExp(), sl = E.slots[idx], d = EXP_DEST[sl.d], m = sl.m, r = Math.random;
+  const power = 1 + Math.min(3, m.lvl/60) + (m.alpha ? 0.5 : 0);
+  const n = Math.round((2 + d.lv) * power), got = {};
+  for (let i=0;i<n;i++){ const k = d.loot[Math.floor(r()*d.loot.length)]; got[k] = (got[k]||0) + 1; }
+  const rareCh = 0.12 * d.lv * (m.alpha ? 1.5 : 1); if (r() < rareCh){ const k = d.rare[Math.floor(r()*d.rare.length)]; got[k] = (got[k]||0) + 1; }
+  const tb = TYPE_BONUS[SPECIES[m.id].t]; if (tb && r() < 0.5) got[tb] = (got[tb]||0) + 1;
+  Object.entries(got).forEach(([k, q]) => { if (ITEMS[k]) S.bag[k] = (S.bag[k]||0) + q; });
+  const money = Math.round(800 * d.h * power); S.money += money;
+  const before = m.lvl, gain = Math.max(1, Math.round(d.h/2 + d.lv)); for (let i=0;i<gain && m.lvl < MAX_LVL;i++){ m.lvl++; } m.xp = Math.max(m.xp, xpFor(m.lvl)); healMon(m);
+  E.slots.splice(idx, 1); S.box.push(m); E.done = (E.done||0) + 1;
+  await say([`${monName(m)} est rentré de : ${d.n} !`, `Il rapporte : ${Object.entries(got).map(([k,q]) => (q>1 ? q + ' × ' : '') + ITEMS[k].n).join(', ')}, et ${money} Éclats.`, m.lvl > before ? `${monName(m)} passe du niveau ${before} au niveau ${m.lvl}. Il retourne dans ton PC.` : `${monName(m)} retourne dans ton PC.`]);
+  checkTrophies(); saveGame();
+}
+
+// ---------------- Avis de recherche (quotidiens) ----------------
+const BOUNTY_T = [
+  ['alpha', n => `Vaincre ou capturer ${plural(n,'Alpha')}`, [2,3]],
+  ['catch', n => `Capturer ${plural(n,'créature')}`, [5,8]],
+  ['type', (n, t) => `Capturer ${plural(n,'créature')} de type ${TYPES[t].n}`, [2,3]],
+  ['shiny', n => 'Capturer une créature chromatique', [1,1]],
+  ['trainer', n => `Vaincre ${plural(n,'dresseur')}`, [4,6]],
+  ['abyss', n => `Descendre ${n} étages dans les Abysses`, [10,15]],
+  ['wild', n => `Vaincre ${plural(n,'créature sauvage')} niveau 60 ou plus`, [8,12]]
+];
+const BOUNTY_REW = [['superbonbon',3],['ppplus',1],['traceadn',2],['bouteilleor',1],['hypercapsule',5],['lienechange',1],['ultracapsule',1],['leurrealpha',1]];
+function ensureBounty(){
+  const day = dayStr();
+  if (!S.bounty || S.bounty.day !== day){
+    const r = srand(hashStr('bounty' + day + (S.bountySalt||''))), types = Object.keys(TYPES).filter(t => t !== 'NOR'), used = new Set(), list = [];
+    while (list.length < 3){ const T = BOUNTY_T[Math.floor(r()*BOUNTY_T.length)]; if (used.has(T[0])) continue; used.add(T[0]);
+      const n = T[2][0] + Math.floor(r()*(T[2][1]-T[2][0]+1)), t = types[Math.floor(r()*types.length)], rw = BOUNTY_REW[Math.floor(r()*BOUNTY_REW.length)];
+      list.push({k:T[0], n, t, prog:0, claimed:false, rw, money: 8000 + n*1500}); }
+    S.bounty = {day, list, bonus:false, total:(S.bounty && S.bounty.total) || 0};
+  }
+  return S.bounty;
+}
+const bountyText = b => { const T = BOUNTY_T.find(x => x[0] === b.k); return T[1](b.n, b.t); };
+function bountyProgress(k, test){ const B = ensureBounty(); let ch = false;
+  B.list.forEach(b => { if (b.k === k && b.prog < b.n && (!test || test(b))){ b.prog++; ch = true; if (b.prog >= b.n) setTimeout(() => toast(`Avis de recherche rempli : ${bountyText(b)} !`), 900); } }); return ch; }
+async function bountyTalk(){
+  const B = ensureBounty();
+  await say(['Chasseuse Lyne : Voici les avis de recherche du jour. Remplis-les et reviens chercher ta prime !', 'Lyne : Ils changent chaque jour à minuit.']);
+  while (true){
+    const rows = B.list.map(b => ({label: bountyText(b), right: b.claimed ? 'Payé' : b.prog >= b.n ? 'Prime !' : `${b.prog}/${b.n}`, sub:`Prime : ${b.rw[1] > 1 ? b.rw[1] + ' × ' : ''}${ITEMS[b.rw[0]].n} + ${b.money} Éclats`}));
+    rows.push({label: B.bonus ? 'Bonus des 3 avis : reçu' : 'Bonus si les 3 avis sont payés : Pierre Chroma', disabled:true}); rows.push({label:'Au revoir'});
+    const c = await menu(rows, {cls:'side wide', title:`Avis de recherche — ${B.total} primes au total`, allowDisabled:false});
+    if (c < 0 || c >= B.list.length) return;
+    const b = B.list[c];
+    if (b.claimed){ await say('Lyne : Tu as déjà touché cette prime.'); continue; }
+    if (b.prog < b.n){ await say(`Lyne : Pas encore ! Il te reste ${b.n - b.prog} à faire.`); continue; }
+    b.claimed = true; B.total++; S.bag[b.rw[0]] = (S.bag[b.rw[0]]||0) + b.rw[1]; S.money += b.money;
+    await say(`Tu reçois ${b.rw[1] > 1 ? b.rw[1] + ' × ' : ''}${ITEMS[b.rw[0]].n} et ${b.money} Éclats !`);
+    if (!B.bonus && B.list.every(x => x.claimed)){ B.bonus = true; S.bag.pierrechroma = (S.bag.pierrechroma||0) + 1; await say('Lyne : Les trois avis du jour ! Voici ton bonus : une Pierre Chroma.'); }
+    checkTrophies(); saveGame();
+  }
+}
+// suivi des avis + compteur pendant les combats
+const _rbEnd2 = runBattle;
+runBattle = async function(cfg){
+  const res = await _rbEnd2(cfg);
+  try {
+    if (S && (res === 'win' || res === 'caught')){
+      const w = cfg.wild;
+      if (w){ if (w.alpha) bountyProgress('alpha');
+        if (res === 'caught'){ bountyProgress('catch'); bountyProgress('type', b => monTypes(w.id).includes(b.t)); if (w.shiny) bountyProgress('shiny'); }
+        if (w.lvl >= 60) bountyProgress('wild'); }
+      if (cfg.trainer && res === 'win' && !cfg.challenge) bountyProgress('trainer');
+    }
+  } catch(e){}
+  return res;
+};
+const _gotoAbyssEnd2 = gotoAbyss;
+gotoAbyss = function(floor, seed){ const prev = M && M.def && M.def.abyss ? M.def.abyss.floor : null; const r = _gotoAbyssEnd2(floor, seed);
+  try { if (prev !== null && floor === prev + 1) bountyProgress('abyss'); } catch(e){} return r; };
+
+// ---------------- Défi des Maîtres (hebdomadaire) ----------------
+function masterTeams(){
+  const rs = RIVAL_OF[S.starter] || 1;
+  const teams = GYMS.map((g, i) => ({name: g.leader, look: g.look, team: g.team.map(([id], k) => [finalForm(id), 118 + i*4 + k, HELD_LIST[(i*3 + k) % HELD_LIST.length]])}));
+  teams.forEach(t => { while (t.team.length < 4) t.team.push([finalForm(TOWER_POOL[(hashStr(t.name) + t.team.length*7) % TOWER_POOL.length]), t.team[0][1], 'restes']); });
+  teams.push({name:'Hugo', look:'champion', team:[[12,165,'becpointu'],[36,165,'restes'],[sid('Draconyx') > 0 ? sid('Draconyx') : 12,166,'bandeau'],[34,166,'baiesoin'],[22,167,'casque'],[finalForm(rs),170,'ceinture']]});
+  return teams;
+}
+async function masterTalk(){
+  ensureMeta(); const wk = 'dm_' + weekKey();
+  if (!S.flags.champion){ await say('Maître Orion : Reviens quand tu seras Champion de la Ligue.'); return; }
+  await say(['Maître Orion : Le Défi des Maîtres : les 9 champions d\'arène puis Hugo, à leur vraie puissance (niveaux 118 à 170).', 'Orion : Dix combats d\'affilée. Aucun soin entre les combats. Un seul faux pas et c\'est fini.', S.flags[wk] ? 'Orion : Tu as déjà réussi cette semaine. Tu peux réessayer pour l\'honneur.' : 'Orion : Réussis, et une belle récompense t\'attend (renouvelée chaque semaine).']);
+  if (await ask(`Relever le Défi des Maîtres ? (record : ${S.masterBest||0}/10)`) !== 0) return;
+  S.party.forEach(healMon);
+  const teams = masterTeams(); let wins = 0; busy = true;
+  try {
+    for (let i=0; i<teams.length; i++){
+      const t = teams[i];
+      await say(`Combat ${i+1}/10 : ${t.name} !`);
+      const res = await runBattle({trainer:{id:'dm_' + i, name:`${i === 9 ? 'Champion' : 'Maître'} ${t.name}`, look:t.look, team:t.team, money:0, smart:true}, noLose:true});
+      if (res !== 'win') break;
+      wins++;
+      if (i < teams.length - 1 && await ask(`Victoire ! Continuer vers le combat ${i+2}/10 ? (pas de soin)`, ['Continuer','Abandonner']) !== 0) break;
+    }
+  } finally { busy = false; }
+  S.party.forEach(healMon); S.masterBest = Math.max(S.masterBest||0, wins);
+  if (wins >= 10){
+    const first = !S.flags.maitre; S.flags.maitre = 1;
+    if (!S.flags[wk]){ S.flags[wk] = 1;
+      const rew = first ? [['pierrechroma',3],['oeufancestral',1],['bouteilleor',3]] : [['pierrechroma',1],['superbonbon',10],['ppplus',3]];
+      rew.forEach(([k,q]) => S.bag[k] = (S.bag[k]||0) + q);
+      await say(['Maître Orion : Incroyable… Tu as battu tous les Maîtres !', first ? 'Orion : Tu portes désormais le titre de Maître de Lumiterra.' : 'Orion : Voici ta récompense de la semaine.', 'Tu reçois : ' + rew.map(([k,q]) => (q>1 ? q + ' × ' : '') + ITEMS[k].n).join(', ') + ' !']);
+    } else await say('Maître Orion : Encore une victoire totale. Tu es une légende.');
+  } else await say(`Maître Orion : ${plural(wins,'victoire')} sur 10. Reviens plus fort !`);
+  checkTrophies(); saveGame();
+}
+
+// ---------------- PNJ ----------------
+const _extraNpcsEnd2 = extraNpcs;
+extraNpcs = function(m){
+  _extraNpcsEnd2(m); if (!S) return;
+  const push = (n, x, y) => { const [fx, fy] = freeNear(m, x, y); m.npcs.push(Object.assign({dir:'d', text:[]}, n, {x:fx, y:fy, sx:fx, sy:fy})); };
+  NPC_TRADES.forEach(t => { if (t.map === m.id) push({look: ['boy','girl','old','worker'][hashStr(t.npc) % 4], name:t.npc, onTalk: () => townTrade(t)}, 6, 13); });
+  if (m.id === 'ville2') push({look:'clerk', name:'Mila', onTalk: brokerTalk}, 6, 9);
+  if (m.id === 'ville8'){ push({look:'ace', name:'Orion', onTalk: masterTalk}, 14, 13); push({look:'ranger', name:'Lyne', onTalk: bountyTalk}, 10, 13); }
+  if (m.id === 'mont') push({look:'ranger', name:'Lyne', onTalk: bountyTalk}, 9, 13);
+  if (m.id === 'village') push({look:'worker', name:'Tara', onTalk: expeditionTalk}, 4, 15);
+};
+
+// ---------------- trophées ----------------
+TROPHIES.push(
+  ['maitre','Maître de Lumiterra','Remporter le Défi des Maîtres (10 combats d\'affilée).', ()=>!!(S.flags && S.flags.maitre)],
+  ['trade5','Marchand de créatures','Faire 5 échanges avec des PNJ.', ()=>(S.npcTrades||0)>=5],
+  ['expe10','Grand explorateur','Terminer 10 expéditions.', ()=>(S.exp && S.exp.done)>=10],
+  ['bounty10','Chasseur de primes','Toucher 10 primes d\'avis de recherche.', ()=>(S.bounty && S.bounty.total)>=10]
+);
+
+// ---------------- ADMIN ----------------
+async function adminEnd2(){
+  while (true){
+    const v = await menu(['Terminer toutes les expéditions maintenant', 'Remplir les avis de recherche du jour', 'Nouveaux avis de recherche', 'Réinitialiser les échanges (villes et Courtière)', 'Réinitialiser le Défi des Maîtres de la semaine', 'Téléporter à Solaria (Orion, Lyne)', 'Retour'], {cls:'side admin', title:'Fin de jeu : expéditions, avis, échanges, Maîtres'});
+    if (v < 0 || v === 6) return;
+    if (v === 0){ ensureExp().slots.forEach(sl => sl.end = Date.now() - 1); await say('Toutes les expéditions sont rentrées. Va voir Tara au village.'); }
+    if (v === 1){ ensureBounty().list.forEach(b => b.prog = b.n); await say('Les 3 avis du jour sont remplis. Va voir Lyne à Solaria.'); }
+    if (v === 2){ const tot = (S.bounty && S.bounty.total) || 0; S.bountySalt = String(Date.now()); S.bounty = null; ensureBounty().total = tot; await say('Trois nouveaux avis de recherche sont affichés chez Lyne.'); }
+    if (v === 3){ Object.keys(S.flags).forEach(k => { if (k.startsWith('npctrade_') || k.startsWith('broker_')) delete S.flags[k]; }); await say('Tous les échanges sont à nouveau disponibles.'); }
+    if (v === 4){ delete S.flags['dm_' + weekKey()]; await say('Le Défi des Maîtres de la semaine peut de nouveau être récompensé.'); }
+    if (v === 5){ await fadeTo(async () => { const [x, y] = SPAWN.ville8 || [10, 12]; gotoMap('ville8', x, y, 'd'); }); return; }
+  }
+}
+
+// ---------------- Coffre éternel : garder des créatures d'une partie à l'autre ----------------
+const VAULT_KEY = 'lumiterra_coffre', VAULT_MAX = 60;
+function vaultLoad(){ try { return JSON.parse(localStorage.getItem(VAULT_KEY) || '[]'); } catch(e){ return []; } }
+function vaultSave(v){ try { localStorage.setItem(VAULT_KEY, JSON.stringify(v)); return true; } catch(e){ return false; } }
+async function vaultDeposit(list){
+  const v = vaultLoad(), ok = list.filter(m => !SPECIES[m.id].fusion), fus = list.length - ok.length;
+  if (!ok.length){ await say('Les fusions ne peuvent pas aller dans le Coffre (elles n\'existent que dans cette partie).'); return 0; }
+  const room = VAULT_MAX - v.length; if (room <= 0){ await say(`Le Coffre est plein (${VAULT_MAX} créatures).`); return 0; }
+  const put = ok.slice(0, room).filter(m => !(S.party.includes(m) && S.party.length <= 1));
+  if (!put.length){ await say('Tu dois garder au moins une créature avec toi !'); return 0; }
+  if (await ask(`Mettre ${plural(put.length,'créature')} au Coffre ? Elles quittent cette partie et seront disponibles dans toutes tes parties, même une nouvelle.`) !== 0) return 0;
+  put.forEach(m => { if (m.item){ S.bag[m.item] = (S.bag[m.item]||0) + 1; m.item = null; } healMon(m);
+    const arr = S.party.includes(m) ? S.party : S.box; arr.splice(arr.indexOf(m), 1); v.push(JSON.parse(JSON.stringify(m))); });
+  if (!vaultSave(v)){ await say('Impossible d\'écrire dans le Coffre.'); return 0; }
+  saveGame();
+  await say(`${plural(put.length,'créature')} rangée${put.length>1?'s':''} dans le Coffre éternel.${fus ? ` (${plural(fus,'fusion')} ignorée${fus>1?'s':''}.)` : ''}${ok.length > put.length && room < ok.length ? ' Le Coffre est maintenant plein.' : ''}`);
+  return put.length;
+}
+async function vaultScreen(){
+  while (true){
+    const v = vaultLoad();
+    if (!v.length){ await say(['Le Coffre éternel est vide.', 'Range-y des créatures depuis le PC : elles te suivront dans toutes tes parties, même une nouvelle.']); return; }
+    const i = await menu(v.map(m => ({label:`${m.nick || SPECIES[m.id].n}${m.shiny?' ✦':''}${m.alpha?' α':''}${(m.iv||[]).every(x => x >= 15) ? ' ★' : ''}`, right:'Nv.' + m.lvl})), {cls:'side wide', title:`Coffre éternel — ${v.length}/${VAULT_MAX} (touche pour reprendre)`});
+    if (i < 0) return;
+    const m = v[i];
+    if (!SPECIES[m.id]){ await say('Cette créature est inconnue dans cette version du jeu.'); continue; }
+    if (await ask(`Reprendre ${m.nick || SPECIES[m.id].n} (Nv.${m.lvl}) dans cette partie ?`) !== 0) continue;
+    v.splice(i, 1); vaultSave(v);
+    addCaught(m.id); if (m.shiny) S.shinies[m.id] = 1;
+    (S.party.length < 6 ? S.party : S.box).push(m); saveGame();
+    await say(`${m.nick || SPECIES[m.id].n} rejoint ${S.party.includes(m) ? 'ton équipe' : 'ton PC'} !`);
   }
 }
 
