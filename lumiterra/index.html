@@ -5552,7 +5552,7 @@ async function adminMenu(){
     if (i === 1) await adminParty();
     if (i === 2) await adminItems();
     if (i === 3){ const v = await numberInput('Éclats (argent)', S.money, 0, 9999999); if (v !== null) S.money = v; }
-    if (i === 4){ const v = await menu(['0 badge','1 badge','2 badges','3 badges','4 badges'], {cls:'side small', title:'Nombre de badges', start:S.badges}); if (v >= 0) S.badges = v; }
+    if (i === 4){ const v = await menu(Array.from({length:BADGES.length+1}, (_, k) => k ? `${k} badge${k>1?'s':''}` + ` (${BADGES[k-1].n.replace('Badge ','')})` : '0 badge'), {cls:'side', title:'Nombre de badges', start:Math.min(S.badges, BADGES.length)}); if (v >= 0){ S.badges = v; if (v >= 9){ S.flags.archipel = 1; S.flags.champion = 1; } } }
     if (i === 5){
       const keys = Object.keys(SPAWN);
       const v = await menu(keys.map(k => ({label:MAPS[k].name})), {cls:'side', title:'Aller à…'});
@@ -5583,7 +5583,7 @@ async function adminMenu(){
     if (i === 9){
       const v = await menu(['Tout débloquer (badges, Ligue)','Réinitialiser les dresseurs','Faire réapparaître les légendaires','Revoir le rival dans la grotte','Débloquer toutes les villes pour Vol','Retour'], {cls:'side', title:'Événements'});
       if (v === 4){ TOWNS.forEach(t => S.visited[t] = 1); await say('Toutes les villes sont accessibles avec Vol.'); }
-      if (v === 0){ S.flags.starter = 1; S.flags.dex = 1; if (!S.starter) S.starter = 1; S.badges = 4; S.flags.champion = 1; S.flags.rival2 = 1; await say('Tout est débloqué : 4 badges, titre de Champion. Les légendaires sont accessibles.'); }
+      if (v === 0){ S.flags.starter = 1; S.flags.dex = 1; if (!S.starter) S.starter = 1; S.badges = BADGES.length; S.flags.champion = 1; S.flags.rival2 = 1; S.flags.archipel = 1; await say(`Tout est débloqué : ${BADGES.length} badges, titre de Champion et Archipel. Les légendaires sont accessibles.`); }
       if (v === 1){ S.defeated = {}; await say('Tous les dresseurs sont prêts à se battre de nouveau.'); }
       if (v === 2){ delete S.flags.astralis; ['leg50','leg51','leg52','leg53','leg'+ECLIPSIA].forEach(k => delete S.flags[k]); await say('Les légendaires sont revenus : Grotte Écho, Port-Écume, route 4 (4 badges) ; Mont Céleste et fond de la grotte (Champion).'); }
       if (v === 3){ S.flags.rival2 = 0; await say('Hugo t\'attend de nouveau dans la Grotte Écho.'); }
