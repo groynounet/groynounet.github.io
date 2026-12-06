@@ -263,6 +263,8 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
 .pcdup{font-size:.85em;font-weight:800;color:#c05a00;background:#fff0d8;border-radius:calc(var(--u)*3);padding:0 calc(var(--u)*2)}
 .pcempty{text-align:center;font-size:.65em;color:#6a6080;font-style:italic}
 
+.dc{position:relative}.dcal{position:absolute;top:2%;right:6%;font-size:.7em;color:#c03030;font-weight:800}
+
 </style>
 </head>
 <body>
@@ -3851,18 +3853,18 @@ async function bagMenu(inBattleCtx){
 function dexScreen(){
   return new Promise(resolve => {
     const total = DEX_N, seen = Object.keys(S.seen).filter(k => +k <= DEX_N).length, caught = Object.keys(S.caught).filter(k => +k <= DEX_N).length;
-    const MODES = [['all','Tous'],['got','Capturés'],['miss','Manquants'],['leg','Légendaires'],['shiny','Chromatiques'],['trade','Échange'],['fossil','Fossiles'],['evo','À faire évoluer']];
+    const MODES = [['all','Tous'],['got','Capturés'],['miss','Manquants'],['leg','Légendaires'],['shiny','Chromatiques'],['alpha','Alphas'],['trade','Échange'],['fossil','Fossiles'],['evo','À faire évoluer']];
     const el = panel(`<div class="ptitle">Lumidex — vus ${seen} · capturés ${caught} / ${total}</div>
       <div class="dexfilters"><input class="dexsearch" type="search" placeholder="Nom ou n°…" autocomplete="off">${MODES.map(([k,l]) => `<button class="dchip${k==='all'?' on':''}" data-m="${k}">${l}</button>`).join('')}</div>
       <div class="dexfilters types">${Object.keys(TYPES).map(t => `<button class="dchip tchip" data-t="${t}" style="--tc:${TYPES[t].c}">${TYPES[t].n}</button>`).join('')}</div>
       <div class="dexgrid"></div><div class="dexinfo">Touche une créature pour voir sa fiche.</div>`, 'dex');
     const grid = el.querySelector('.dexgrid'), info = el.querySelector('.dexinfo'), search = el.querySelector('.dexsearch');
     const modes = new Set(), types = new Set(); let q = '', sel = 1, visible = [];
-    const cells = {};
+    const cells = {}; S.alphaDex = S.alphaDex || {}; S.party.concat(S.box).forEach(m => { if (m.alpha) S.alphaDex[m.id] = 1; });
     for (let id=1; id<=total; id++){
       const c = document.createElement('div'); c.className = 'dc' + (S.caught[id]?' got':'') + (SPECIES[id].leg?' leg':'') + (S.shinies && S.shinies[id] ? ' shiny' : '');
       const img = S.seen[id] ? monSrc(id) : silhouette(id,128).toDataURL();
-      c.innerHTML = `<img src="${img}"><span>${String(id).padStart(3,'0')}</span>`;
+      c.innerHTML = `<img src="${img}"><span>${String(id).padStart(3,'0')}</span>${S.alphaDex[id] ? '<b class="dcal">α</b>' : ''}`;
       c.addEventListener('pointerdown', e => { e.preventDefault(); sel = id; show(); });
       grid.appendChild(c); cells[id] = c;
     }
@@ -3874,6 +3876,7 @@ function dexScreen(){
       if (modes.has('leg') && !sp.leg) return false;
       if (modes.has('fossil') && !sp.fossil) return false;
       if (modes.has('shiny') && !(S.shinies && S.shinies[id])) return false;
+      if (modes.has('alpha') && !S.alphaDex[id]) return false;
       if (modes.has('trade') && !(sp.tradeOnly || sp.evoTrade)) return false;
       if (modes.has('evo') && !canEvolve(id)) return false;
       if (types.size && !(S.seen[id] && monTypes(id).some(t => types.has(t)))) return false;
