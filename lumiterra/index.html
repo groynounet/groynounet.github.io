@@ -278,6 +278,7 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
 
 .bkta{width:100%;box-sizing:border-box;font:12px ui-monospace,monospace;border-radius:8px;border:1px solid #c8c0e0;padding:6px;margin:6px 0;user-select:text;-webkit-user-select:text}.bkbtns{display:flex;gap:8px;flex-wrap:wrap}.bkbtn{font:inherit;font-size:.7em;font-weight:700;padding:6px 12px;border-radius:14px;border:1px solid #c8c0e0;background:#fffdf4;color:#4a3a8a;cursor:pointer}.bkbtn.ok{background:#4a3a8a;color:#fff}
 
+.memo{font-size:.85em;margin-top:3px;line-height:1.25}.memo em{opacity:.6;font-style:normal;margin-right:4px}.varmark{margin-left:3px;font-size:.9em}
 </style>
 </head>
 <body>
@@ -1605,11 +1606,11 @@ function artCanvas(id, back, size, shiny){
   c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
   c.save(); if (flip){ c.translate(size, 0); c.scale(-1, 1); }
   c.drawImage(im, (size - w)/2, size*0.97 - h, w, h); c.restore();
-  if (shiny) hueRotatePixels(c, size, 120 + (id*37)%120);
+  if (typeof shiny === 'string') applyVariant(c, size, shiny, id); else if (shiny) hueRotatePixels(c, size, 120 + (id*37)%120);
   return cv;
 }
 function monCanvas(id, back, size, shiny, closed){
-  size = size || 128; const key = id+'|'+(back?1:0)+'|'+size+(shiny?'s':'')+(closed?'c':'');
+  size = size || 128; const key = id+'|'+(back?1:0)+'|'+size+(shiny?'s'+(shiny===true?'':shiny):'')+(closed?'c':'');
   if (MON_CACHE[key]) return MON_CACHE[key];
   { const ac = artCanvas(id, back, size, shiny); if (ac){ MON_CACHE[key] = ac; return ac; } }
   const cv = mkCanvas(size,size), c = cv.getContext('2d');
@@ -2865,22 +2866,22 @@ const NEW_FAMILIES = [
   ['Ses joues crépitent quand il est surpris.','Ses rayures noires stockent l\'électricité des orages.','Une Pierre Foudre a réveillé sa crinière. Il file plus vite que l\'éclair.']],
  ['roche', ['Caillouet','Granigriffe','Titanroc'], ['ROC','ROC','ROC/ACI'], [1.1,1.1,1.4,.5], 'golem', '#b59a6a','#ffcf6b', [25,'trade'],
   ['Il roule sur les chemins de montagne pour se déplacer.','Ses griffes de granit creusent des tunnels en une nuit.','Il ne se forme qu\'entre deux dresseurs : l\'échange durcit sa carapace comme l\'acier.']],
- ['brise', ['Plumulin','Aéralis','Tempéryx'], ['GLA','GLA/AIR','GLA/AIR'], [1,.9,1,1.2], 'bird', '#cfe8ff','#5a9ae8', [{lv:20, night:1}, 42],
-  ['Une boule de duvet glacé. Il n\'évolue que par les nuits froides.','Elle danse dans les vents d\'altitude en semant du givre.','Chaque battement de ses ailes déclenche une tempête de neige.']],
+ ['brise', ['Plumulin','Aéralis','Tempéryx'], ['GLA','GLA/AIR','GLA/AIR'], [1,.9,1,1.2], 'bird', '#cfe8ff','#5a9ae8', [{lv:20, night:1}, {lv:42, legend:1}],
+  ['Une boule de duvet glacé. Il n\'évolue que par les nuits froides.','Elle danse dans les vents d\'altitude en semant du givre.','Seule une Aéralis ayant vaincu une légende devient Tempéryx. Ses ailes déclenchent des tempêtes de neige.']],
  ['rocheborne', ['Rochillon','Rochacier','Rochogranit'], ['ROC','ROC/ACI','ROC/FEU'], [1.2,1,1.5,.4], 'turtle', '#9a7a5a','#ffb040', [30, {lv:50, item:'charbon'}],
   ['Sa carapace de pierre lui sert de maison.','Sa carapace s\'est couverte de plaques de métal.','Tenir un Charbon a fait fondre sa carapace en lave. Il marche sur les volcans.']],
  ['aeris', ['Ventillon','Brisélan','Aérolion'], ['AIR','AIR','AIR/LUM'], [.9,1,.8,1.3], 'bird', '#7ab0f0','#ffffff', [18, {lv:40, day:1}],
   ['Un oisillon curieux qui suit les courants d\'air.','Il plane des heures sans un seul battement d\'ailes.','Il n\'évolue qu\'en plein jour. Mi-aigle mi-lion, il règne sur le ciel.']],
  ['sylvepine', ['Pousselin','Bourgeflor','Florasyl','Sylvoria'], ['PLA','PLA','PLA/LUM','PLA/LUM'], [1.1,.9,1.1,1], 'quad', '#8ad04a','#ff9ac0', [12,28,'pierreplante'],
   ['Une pousse timide qui se cache sous sa grande feuille.','Le bouton sur sa tête s\'ouvre au printemps.','Son parfum calme les créatures agitées.','Une Pierre Plante a fait fleurir ses bois. La forêt s\'ouvre sur son passage.']],
- ['rongeur', ['Grignot','Rongemax'], ['NOR','NOR'], [1,1.2,.9,1.1], 'quad', '#a080c0','#ffd0e0', [20],
+ ['rongeur', ['Grignot','Rongemax'], ['NOR','NOR'], [1,1.2,.9,1.1], 'quad', '#a080c0','#ffd0e0', [{lv:20, wins:25}],
   ['Il grignote tout ce qu\'il trouve, même les câbles.','Ses incisives ne cessent jamais de pousser. Il ronge les troncs d\'arbres.']],
  ['lumiere', ['Lueur','Auréole'], ['LUM','LUM/AIR'], [.9,.9,1,1.3], 'wisp', '#fff4e0','#ffd060', [{lv:30, night:1}],
   ['Une petite flamme blanche qui guide les voyageurs perdus.','Elle n\'apparaît que les nuits claires. Son auréole apaise les cœurs.']],
  ['rocaille', ['Rocaille','Rocbrute','Rocgéant'], ['ROC','ROC','ROC/FEU'], [1.2,1.2,1.3,.4], 'golem', '#7a6a5a','#ffb030', [24,'pierrefeu'],
   ['Des cristaux dorés poussent sur son dos.','Il frappe les falaises pour en faire tomber des pépites.','La Pierre Feu a réveillé le magma dans ses veines.']],
- ['spectre', ['Ombrelle','Ombraxis','Ombrazar'], ['OMB','OMB','OMB/COS'], [.9,1.2,.8,1.2], 'ghost', '#4a3a8a','#c0a0ff', [{lv:26, night:1}, {lv:44, night:1}],
-  ['Un petit fantôme qui adore faire peur… puis s\'excuser.','Il ne grandit que la nuit, dans l\'ombre des vieux arbres.','On dit qu\'il vient d\'une étoile éteinte. Sa cape est faite de ciel nocturne.']],
+ ['spectre', ['Ombrelle','Ombraxis','Ombrazar'], ['OMB','OMB','OMB/COS'], [.9,1.2,.8,1.2], 'ghost', '#4a3a8a','#c0a0ff', [{lv:26, night:1}, {lv:44, sky:'eclipse'}],
+  ['Un petit fantôme qui adore faire peur… puis s\'excuser.','Il ne grandit que la nuit, dans l\'ombre des vieux arbres.','Il n\'apparaît qu\'après avoir vu une éclipse. Sa cape est faite de ciel nocturne.']],
  ['ombrelia', ['Noctipy','Ombrelyn','Ténébrak','Spectrion'], ['OMB/AIR','OMB/AIR','OMB/AIR','OMB/COS'], [.9,1.1,.8,1.2], 'bat', '#3a2a5a','#b080ff', [15,32,'pierrelune'],
   ['Il dort la tête en bas dans les grottes.','Ses grandes oreilles entendent un battement d\'aile à un kilomètre.','Il chasse dans le noir complet, sans un bruit.','Une Pierre Lune l\'a changé en spectre des étoiles.']],
  ['forgea', ['Minetron','Forgeom','Titanforge','Métalios'], ['ACI','ACI','ACI/ROC','ACI/FOU'], [1,1.2,1.3,.6], 'robot', '#8a9aaa','#ffb040', [22,38,{lv:55, item:'aimant'}],
@@ -2895,7 +2896,7 @@ const NEW_FAMILIES = [
  ['engrenor', ['Engrenor'], ['ACI'], [1,1,1.3,.7], 'robot', '#8a8a90','#ffd040', [], ['Un engrenage vivant. Il tourne sans fin et fait marcher les vieilles machines.']],
  ['lamecon', ['Lameçon','Tranchacier'], ['ACI','ACI/OMB'], [.9,1.3,.9,1.1], 'lizard', '#b0b8c0','#d03040', ['trade'],
   ['Sa tête est une lame affûtée. Il tranche l\'herbe en courant.','Né d\'un échange, il découpe l\'acier comme du papier.']],
- ['boulonex', ['Boulonex','Visagar','Mécanobloc'], ['ACI','ACI','ACI/ROC'], [1.2,1.1,1.3,.5], 'golem', '#8a8a90','#ffd040', [18, 36],
+ ['boulonex', ['Boulonex','Visagar','Mécanobloc'], ['ACI','ACI','ACI/ROC'], [1.2,1.1,1.3,.5], 'golem', '#8a8a90','#ffd040', [18, {lv:36, wins:60}],
   ['Un petit boulon qui se visse partout.','Ses bras de métal soulèvent dix fois son poids.','Un colosse mécanique qui garde les usines abandonnées.']],
  ['plaquacier', ['Plaquacier'], ['ACI/ROC'], [1.1,1,1.6,.4], 'turtle', '#9aa0aa','#d8b060', [], ['Il se roule en boule blindée au moindre danger.']],
  ['magnetron', ['Magnétron'], ['ACI/FOU'], [.9,1.2,1,1.1], 'robot', '#a0a8b0','#e04040', [], ['Ses aimants attirent tout ce qui est en métal à des mètres à la ronde.']],
@@ -2903,18 +2904,18 @@ const NEW_FAMILIES = [
  ['bouclacier', ['Bouclacier'], ['ACI/LUM'], [1.1,1,1.5,.6], 'biped', '#a0a8b0','#ffd060', [], ['Un chevalier d\'acier au grand bouclier. Il protège les plus faibles.']],
  ['gelurion', ['Gélurion','Frigélion','Cryocéros'], ['GLA','GLA','GLA'], [1,1.1,.9,1.2], 'feline', '#e8f4ff','#7ac0f0', [22, 'pierreglace'],
   ['Un renardeau des neiges au pelage glacé.','Des cristaux de givre poussent le long de son dos.','Une Pierre Glace a fait pousser ses bois de cristal. Il règne sur les toundras.']],
- ['pingliss', ['Pingliss','Manchégel'], ['GLA/EAU','GLA/EAU'], [1.2,1,1.1,.8], 'bird', '#2a3a5a','#ffffff', [28],
+ ['pingliss', ['Pingliss','Manchégel'], ['GLA/EAU','GLA/EAU'], [1.2,1,1.1,.8], 'bird', '#2a3a5a','#ffffff', [{lv:28, home:1}],
   ['Il glisse sur le ventre sur la banquise, son écharpe au vent.','Ses ailes de glace fendent l\'eau gelée comme des lames.']],
  ['cristalyn', ['Cristalyn','Crystalith'], ['GLA/ROC','GLA/ROC'], [1.1,1,1.4,.6], 'quad', '#bfe0ff','#5a9ae8', [{lv:30, day:1}],
   ['Des cristaux de glace poussent sur son dos.','Il n\'évolue qu\'au soleil, qui fait briller ses cristaux comme des diamants.']],
  ['floconelle', ['Floconelle'], ['GLA/AIR'], [.8,1,.9,1.4], 'wisp', '#dff0ff','#8ac0f0', [], ['Un flocon de neige vivant. Il n\'en existe pas deux pareils.']],
  ['yetigivre', ['Yétigivre'], ['GLA/NOR'], [1.4,1.3,1.1,.5], 'golem', '#f0f4ff','#5a8ad8', [], ['Une légende des montagnes. On ne voit que ses traces dans la neige.']],
  ['glacailes', ['Glaçailes'], ['GLA/AIR'], [.9,1.1,.9,1.3], 'bird', '#c0d8ff','#8a70e0', [], ['Ses ailes de givre scintillent comme une aurore boréale.']],
- ['astrosom', ['Astrosom','Nébulynx','Galaxynx'], ['COS','COS','COS'], [.9,1.1,.9,1.3], 'feline', '#3a2a7a','#ffd060', [20, {lv:40, night:1}],
-  ['Un chaton tombé du ciel. Des étoiles brillent dans son pelage.','Ses yeux voient à travers les nébuleuses.','Il n\'évolue que sous un ciel étoilé. Des anneaux de galaxie l\'entourent.']],
+ ['astrosom', ['Astrosom','Nébulynx','Galaxynx'], ['COS','COS','COS'], [.9,1.1,.9,1.3], 'feline', '#3a2a7a','#ffd060', [20, {lv:40, sky:'aurore'}],
+  ['Un chaton tombé du ciel. Des étoiles brillent dans son pelage.','Ses yeux voient à travers les nébuleuses.','Il faut qu\'il ait contemplé une aurore pour évoluer. Des anneaux de galaxie l\'entourent.']],
  ['lunitis', ['Lunitis','Sélénis'], ['COS/LUM','COS/LUM'], [1,.9,1,1.2], 'quad', '#c8c0e8','#a080ff', ['pierrelune'],
   ['Un petit lapin de lune qui bondit très haut.','La Pierre Lune lui a donné des oreilles d\'argent. Il danse sur les cratères.']],
- ['orbelite', ['Orbélite','Planétorbe'], ['COS','COS/ROC'], [1.1,1,1.3,.6], 'blob', '#8aa0e0','#ffd060', [35],
+ ['orbelite', ['Orbélite','Planétorbe'], ['COS','COS/ROC'], [1.1,1,1.3,.6], 'blob', '#8aa0e0','#ffd060', [{lv:35, sky:'meteores'}],
   ['Une mini-planète entourée d\'un anneau doré.','Des lunes tournent autour de lui. Il a sa propre gravité.']],
  ['cometor', ['Cométor'], ['COS/FEU'], [.8,1.3,.7,1.5], 'wisp', '#4a3aa8','#ffa040', [], ['Il traverse le ciel en laissant une traînée de feu. Faire un vœu ne sert à rien.']],
  ['nebular', ['Nébular'], ['COS/EAU'], [1.1,.9,1,1], 'jelly', '#7a5ad8','#ff9ae0', [], ['Une méduse faite de nébuleuse. Il copie l\'apparence de ce qu\'il touche.']],
@@ -2943,7 +2944,7 @@ let OLD2NEW = [0], OLD_NAMES = {};
     if (typeof e === 'number') sp.evo = [e, nextId];
     else if (e === 'trade') sp.evoTrade = nextId;
     else if (typeof e === 'string') sp.evoItem = {[e]: nextId};
-    else { sp.evo = [e.lv, nextId]; const c = {}; if (e.night) c.night = 1; if (e.day) c.day = 1; if (e.item) c.item = e.item; sp.evoCond = c; }
+    else { sp.evo = [e.lv, nextId]; const c = {}; if (e.night) c.night = 1; if (e.day) c.day = 1; if (e.item) c.item = e.item; ['wins','legend','sky','home'].forEach(k => { if (e[k]) c[k] = e[k]; }); sp.evoCond = c; }
   };
   NEW_FAMILIES.forEach(([key, names, types, prof, sh, c, c2, evos, descs]) => {
     const n = names.length, base = N.length, ps = prof.reduce((a,b)=>a+b,0);
@@ -3443,7 +3444,7 @@ async function fusionTalk(){
   const ma = S.party[a], mb = S.party[b];
   const tmp = 999; SPECIES[tmp] = fusionSpecies(ma.id, mb.id); delete MON_CACHE[tmp+'|0|192']; Object.keys(MON_CACHE).forEach(k => { if (k.startsWith(tmp+'|')) delete MON_CACHE[k]; }); delete IMG_CACHE[tmp]; delete IMG_CACHE[tmp+'s'];
   const sp = SPECIES[tmp], shiny = ma.shiny || mb.shiny;
-  const el = panel(`<div class="fusionp"><div class="ptitle">Aperçu de la fusion</div><div class="frow"><div><img src="${monSrc(ma.id,false,ma.shiny)}"><span>${monName(ma)}</span></div><b class="plus">+</b><div><img src="${monSrc(mb.id,false,mb.shiny)}"><span>${monName(mb)}</span></div><b class="plus">=</b><div class="fres"><img src="${monCanvas(tmp,false,192,shiny).toDataURL()}"><span>${sp.n}</span></div></div>
+  const el = panel(`<div class="fusionp"><div class="ptitle">Aperçu de la fusion</div><div class="frow"><div><img src="${monSrc(ma.id,false,(ma.shiny||ma.variant))}"><span>${monName(ma)}</span></div><b class="plus">+</b><div><img src="${monSrc(mb.id,false,(mb.shiny||mb.variant))}"><span>${monName(mb)}</span></div><b class="plus">=</b><div class="fres"><img src="${monCanvas(tmp,false,192,shiny).toDataURL()}"><span>${sp.n}</span></div></div>
     <div class="finfo">${typeTag(sp.t)} ${sp.t2 ? typeTag(sp.t2) : ''} · PV ${sp.b[0]} · Att ${sp.b[1]} · Déf ${sp.b[2]} · Vit ${sp.b[3]}<br>Niveau ${Math.min(MAX_LVL, Math.round((ma.lvl+mb.lvl)/2)+2)}${shiny ? ' · ✦ chromatique' : ''}</div></div>`, 'fusionwrap');
   const ok = await menu(['Fusionner !','Annuler'], {cls:'side small', parent: el});
   el.remove(); delete SPECIES[tmp];
@@ -3556,7 +3557,7 @@ function drawCompanion(c, camX, camY){
   const goingRight = (COMP.x > COMP.fx) || (COMP.x === COMP.fx && P.x > COMP.x);
   c.fillStyle='rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(x+8-camX, y+14-camY, sz*0.32, 2, 0, 0, 7); c.fill();
   c.save(); c.translate(x+8-camX, y+15-camY-bob); if (goingRight) c.scale(-1,1);
-  c.drawImage(monCanvas(m.id, false, 128, m.shiny, ((t + m.id*0.31) % 3.4) < 0.13), -sz/2, -sz, sz, sz); drawAccessory(c, sz, SPECIES[m.id].s.sh); c.restore();
+  c.drawImage(monCanvas(m.id, false, 128, m.shiny || m.variant, ((t + m.id*0.31) % 3.4) < 0.13), -sz/2, -sz, sz, sz); drawAccessory(c, sz, SPECIES[m.id].s.sh); c.restore();
   if (COMP.bubble && t < COMP.bt){ const bx = x+12-camX, by = y-sz-2-camY; c.fillStyle='#fff'; roundRectPath(c, bx-1, by-8, 11, 9, 2.5); c.fill(); c.strokeStyle='#3a3350'; c.lineWidth=0.5; c.stroke();
     c.font='8px sans-serif'; c.textAlign='center'; c.fillStyle='#e04848'; c.fillText(COMP.bubble, bx+4.5, by-1); c.textAlign='left'; }
 }
@@ -3961,7 +3962,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '39 · 8 déc. 15:37';
+const GAME_VERSION = '40 · 8 déc. 15:54';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -4250,12 +4251,12 @@ const ST_NAMES = {brn:'BRÛ', psn:'PSN', par:'PAR', slp:'SOM'};
 function stTag(m){ return m.hp<=0 ? '<span class="st ko">K.O.</span>' : m.st ? `<span class="st ${m.st}">${ST_NAMES[m.st]}</span>` : ''; }
 function monImg(id, size, back){ return monCanvas(id, back, size*2).toDataURL(); }
 const IMG_CACHE = {};
-function monSrc(id, back, shiny){ const k = id+(back?'b':'')+(shiny?'s':''); return IMG_CACHE[k] || (IMG_CACHE[k] = monCanvas(id, back, 192, shiny).toDataURL()); }
+function monSrc(id, back, shiny){ const k = id+(back?'b':'')+(shiny?'s'+(shiny===true?'':shiny):''); return IMG_CACHE[k] || (IMG_CACHE[k] = monCanvas(id, back, 192, shiny).toDataURL()); }
 const STAR = '<span class="shinystar" title="Chromatique">✦</span>';
 const isPerfect = m => !!(m && m.iv && m.iv.length && m.iv.every(v => v >= 15));
 const PERF = '<span class="perfstar" title="Potentiel parfait">★</span>';
 const ALPHA_T = '<span class="alphamini" title="Alpha">α</span>';
-const monMarks = m => (m.shiny ? STAR : '') + (m.alpha ? ALPHA_T : '') + (isPerfect(m) ? PERF : '');
+const monMarks = m => (m.shiny ? STAR : '') + (m.variant && typeof VARIANTS !== 'undefined' ? `<span class="varmark" style="color:${VARIANTS[m.variant].c}" title="Variante ${VARIANTS[m.variant].n}">◆</span>` : '') + (m.alpha ? ALPHA_T : '') + (isPerfect(m) ? PERF : '');
 
 // Équipe : retourne l'index choisi, ou -1
 async function partyScreen(opts){
@@ -4266,7 +4267,7 @@ async function partyScreen(opts){
   };
   draw();
   const items = S.party.map((m) => { const st = calcStats(m);
-    return { html: `<img src="${monSrc(m.id,false,m.shiny)}"><div class="pinfo"><div><b>${monName(m)}</b>${monMarks(m)} <span class="lv">Nv.${m.lvl}</span> ${stTag(m)}${m.item ? ` <span class="held">${ITEMS[m.item].n}</span>` : ''}</div>${hpBar(m.hp, st.hp)}<div class="hpt">${m.hp}/${st.hp} PV</div></div>`,
+    return { html: `<img src="${monSrc(m.id,false,(m.shiny||m.variant))}"><div class="pinfo"><div><b>${monName(m)}</b>${monMarks(m)} <span class="lv">Nv.${m.lvl}</span> ${stTag(m)}${m.item ? ` <span class="held">${ITEMS[m.item].n}</span>` : ''}</div>${hpBar(m.hp, st.hp)}<div class="hpt">${m.hp}/${st.hp} PV</div></div>`,
       disabled: opts.filter ? !opts.filter(m) : false }; });
   const r = await menu(items, {cls:'plist', parent:el, cancel: opts.cancel!==false, allowDisabled: !!opts.allowDisabled});
   el.remove(); return r;
@@ -4275,9 +4276,9 @@ function summaryScreen(m){
   return new Promise(resolve => {
     const sp = SPECIES[m.id], st = calcStats(m);
     const next = m.lvl>=MAX_LVL ? 0 : xpFor(m.lvl+1) - m.xp;
-    const el = panel(`<div class="sum"><div class="sl"><img src="${monSrc(m.id,false,m.shiny)}"><div><b>${sp.n}</b>${monMarks(m)} Nv.${m.lvl}</div>${isPerfect(m) ? '<div class="perfline">★ Potentiel parfait</div>' : ''}${typeTag(sp.t)} ${stTag(m)}
+    const el = panel(`<div class="sum"><div class="sl"><img src="${monSrc(m.id,false,(m.shiny||m.variant))}"><div><b>${sp.n}</b>${monMarks(m)} Nv.${m.lvl}</div>${isPerfect(m) ? '<div class="perfline">★ Potentiel parfait</div>' : ''}${typeTag(sp.t)} ${stTag(m)}
       <div class="xp">XP avant Nv.${m.lvl+1} : ${next}</div><div class="xp">${evoText(m.id)}</div>
-      <div class="xp"><b>Talent : ${abilName(m)}</b> — ${ABIL[abilityOf(m)].d}</div><div class="xp"><b>Objet :</b> ${m.item ? ITEMS[m.item].n : 'aucun'}</div></div>
+      <div class="xp"><b>Talent : ${abilName(m)}</b> — ${ABIL[abilityOf(m)].d}</div><div class="xp"><b>Objet :</b> ${m.item ? ITEMS[m.item].n : 'aucun'}</div>${vecuHtml(m)}</div>
       <div class="sr"><table>
       <tr><td>PV</td><td>${m.hp}/${st.hp}</td></tr><tr><td>Attaque</td><td>${st.atk}</td></tr><tr><td>Défense</td><td>${st.def}</td></tr><tr><td>Vitesse</td><td>${st.vit}</td></tr></table>
       <div class="mvs">${m.moves.map(mv => { const d = MOVES[mv.id]; return `<div class="mv">${typeTag(d[1])} ${d[0]} <em>${d[2]? 'Puiss. '+d[2] : 'Statut'} · PP ${mv.pp}/${ppMax(mv)}${mv.up ? ' ▲'.repeat(mv.up) : ''}</em></div>`; }).join('')}</div>
@@ -4483,6 +4484,7 @@ function cardScreen(){
     const t = Math.floor(S.time/60), hh = Math.floor(t/60), mm = t%60;
     const el = panel(`<div class="card"><div class="ptitle">Carte de dresseur</div>
       <div class="crow"><span>Nom</span><b>${S.name}</b></div>
+      <div class="crow"><span>Titre</span><b>${titleName()}</b></div>
       <div class="crow"><span>Éclats</span><b>${S.money}</b></div>
       <div class="crow"><span>Lumidex</span><b>${Object.keys(S.caught).filter(k => +k <= DEX_N).length} / ${DEX_N}</b></div>
       <div class="crow"><span>Fusions créées</span><b>${S.fusionCount||0}</b></div>
@@ -4549,7 +4551,7 @@ function pcCell(m, sel, picked){
   if (!m) return `<div class="pcc empty${sel?' sel':''}"></div>`;
   const sp = SPECIES[m.id], tc = TYPES[sp.t].c, perfect = (m.iv||[]).every(v => v >= 15);
   return `<div class="pcc${sel?' sel':''}${picked?' picked':''}${sp.leg?' leg':''}${m.shiny?' shiny':''}" style="--tc:${tc}">
-    <img src="${monSrc(m.id,false,m.shiny)}" alt="">
+    <img src="${monSrc(m.id,false,(m.shiny||m.variant))}" alt="">
     <span class="pclv">${m.lvl}</span>
     ${m.shiny ? '<span class="pcsh">✦</span>' : ''}${m.alpha ? '<span class="pcal">α</span>' : ''}${m.item ? '<span class="pcit"></span>' : ''}${perfect ? '<span class="pciv" title="Potentiel parfait">★</span>' : ''}
     ${m.hp <= 0 ? '<span class="pcko">K.O.</span>' : ''}${picked ? '<span class="pcpick">✓</span>' : ''}</div>`;
@@ -4822,7 +4824,7 @@ async function championTalk(){
   }
 }
 async function hallOfFame(){
-  const el = panel(`<div class="hof"><div class="ptitle">Panthéon de la Ligue</div><div class="hofname">${S.name}</div><div class="hofteam">${S.party.map(m => `<div><img src="${monSrc(m.id,false,m.shiny)}"><span>${monName(m)} Nv.${m.lvl}</span></div>`).join('')}</div><div class="hint">Félicitations ! A pour continuer</div></div>`, 'hofp');
+  const el = panel(`<div class="hof"><div class="ptitle">Panthéon de la Ligue</div><div class="hofname">${S.name}</div><div class="hofteam">${S.party.map(m => `<div><img src="${monSrc(m.id,false,(m.shiny||m.variant))}"><span>${monName(m)} Nv.${m.lvl}</span></div>`).join('')}</div><div class="hint">Félicitations ! A pour continuer</div></div>`, 'hofp');
   await new Promise(r => { const h = k => { if (k==='A'||k==='B'){ popHandler(h); r(); } }; el.addEventListener('pointerdown', ()=>h('A')); pushHandler(h); });
   el.remove();
 }
@@ -5433,9 +5435,9 @@ function eggSrc(id){
 }
 async function hatchEgg(e){
   await say('Oh ? Un œuf bouge !');
-  const el = panel(`<div class="hatch"><img class="egg" src="${eggSrc(e.id)}"><img class="baby" src="${monSrc(e.id,false,e.shiny)}"></div>`, 'hatchp');
+  const el = panel(`<div class="hatch"><img class="egg" src="${eggSrc(e.id)}"><img class="baby" src="${monSrc(e.id,false,(e.shiny||e.variant))}"></div>`, 'hatchp');
   await wait(1800); el.classList.add('flash'); await wait(500); el.classList.remove('flash'); el.classList.add('born'); await wait(600);
-  const m = makeMon(e.id, 5, {shiny:e.shiny}); addCaught(e.id); S.hatched = (S.hatched||0) + 1; if (m.shiny){ S.shinies[e.id] = 1; }
+  const m = makeMon(e.id, 5, {shiny:e.shiny}); onHatch(m, e); addCaught(e.id); S.hatched = (S.hatched||0) + 1; if (m.shiny){ S.shinies[e.id] = 1; }
   await say(`${SPECIES[e.id].n} est sorti de l'œuf !` + (m.shiny ? ' Et il est chromatique !' : ''));
   el.remove();
   if (S.party.length < 6){ S.party.push(m); await say(`${SPECIES[e.id].n} rejoint ton équipe.`); }
@@ -5446,7 +5448,7 @@ async function pensionTalk(){
   if (dc.egg && dc.mons.length === 2){
     await say('Mamie Pension : Oh ! Tes protégés ont eu un œuf ! Je ne sais pas d\'où il vient, mais il est à toi.');
     if (S.eggs.length >= 6){ await say('Mamie Pension : Mais tu portes déjà 6 œufs... Reviens plus tard !'); }
-    else { const sp = eggSpecies(dc.mons[0], dc.mons[1]); S.eggs.push({id:sp, steps:250 + rnd(200), shiny: Math.random() < shinyRate()*2}); dc.egg = false; await say('Tu reçois un œuf ! Marche un peu et il finira par éclore.'); }
+    else { const sp = eggSpecies(dc.mons[0], dc.mons[1]); S.eggs.push({id:sp, steps:250 + rnd(200), shiny: Math.random() < shinyRate()*2, variant: eggVariant(dc.mons[0], dc.mons[1])}); dc.egg = false; await say('Tu reçois un œuf ! Marche un peu et il finira par éclore.'); }
   }
   while (true){
     const status = dc.mons.length ? dc.mons.map(m => `${monName(m)} (Nv.${m.lvl})`).join(' et ') : 'personne';
@@ -5484,6 +5486,7 @@ function effStat(side, key){
   const m = side==='p' ? B.pm : B.fm, st = calcStats(m);
   let v = st[key] * stageMul(B.stages[side][key]);
   if (key==='vit' && m.st==='par') v /= 2;
+  if (key==='vit') v *= traitSpd(m);
   const ab = abilityOf(m);
   if (key==='atk' && ab==='colosse') v *= 1.25;
   if ((key==='atk' || key==='def') && ab==='pression') v *= 1.15;
@@ -5511,6 +5514,7 @@ async function runBattle(cfg){
     B.trainerVis = false; B.show.f = true; S.seen[B.fm.id] = 1; burstFx('f');
     await bmsg(`${trainer.name} envoie ${monName(B.fm)} !`);
   } else await bmsg(`Un ${monName(B.fm)} sauvage apparaît !`, 1000);
+  if (B.fm.variant && !trainer){ sparkleFx('f'); await bmsg(`Étonnant ! C'est une variante ${VARIANTS[B.fm.variant].n.toLowerCase()} !`, 1400); }
   if (B.fm.shiny){ sparkleFx('f'); await bmsg('Oh ! Ses couleurs sont différentes... C\'est une créature chromatique !', 1400); }
   B.show.p = true; burstFx('p'); if (B.pm.shiny) sparkleFx('p');
   await bmsg(`Vas-y, ${monName(B.pm)} !`, 700);
@@ -5520,6 +5524,7 @@ async function runBattle(cfg){
     result = await turn();
   }
   hideDialog();
+  onBattleEnd(result); if (B.curio) for (const t of B.curio) await say(t);
   // fin de combat
   if (result === 'win' && trainer){
     await say(`Tu as battu ${trainer.name} !`);
@@ -5735,6 +5740,7 @@ async function useMove(side, mid){
     const ust = calcStats(user);
     if (ABIL[ua].pinch === d[1] && user.hp <= ust.hp/3) dmg *= 1.5;
     if (d[1]==='FEU' && B.torche[side]) dmg *= 1.5;
+    dmg *= traitDmg(user, target);
     if (user.item === 'bandeau') dmg *= 1.2;
     if (user.item === 'orbevie') dmg *= 1.3;
     if (ITEMS[user.item] && ITEMS[user.item].boost === d[1]) dmg *= 1.2;
@@ -5744,6 +5750,7 @@ async function useMove(side, mid){
     let endure = null;
     const tst = calcStats(target);
     if (dmg >= target.hp && target.hp === tst.hp && !(side==='p' && S.admin && S.admin.oneShot)){ if (ta==='fermete') endure = 'Fermeté'; else if (target.item==='ceinture') endure = 'sa Ceinture Force'; }
+    if (!endure && tSide === 'p' && dmg >= target.hp && target.hp > 1 && !B.loyal && hasTrait(target, 'loyale') && Math.random() < 0.3){ endure = 'sa loyauté envers ' + S.name; B.loyal = 1; }
     dmg = Math.min(dmg, endure ? target.hp - 1 : target.hp);
     await hitAnim(tSide);
     target.hp -= dmg;
@@ -5898,7 +5905,7 @@ async function throwBall(item){
     if (f.shiny){ S.shinies = S.shinies || {}; S.shinies[f.id] = 1; }
     addCaught(f.id);
     if (isNew) await say(`Les données de ${sp.n} sont ajoutées au Lumidex.`);
-    f.st = null;
+    f.st = null; onCaught(f);
     if (S.party.length < 6){ S.party.push(f); await say(`${sp.n} rejoint ton équipe !`); }
     else { S.box.push(f); await say(`Ton équipe est complète. ${sp.n} est envoyé dans la boîte du PC.`); }
     B.ball = null;
@@ -5980,7 +5987,7 @@ function drawBattle(){
     const blink = ((t + (back ? 1.7 : 0) + m.id*0.37) % 3.6) < 0.14;
     const sway = Math.sin(t*1.6 + (back?2:0))*0.025;
     c.translate(cx, base); c.rotate(sway); c.translate(-cx, -base);
-    c.drawImage(monCanvas(m.id, back, size, m.shiny && !m.tfFrom, blink && !back), cx - W/2, y, W, h);
+    c.drawImage(monCanvas(m.id, back, size, (m.shiny || m.variant) && !m.tfFrom ? (m.shiny || m.variant) : false, blink && !back), cx - W/2, y, W, h);
     if (B.flash[side]) { c.globalCompositeOperation='lighter'; c.globalAlpha = 0.85; c.drawImage(whiteMon(m.id, back, size), cx - W/2, y, W, h); }
     c.restore();
   };
@@ -7275,7 +7282,7 @@ function drawSurfRide(c, x, y){
   c.save(); c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 0.8;
   for (let i=0;i<2;i++){ const k = ((t*0.8 + i*0.5) % 1); c.globalAlpha = 1-k; c.beginPath(); c.ellipse(x+8, y+15, 7+k*6, 2.2+k*1.5, 0, 0, 7); c.stroke(); }
   c.restore();
-  if (m){ c.save(); c.translate(x+8, y+17+bob); if (P.dir === 'r') c.scale(-1,1); c.drawImage(monCanvas(m.id, P.dir === 'u', 128, m.shiny, false), -11, -16, 22, 22); c.restore(); }
+  if (m){ c.save(); c.translate(x+8, y+17+bob); if (P.dir === 'r') c.scale(-1,1); c.drawImage(monCanvas(m.id, P.dir === 'u', 128, m.shiny || m.variant, false), -11, -16, 22, 22); c.restore(); }
   c.save(); c.beginPath(); c.rect(x-2, y-14, 20, 21); c.clip();
   c.drawImage(charCanvas(playerLook(), P.dir, 0), x, y-12+bob, 16, 22); c.restore();
 }
@@ -8142,14 +8149,17 @@ function placesFor(m){
     cand.push([x, y, hsh(x, y)]);
   }
   cand.sort((a, b) => a[2] - b[2]);
-  for (const [x, y] of cand.slice(0, 40)){
+  const spots = [];
+  for (const [x, y] of cand.slice(0, 80)){
+    if (spots.some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) < 4)) continue;
     // connectivité préservée ?
     const n = nb(x, y), seen = new Set([key(x, y), key(n[0][0], n[0][1])]), st = [n[0]];
     while (st.length){ const [a, b] = st.pop(); nb(a, b).forEach(([p, q]) => { const k = key(p, q); if (!seen.has(k)){ seen.add(k); st.push([p, q]); } }); }
-    if (seen.size - 1 === bestN - 1){ berry = [x, y]; break; }
+    if (seen.size - 1 === bestN - 1){ spots.push([x, y]); if (spots.length >= 3) break; }
   }
+  berry = spots[0] || null;
   pockets.sort((a, b) => b.len - a.len || hsh(a.reward[0], a.reward[1]) - hsh(b.reward[0], b.reward[1]));
-  return PLACE_CACHE[m.id] = {pocket: pockets[0] || null, berry};
+  return PLACE_CACHE[m.id] = {pocket: pockets[0] || null, berry, spots};
 }
 function drawBush(c, x, y){
   c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(x + 8, y + 14, 7, 2.2, 0, 0, 7); c.fill();
@@ -8236,6 +8246,364 @@ function dexExtra(id){
   if (S.caught[id]){ const e = evoText(id); if (e) o.push('<i>' + e + '</i>'); }
   return o.length ? '<br>' + o.join('<br>') : '';
 }
+
+// ====================== VÉCU : caractère, souvenirs, variantes, ciel, titres, quête d'Archéon, secrets ======================
+
+// ---------- Ciel : éclipse, aurore, météores, pleine lune ----------
+const SKY = {
+  eclipse:{n:'Éclipse', d:'Le ciel s\'assombrit : créatures Ombre et Cosmique partout, variantes astrales possibles.', boost:{OMB:3, COS:3}},
+  aurore:{n:'Aurore céleste', d:'Des voiles de lumière dansent : créatures Cosmique, Glace et Lumière plus fréquentes.', boost:{COS:2.5, GLA:2.5, LUM:2}},
+  meteores:{n:'Pluie de météores', d:'Des étoiles filantes tombent : créatures Cosmique et Roche plus fréquentes.', boost:{COS:3, ROC:2}}
+};
+function localDay(){ const d = new Date(); return Math.floor((d - d.getTimezoneOffset() * 60000) / 86400000); }
+function skyEvent(){
+  const forced = S && S.admin && S.admin.sky; if (forced && SKY[forced]) return Object.assign({id:forced}, SKY[forced]);
+  if (!(typeof isNight === 'function' && isNight())) return null;
+  const day = localDay(), wk = Math.floor(day / 7);
+  if (day % 7 === Math.floor(hash(wk, 7) * 7)) return Object.assign({id:'eclipse'}, SKY.eclipse);
+  const r = hash(day, 31);
+  if (r < 0.14) return Object.assign({id:'aurore'}, SKY.aurore);
+  if (r < 0.28) return Object.assign({id:'meteores'}, SKY.meteores);
+  return null;
+}
+function moonAge(){ return (((localDay() + 0.5 - 10962.76) % 29.530588) + 29.530588) % 29.530588; }
+function isFullMoon(){ const a = moonAge(); return a > 13.8 && a < 15.8; }
+const _todayEventsSky = todayEvents;
+todayEvents = function(){
+  const ev = _todayEventsSky(), s = skyEvent();
+  if (s) ev.push({id:'sky_' + s.id, n:s.n, d:s.d, boost:s.boost});
+  if (isFullMoon() && isNight()) ev.push({id:'pleinelune', n:'Pleine lune', d:'La lune est pleine cette nuit.'});
+  return ev;
+};
+let SKY_SEEN = null;
+function skyToast(){ const s = skyEvent(); const k = s ? s.id + localDay() : null; if (k && k !== SKY_SEEN){ SKY_SEEN = k; toast(`✦ <b>${s.n}</b><br>${s.d}`); } }
+
+// ---------- Caractère ----------
+const TRAITS = {
+  courageuse:{n:'Courageuse', d:'+15 % de dégâts quand ses PV sont bas'},
+  prudente:{n:'Prudente', d:'subit 8 % de dégâts en moins'},
+  vive:{n:'Vive', d:'+8 % de vitesse'},
+  tetue:{n:'Têtue', d:'+6 % de dégâts'},
+  curieuse:{n:'Curieuse', d:'trouve parfois un objet après un combat'},
+  loyale:{n:'Loyale', d:'peut tenir bon à 1 PV pour toi, une fois par combat'},
+  peureuse:{n:'Peureuse', d:'+12 % de vitesse, mais 5 % de dégâts en moins'},
+  fiere:{n:'Fière', d:'+15 % de dégâts contre les légendaires et les Alphas'},
+  calme:{n:'Calme', d:'+3 % de dégâts et 5 % de dégâts subis en moins'}
+};
+const TRAIT_KEYS = Object.keys(TRAITS);
+function traitsOf(m){
+  if (!m) return [];
+  if (!m.tr){ const s = (m.iv || [1,2,3,4]).reduce((a, v, i) => a * 31 + v * (i + 7), m.id * 13 + (m.lvl || 1));
+    const a = Math.floor(hash(s, 3) * TRAIT_KEYS.length); let b = Math.floor(hash(s, 9) * TRAIT_KEYS.length); if (b === a) b = (b + 1) % TRAIT_KEYS.length;
+    m.tr = [TRAIT_KEYS[a], TRAIT_KEYS[b]]; }
+  return m.tr;
+}
+const hasTrait = (m, k) => traitsOf(m).includes(k);
+function traitDmg(user, target){
+  let k = 1; const st = calcStats(user);
+  if (hasTrait(user, 'courageuse') && user.hp <= st.hp / 3) k *= 1.15;
+  if (hasTrait(user, 'tetue')) k *= 1.06;
+  if (hasTrait(user, 'peureuse')) k *= 0.95;
+  if (hasTrait(user, 'calme')) k *= 1.03;
+  if (hasTrait(user, 'fiere') && (SPECIES[target.id].leg || target.alpha)) k *= 1.15;
+  if (hasTrait(target, 'prudente')) k *= 0.92;
+  if (hasTrait(target, 'calme')) k *= 0.95;
+  return k;
+}
+function traitSpd(m){ return (hasTrait(m, 'vive') ? 1.08 : 1) * (hasTrait(m, 'peureuse') ? 1.12 : 1); }
+
+// ---------- Souvenirs ----------
+function dateFr(){ const d = new Date(); return d.toLocaleDateString('fr-FR', {day:'numeric', month:'short', year:'numeric'}); }
+function memo(m, t){ if (!m) return; m.memo = m.memo || []; m.memo.push({d: dateFr(), t}); if (m.memo.length > 24) m.memo.splice(4, m.memo.length - 24); }
+const mapName = id => (MAPS[id] && MAPS[id].name) || (M && M.name) || 'un lieu inconnu';
+function onCaught(m){
+  m.origin = M.id; traitsOf(m);
+  const s = skyEvent(); memo(m, `Capturé${m.variant ? ' (variante ' + VARIANTS[m.variant].n.toLowerCase() + ')' : ''} sur ${mapName(M.id)}, au niveau ${m.lvl}${s ? ', pendant une ' + s.n.toLowerCase() : ''}.`);
+  if (m.variant){ S.variantsSeen = S.variantsSeen || {}; S.variantsSeen[m.variant] = 1; }
+  if (s){ m.sky = m.sky || {}; m.sky[s.id] = 1; }
+}
+function onHatch(m, e){
+  m.origin = M.id; if (e && e.variant){ m.variant = e.variant; S.variantsSeen = S.variantsSeen || {}; S.variantsSeen[e.variant] = 1; }
+  traitsOf(m); memo(m, `Né d'un œuf sur ${mapName(M.id)}${m.variant ? ' — variante ' + VARIANTS[m.variant].n.toLowerCase() : ''}.`);
+}
+function onBattleEnd(result){
+  if (!B) return;
+  const parts = [...B.part].map(i => S.party[i]).filter(Boolean), foe = B.fm, fsp = SPECIES[foe.id], s = skyEvent();
+  const won = result === 'win' || result === 'caught';
+  parts.forEach(m => {
+    traitsOf(m);
+    if (s){ m.sky = m.sky || {}; if (!m.sky[s.id]){ m.sky[s.id] = 1; memo(m, `A assisté à une ${s.n.toLowerCase()} sur ${mapName(M.id)}.`); } }
+    if (!won) return;
+    m.wins = (m.wins || 0) + 1;
+    if (m.wins === 1) memo(m, 'Premier combat remporté.');
+    if ([10, 25, 50, 100, 250, 500, 1000].includes(m.wins)) memo(m, `${m.wins} combats remportés.`);
+    if (fsp.leg || B.cfg.roam){ m.legWins = (m.legWins || 0) + 1; memo(m, `A affronté et vaincu ${fsp.n}, une créature légendaire.`); }
+    if (B.cfg.gym && B.trainer) memo(m, `A participé à la victoire contre ${B.trainer.name}.`);
+    if (B.cfg.champion) memo(m, 'A remporté la Ligue de Lumiterra.');
+    if (foe.alpha && !B.trainer) memo(m, `A vaincu un ${fsp.n} Alpha.`);
+  });
+  if (won && !B.trainer) parts.filter(m => hasTrait(m, 'curieuse')).forEach(m => {
+    if (Math.random() < 0.06){ const it = ['potion','superpotion','baierouge','baiebleue','baieverte','baiejaune','supercapsule','rappel'][rnd(8)]; S.bag[it] = (S.bag[it] || 0) + 1; B.curio = B.curio || []; B.curio.push(`${monName(m)}, curieux, a trouvé : ${ITEMS[it].n} !`); }
+  });
+}
+const _evolveSceneVecu = evolveScene;
+evolveScene = async function(m, to){ const from = SPECIES[m.id].n; const r = await _evolveSceneVecu(m, to); if (m.id === to) memo(m, `A évolué de ${from} en ${SPECIES[to].n} (niveau ${m.lvl}).`); return r; };
+
+// ---------- Évolutions liées au vécu ----------
+evoReady = function(m){
+  const sp = SPECIES[m.id], ev = sp && sp.evo; if (!ev || m.lvl < ev[0]) return false;
+  const c = sp.evoCond; if (!c) return true;
+  if (c.night && !isNight()) return false;
+  if (c.day && isNight()) return false;
+  if (c.item && m.item !== c.item) return false;
+  if (c.wins && (m.wins || 0) < c.wins) return false;
+  if (c.legend && !(m.legWins > 0)) return false;
+  if (c.sky && !(m.sky && m.sky[c.sky])) return false;
+  if (c.home && !(m.origin && M && M.id === m.origin)) return false;
+  return true;
+};
+evoCondText = function(sp){
+  const c = sp.evoCond; if (!c) return ''; const o = [];
+  if (c.night) o.push('la nuit'); if (c.day) o.push('le jour');
+  if (c.item) o.push(`en tenant ${ITEMS[c.item] ? ITEMS[c.item].n : c.item}`);
+  if (c.wins) o.push(`après ${c.wins} combats remportés`);
+  if (c.legend) o.push('après avoir vaincu une créature légendaire');
+  if (c.sky) o.push(`après avoir assisté à une ${SKY[c.sky].n.toLowerCase()}`);
+  if (c.home) o.push('en revenant sur son lieu de capture ou de naissance');
+  return o.length ? ' ' + o.join(', ') : '';
+};
+
+// ---------- Variantes cosmétiques ----------
+const VARIANTS = {
+  doree:{n:'Dorée', c:'#e8b430', ramp:[[90,55,10],[230,170,40],[255,242,175]], mix:.72},
+  obsidienne:{n:'Obsidienne', c:'#5a3a8a', ramp:[[12,8,22],[72,50,112],[205,175,255]], mix:.8},
+  cristalline:{n:'Cristalline', c:'#6ad0f0', ramp:[[40,90,130],[130,210,240],[242,255,255]], mix:.7},
+  albinos:{n:'Albinos', c:'#e8e0e0', ramp:[[150,140,140],[236,230,228],[255,255,255]], mix:.85},
+  astrale:{n:'Astrale', c:'#8a60e8', ramp:[[22,12,62],[112,72,222],[255,222,255]], mix:.72, stars:true},
+  prismatique:{n:'Prismatique', c:'#ff70c0', prism:true}
+};
+function applyVariant(c, W, key, id){
+  const v = VARIANTS[key]; if (!v) return;
+  const img = c.getImageData(0, 0, W, W), d = img.data;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  for (let i = 0; i < d.length; i += 4){
+    if (!d[i+3]) continue; const r = d[i], g = d[i+1], b = d[i+2];
+    if (v.prism){
+      const y = Math.floor(i / 4 / W), a = (y / W * 300 + 200) * Math.PI / 180, co = Math.cos(a), si = Math.sin(a);
+      d[i] = r*(0.213+co*0.787-si*0.213) + g*(0.715-co*0.715-si*0.715) + b*(0.072-co*0.072+si*0.928);
+      d[i+1] = r*(0.213-co*0.213+si*0.143) + g*(0.715+co*0.285+si*0.140) + b*(0.072-co*0.072-si*0.283);
+      d[i+2] = r*(0.213-co*0.213-si*0.787) + g*(0.715-co*0.715+si*0.715) + b*(0.072+co*0.928+si*0.072);
+      continue;
+    }
+    const L = (0.3*r + 0.59*g + 0.11*b) / 255, [k0, k1, k2] = v.ramp, t = L < 0.5 ? L * 2 : (L - 0.5) * 2, A = L < 0.5 ? k0 : k1, Bc = L < 0.5 ? k1 : k2;
+    d[i] = lerp(r, lerp(A[0], Bc[0], t), v.mix); d[i+1] = lerp(g, lerp(A[1], Bc[1], t), v.mix); d[i+2] = lerp(b, lerp(A[2], Bc[2], t), v.mix);
+  }
+  c.putImageData(img, 0, 0);
+  if (v.stars){ for (let k = 0; k < 26; k++){ const x = hash(id * 7 + k, 3) * W, y = hash(id * 11 + k, 5) * W; const p = c.getImageData(x | 0, y | 0, 1, 1).data; if (p[3] < 200) continue;
+    c.fillStyle = 'rgba(255,255,255,0.9)'; c.beginPath(); c.arc(x, y, W / 160 + hash(k, id) * W / 120, 0, 7); c.fill(); } }
+}
+function rollVariant(){
+  const s = skyEvent(), r = Math.random();
+  if (s && r < 1/40) return 'astrale';
+  if (r < 1/5000) return 'prismatique';
+  if (r < 1/300) return ['doree','obsidienne','cristalline','albinos'][rnd(4)];
+  return null;
+}
+function eggVariant(a, b){
+  const va = a && a.variant, vb = b && b.variant;
+  if (va && vb && va !== vb && Math.random() < 0.05) return 'prismatique';
+  if (va && vb) return Math.random() < 0.5 ? (Math.random() < 0.5 ? va : vb) : null;
+  if (va || vb) return Math.random() < 0.25 ? (va || vb) : null;
+  return Math.random() < 1/300 ? ['doree','obsidienne','cristalline','albinos'][rnd(4)] : null;
+}
+const _wildMonVecu = wildMon;
+wildMon = function(id, lvl){ const m = _wildMonVecu(id, lvl); if (m && !m.shiny && !SPECIES[m.id].leg){ const v = rollVariant(); if (v) m.variant = v; } return m; };
+
+// ---------- Titres ----------
+const TITLES = [
+  ['debutant','Dresseur de Lumiterra','Commencer l\'aventure.', () => true],
+  ['champion','Maître de Lumiterra','Remporter la Ligue.', () => S.flags.champion],
+  ['memoire','Mémoire du monde','Capturer toutes les créatures du Lumidex.', () => Object.keys(S.caught).filter(k => +k <= DEX_N).length >= DEX_N],
+  ['etoiles','Enfant des étoiles','Capturer toutes les créatures Cosmique.', () => SPECIES.every((s, i) => !s || !(s.t === 'COS' || s.t2 === 'COS') || S.caught[i])],
+  ['elements','Maître des éléments','Capturer au moins une créature de chaque type.', () => Object.keys(TYPES).every(t => SPECIES.some((s, i) => s && (s.t === t || s.t2 === t) && S.caught[i]))],
+  ['lignees','Père des lignées','Faire éclore 50 œufs.', () => (S.hatched || 0) >= 50],
+  ['abysses','L\'Insatiable','Atteindre l\'étage 1000 des Abysses.', () => S.abyss && S.abyss.best >= 1000],
+  ['tempetes','Chasseur de tempêtes','Capturer les trois légendaires itinérants.', () => ROAMERS.every(id => S.roam && S.roam[id] && S.roam[id].caught)],
+  ['impossible','Collectionneur de l\'impossible','Posséder 5 variantes différentes.', () => Object.keys(S.variantsSeen || {}).length >= 5],
+  ['origines','Gardien des origines','Percer le mystère d\'Archéon.', () => S.flags.archeonQuest],
+  ['veilleur','Veilleur de nuit','???', () => S.flags.secretNuits, true],
+  ['unisson','Cœur à l\'unisson','???', () => S.flags.secretSix, true],
+  ['lune','Enfant de la lune','???', () => S.flags.secretLune, true],
+  ['colporteur','Ami du colporteur','???', () => S.flags.secretColp, true]
+];
+const titleOk = t => { try { return !!t[3](); } catch(e){ return false; } };
+function titleName(){ const t = TITLES.find(x => x[0] === S.title) || TITLES[0]; return titleOk(t) ? t[1] : TITLES[0][1]; }
+let TITLES_KNOWN = null;
+function checkTitles(){
+  if (!S) return; S.titlesGot = S.titlesGot || {};
+  TITLES.forEach(t => { if (!S.titlesGot[t[0]] && titleOk(t)){ S.titlesGot[t[0]] = 1; if (t[0] !== 'debutant') toast(`🏅 Nouveau titre : <b>${t[1]}</b>`); } });
+}
+async function titlesMenu(){
+  checkTitles();
+  const got = TITLES.filter(titleOk), n = TITLES.length;
+  const items = TITLES.map(t => titleOk(t) ? {label:t[1] + (S.title === t[0] || (!S.title && t[0] === 'debutant') ? ' ✓' : ''), sub:t[4] ? 'Titre secret' : t[2]} : {label: t[4] ? '???' : t[1], sub: t[4] ? 'Titre secret' : t[2], disabled:true});
+  const c = await menu(items, {title:`Titres — ${got.length} / ${n}`});
+  if (c >= 0 && titleOk(TITLES[c])){ S.title = TITLES[c][0]; await say(`Ton titre est désormais : ${TITLES[c][1]}.`); }
+}
+
+// ---------- Quête d'Archéon ----------
+const FRESQUES = [
+  ['ville1','Au commencement, il n\'y avait que la pierre. Puis la pierre ouvrit les yeux, et ses yeux étaient d\'or.'],
+  ['ville2','Mensonges ! Le dragon d\'or n\'est pas né de la pierre : il est tombé des étoiles, une nuit sans lune.'],
+  ['ville3','Chaque créature porte en elle une écaille de lui. C\'est pour cela qu\'aucune n\'est tout à fait étrangère aux autres.'],
+  ['ville4','Il dort sous la mer, disent les pêcheurs. Ou bien est-ce la mer qui dort sur lui ?'],
+  ['ville5','Les anciens l\'ont enfermé, de peur qu\'il ne reprenne ce qu\'il avait donné au monde.'],
+  ['ville6','Non ! Personne n\'a enfermé le gardien. Il s\'est endormi de lui-même, épuisé d\'avoir créé toute vie.'],
+  ['ville7','Là où la montagne touche le ciel, la pierre se souvient encore de son nom.'],
+  ['ville8','Quand les huit voix auront été entendues, le Gardien des origines répondra à celui qui porte la lumière.']
+];
+const ROMAN = ['I','II','III','IV','V','VI','VII','VIII'];
+async function fresqueTalk(i){
+  S.fresques = S.fresques || {};
+  const first = !Object.keys(S.fresques).length, isNew = !S.fresques[i];
+  await say([`Une fresque ancienne, gravée de motifs dorés. Le chiffre ${ROMAN[i]} est inscrit en haut.`, `« ${FRESQUES[i][1]} »`]);
+  if (!isNew) return;
+  S.fresques[i] = 1; const n = Object.keys(S.fresques).length;
+  if (first) toast('📜 Nouvelle enquête : <b>Les origines d\'Archéon</b>');
+  if (n < 8) await say(`Tu as déchiffré ${n} fresque${n > 1 ? 's' : ''} sur 8. Les autres doivent se trouver dans d'autres villes de Lumiterra.`);
+  else await say(['Les huit fresques forment un tout. Au sommet du Mont, quelque chose vient de s\'éveiller...', 'L\'enquête est consignée dans ton Journal.']);
+}
+async function sanctuaryTalk(){
+  if (S.flags.archeonQuest){ await say('Le Sanctuaire des Origines est silencieux. Le gardien a choisi de te suivre.'); return; }
+  await say(['Un cercle de pierres dorées. Les huit motifs des fresques y sont gravés.', 'Les pierres s\'illuminent l\'une après l\'autre...', 'Une voix immense résonne : « Tu as entendu les huit voix. Montre-moi la lumière que tu portes. »']);
+  const m = makeMon(ARCHEON, 75); m.iv = [15,15,15,15]; m.hp = calcStats(m).hp;
+  const res = await runBattle({wild:m, legend:true});
+  if (res === 'caught'){ S.flags.archeonQuest = 1; memo(m, 'Réveillé au Sanctuaire des Origines, au terme de l\'enquête des huit fresques.'); m.origin = M.id;
+    await say(['Archéon, le Gardien des origines, a accepté de t\'accompagner.', 'Toutes les créatures de Lumiterra portent une part de lui... et désormais, toi aussi.']); }
+  else if (res !== 'lose') await say('Archéon se rendort dans la lumière. Le sanctuaire reste ouvert : tu peux revenir le défier.');
+}
+function drawFresque(c, x, y){
+  c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(x + 8, y + 14.5, 7, 2, 0, 0, 7); c.fill();
+  const g = c.createLinearGradient(0, y - 6, 0, y + 14); g.addColorStop(0, '#d8ccb0'); g.addColorStop(1, '#8a7c62'); c.fillStyle = g;
+  c.beginPath(); c.moveTo(x + 2, y + 14); c.lineTo(x + 2, y - 2); c.quadraticCurveTo(x + 8, y - 8, x + 14, y - 2); c.lineTo(x + 14, y + 14); c.closePath(); c.fill();
+  c.strokeStyle = '#d8a830'; c.lineWidth = 0.9; c.beginPath(); c.arc(x + 8, y + 3, 3.5, 0, 7); c.moveTo(x + 8, y - 2); c.lineTo(x + 8, y + 10); c.moveTo(x + 4, y + 8); c.lineTo(x + 12, y + 8); c.stroke();
+  c.fillStyle = `rgba(255,220,120,${0.25 + Math.sin(performance.now() / 500) * 0.15})`; c.beginPath(); c.arc(x + 8, y + 3, 2, 0, 7); c.fill();
+}
+function drawSanctuary(c, x, y){
+  const t = performance.now() / 600;
+  c.fillStyle = 'rgba(255,210,90,0.25)'; c.beginPath(); c.ellipse(x + 8, y + 10, 14, 6, 0, 0, 7); c.fill();
+  for (let k = 0; k < 8; k++){ const a = k / 8 * Math.PI * 2, px = x + 8 + Math.cos(a) * 11, py = y + 9 + Math.sin(a) * 4.5;
+    c.fillStyle = '#c8b890'; c.fillRect(px - 1.5, py - 5, 3, 6); c.fillStyle = `rgba(255,220,110,${0.4 + 0.4 * Math.sin(t + k)})`; c.fillRect(px - 1, py - 4.5, 2, 1.5); }
+  c.fillStyle = `rgba(255,240,180,${0.6 + 0.3 * Math.sin(t * 1.5)})`; c.beginPath(); c.arc(x + 8, y + 6, 3, 0, 7); c.fill();
+}
+
+// ---------- Secrets ----------
+function drawStele(c, x, y){
+  c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(x + 8, y + 14.5, 6, 2, 0, 0, 7); c.fill();
+  c.fillStyle = '#6a6a72'; c.fillRect(x + 3, y - 4, 10, 18); c.fillStyle = '#8a8a94'; c.fillRect(x + 3, y - 4, 10, 2);
+  c.strokeStyle = S.flags.secretSix ? '#ffd860' : '#4a4a52'; c.lineWidth = 0.7;
+  for (let k = 0; k < 6; k++){ c.beginPath(); c.arc(x + 5.5 + (k % 2) * 5, y + 1 + Math.floor(k / 2) * 4, 1.5, 0, 7); c.stroke(); }
+}
+async function steleTalk(){
+  if (S.flags.secretSix){ await say('Les six cercles de la stèle brillent doucement.'); return; }
+  await say('Une vieille stèle couverte de six cercles gravés. Elle semble attendre quelque chose.');
+  const p = S.party.filter(m => m.hp > 0); if (p.length < 6) return;
+  const common = Object.keys(TYPES).find(t => p.every(m => monTypes(m.id).includes(t))); if (!common) return;
+  S.flags.secretSix = 1;
+  const pool = SPECIES.map((s, i) => i).filter(i => SPECIES[i] && !SPECIES[i].leg && !PREVO[i] && (SPECIES[i].t === common || SPECIES[i].t2 === common));
+  const id = pool[rnd(pool.length)] || 1;
+  await say(['Tes six créatures s\'avancent ensemble...', 'Les six cercles s\'illuminent d\'une seule lumière !', 'Un œuf scintillant apparaît au pied de la stèle.']);
+  if (S.eggs.length < 6){ S.eggs.push({id, steps:200, variant:'prismatique'}); await say('Tu reçois un œuf aux reflets irisés.'); }
+  else { S.flags.secretSix = 0; await say('Mais tu portes déjà 6 œufs... L\'œuf s\'efface. Reviens avec de la place.'); }
+}
+async function apparitionTalk(n){
+  await say(['Une silhouette lumineuse flotte au-dessus de l\'herbe...', 'Elle t\'observe depuis sept nuits.']);
+  const m = makeMon(sidx('Zénithar'), 50); m.variant = 'astrale'; m.iv = [15,15,15,15]; m.hp = calcStats(m).hp;
+  const res = await runBattle({wild:m});
+  S.flags.secretNuits = 1; M.npcs = M.npcs.filter(x => x !== n);
+  if (res !== 'caught') await say('La silhouette se dissipe dans la nuit.');
+}
+async function moonTalk(n){
+  const cyc = Math.floor((localDay() - 10962) / 29.530588);
+  if (S.moonGot === cyc){ await say('La pierre ne reflète plus que la lune.'); return; }
+  S.moonGot = cyc; S.flags.secretLune = 1;
+  S.bag.pierrelune = (S.bag.pierrelune || 0) + 1; S.bag.capsnocturne = (S.bag.capsnocturne || 0) + 5;
+  await say(['Une pierre pâle brille sous la pleine lune...', 'Tu reçois une Pierre Lune et 5 Capsules Nocturnes !']);
+}
+const COLP_STOCK = [['capsardente',500],['capsmaree',500],['capssylve',500],['capsorage',500],['capsnocturne',650],['capsrapide',700],['capsniveau',700],['pierreglace',3000],['superbonbon',4800]];
+async function colporteurTalk(){
+  await say(['Colporteur : Psst... Je ne reste jamais longtemps au même endroit.', 'Jette un œil, c\'est de la marchandise rare.']);
+  while (true){
+    const items = COLP_STOCK.map(([k, p]) => ({label:ITEMS[k].n, right:p + ' É', sub:ITEMS[k].d, disabled:S.money < p})).concat([{label:'Au revoir'}]);
+    const c = await menu(items, {title:`Colporteur — tu as ${S.money} Éclats`});
+    if (c < 0 || c >= COLP_STOCK.length) break;
+    const [k, p] = COLP_STOCK[c]; if (S.money < p) continue;
+    S.money -= p; S.bag[k] = (S.bag[k] || 0) + 1; S.flags.secretColp = 1; toast(`${ITEMS[k].n} achetée !`);
+  }
+  await say('Colporteur : Peut-être à demain... ou pas.');
+}
+function drawColporteur(c, x, y){ c.drawImage(charCanvas('old', 'd', 0), x, y - 7, 16, 22); c.fillStyle = '#7a4a2a'; c.fillRect(x + 10, y + 4, 6, 8); c.fillStyle = '#a06a3a'; c.fillRect(x + 10, y + 4, 6, 2); }
+function colporteurMap(){
+  const d = localDay(); if (hash(d, 77) > 0.35) return null;
+  const routes = Object.keys(MAPS).filter(k => /^route/.test(k)); return routes[Math.floor(hash(d, 91) * routes.length)];
+}
+
+// ---------- Placement dans le monde ----------
+const _extraNpcsVecu = extraNpcs;
+extraNpcs = function(m){
+  _extraNpcsVecu(m);
+  if (m.interior || (m.def && m.def.abyss) || !S) return;
+  const pl = placesFor(m), sp = (pl.spots || []).slice(1), take = () => sp.shift();
+  const add = (o) => { const s = take(); if (s) m.npcs.push(Object.assign({x:s[0], y:s[1], sx:s[0], sy:s[1], dir:'d'}, o)); };
+  const fi = FRESQUES.findIndex(f => f[0] === m.id);
+  if (fi >= 0) add({look:'fresque', fresque:fi, draw:drawFresque});
+  if (m.id === 'mont' && Object.keys(S.fresques || {}).length >= 8) add({look:'sanctuaire', draw:drawSanctuary});
+  if (m.id === 'mont' && isFullMoon() && isNight()) add({look:'lune', draw:(c, x, y) => { c.fillStyle = 'rgba(220,230,255,0.35)'; c.beginPath(); c.arc(x + 8, y + 9, 7, 0, 7); c.fill(); c.fillStyle = '#e8eeff'; c.beginPath(); c.arc(x + 8, y + 10, 3.5, 0, 7); c.fill(); }});
+  if (m.id === 'route5') add({look:'stele', draw:drawStele});
+  if (m.id === 'reserve' && isNight() && (S.nightV || []).length >= 7 && !S.flags.secretNuits) add({look:'apparition', draw:(c, x, y) => { c.save(); c.globalAlpha = 0.6 + Math.sin(performance.now() / 400) * 0.3; c.drawImage(monCanvas(sidx('Zénithar'), false, 96, 'astrale'), x - 4, y - 10, 24, 24); c.restore(); }});
+  if (m.id === colporteurMap()) add({look:'colporteur', draw:drawColporteur});
+};
+const _talkHookVecu = talkHook;
+talkHook = async function(n){
+  if (n.look === 'fresque'){ await fresqueTalk(n.fresque); return true; }
+  if (n.look === 'sanctuaire'){ await sanctuaryTalk(); return true; }
+  if (n.look === 'stele'){ await steleTalk(); return true; }
+  if (n.look === 'apparition'){ await apparitionTalk(n); return true; }
+  if (n.look === 'lune'){ await moonTalk(n); return true; }
+  if (n.look === 'colporteur'){ await colporteurTalk(); return true; }
+  return _talkHookVecu(n);
+};
+const _gotoMapVecu = gotoMap;
+gotoMap = function(id, x, y, dir){
+  if (S && id === 'reserve' && isNight()){ S.nightV = S.nightV || []; const k = localDay(); if (!S.nightV.includes(k)){ S.nightV.push(k); if (S.nightV.length > 30) S.nightV.shift(); } }
+  const r = _gotoMapVecu(id, x, y, dir);
+  try { skyToast(); checkTitles(); } catch(e){}
+  return r;
+};
+
+// ---------- Fiche et journal ----------
+function vecuHtml(m){
+  const tr = traitsOf(m).map(k => `<span title="${TRAITS[k].d}">${TRAITS[k].n}</span>`).join(', ');
+  const mem = (m.memo || []).slice(-4).reverse().map(e => `<div class="memo"><em>${e.d}</em> ${e.t}</div>`).join('');
+  return `<div class="xp"><b>Caractère :</b> ${tr}<br><small>${traitsOf(m).map(k => TRAITS[k].n + ' : ' + TRAITS[k].d).join(' · ')}</small></div>`
+    + (m.variant ? `<div class="xp"><b style="color:${VARIANTS[m.variant].c}">◆ Variante ${VARIANTS[m.variant].n.toLowerCase()}</b></div>` : '')
+    + `<div class="xp"><b>Souvenirs</b> — ${m.wins || 0} combat${(m.wins || 0) > 1 ? 's' : ''} remporté${(m.wins || 0) > 1 ? 's' : ''}${mem || '<div class="memo">Pas encore de souvenirs marquants.</div>'}</div>`;
+}
+const _journalMenuVecu = journalMenu;
+journalMenu = async function(){
+  while (true){
+    const n = Object.keys(S.fresques || {}).length;
+    const c = await menu([{label:'Quêtes'}, {label:'Titres', right:TITLES.filter(titleOk).length + ' / ' + TITLES.length}, ...(n ? [{label:'Enquête : les origines d\'Archéon', right: S.flags.archeonQuest ? 'Terminée' : n + ' / 8'}] : []), {label:'Retour'}], {title:'Journal'});
+    if (c === 0){ await _journalMenuVecu(); continue; }
+    if (c === 1){ await titlesMenu(); continue; }
+    if (c === 2 && n){
+      const lines = FRESQUES.map((f, i) => S.fresques[i] ? `${ROMAN[i]}. ${mapName(f[0])} — « ${f[1]} »` : `${ROMAN[i]}. ???`);
+      await say(['Les origines d\'Archéon — les fresques déchiffrées :'].concat(lines.filter((l, i) => S.fresques[i])).concat([n < 8 ? `Encore ${8 - n} fresque${8 - n > 1 ? 's' : ''} à trouver dans les villes de Lumiterra.` : (S.flags.archeonQuest ? 'Le mystère est percé : Archéon t\'accompagne.' : 'Toutes les fresques sont réunies. Le Sanctuaire des Origines t\'attend au sommet du Mont.')]));
+      continue;
+    }
+    return;
+  }
+};
 
 // ====================== LUMITERRA — LANCEMENT ======================
 function layout(){
