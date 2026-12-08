@@ -4201,7 +4201,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '42 · 8 déc. 16:21';
+const GAME_VERSION = '43 · 8 déc. 16:29';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -7159,12 +7159,12 @@ defineTown('archipel', 'Port-Corail', {biome:'tropical', exits:{e:1}, gym:8, sho
   signText:['Port-Corail','Le port caché de l\'Archipel des Brumes.','Dojo des Marées : Nérée, maîtresse de la mer.'],
   houses:[{k:'house', id:'arh1', npc:{name:'Ancienne', look:'old', text:['Trois gardiens dorment sous l\'Archipel : Corallys, Tempestar et Abyssor.', 'Les Pirates du Ressac veulent les réveiller pour soulever la mer. Il faut les arrêter !']}},
           {k:'house', id:'arh2', npc:{name:'Pêcheur', look:'worker', text:['Les tortues Tortulin pondent sur la plage de l\'Île des Palmes.', 'Au nord, le Récif Écarlate mène au Sanctuaire des Marées.']}}]});
-defineRoute('ile1', 'Île des Palmes', {w:46, h:30, seed:301, biome:'tropical', entries:[{side:'w', at:12},{side:'n', at:30}], lakes:9, beach:true, forest:75, grass:42, rocks:180,
+defineRoute('ile1', 'Île des Palmes', {w:62, h:40, seed:301, biome:'tropical', entries:[{side:'w', at:16},{side:'n', at:40}], lakes:9, beach:true, forest:75, grass:42, rocks:180,
   wild: ARCH_WILD1, lv:[58,62], items:['hypercapsule','superbonbon','baiesoin','bouteilleor','hyperpotion'], branches:5, sign:['Île des Palmes','Nord : Récif Écarlate. Ouest : Port-Corail.'],
   trainers:[{name:'Touriste Lola',look:'girl',team:[[ARCH_SPECIES[0],59],[sid('Floralie'),59]],money:1500,pre:'Les vacances, c\'est fait pour les combats !',post:'Je retourne bronzer.'},
             {name:'Surfeur Kai',look:'boy',team:[[ARCH_SPECIES[3],60],[sid('Poissonor'),60]],money:1550,pre:'Une vague de défis arrive !',post:'Wipe-out...'},
             {name:'Naturaliste Pia',look:'bug',team:[[ARCH_SPECIES[2],60],[ARCH_SPECIES[4],61],[sid('Reinvolt'),61]],money:1600,pre:'La faune de l\'Archipel est unique au monde !',post:'Fascinant !'}]});
-defineRoute('ile2', 'Récif Écarlate', {w:36, h:44, seed:302, biome:'tropical', entries:[{side:'s', at:16},{side:'n', at:18}], lakes:13, beach:true, forest:90, grass:40, rocks:140,
+defineRoute('ile2', 'Récif Écarlate', {w:48, h:58, seed:302, biome:'tropical', entries:[{side:'s', at:21},{side:'n', at:24}], lakes:13, beach:true, forest:90, grass:40, rocks:140,
   wild: ARCH_WILD2, lv:[62,66], items:['hypercapsule','lienechange','superbonbon','rappel','bouteilleor'], branches:5, sign:['Récif Écarlate','Nord : Sanctuaire des Marées.'],
   trainers:[{name:'Pirate du Ressac',look:'grunt',team:[[sid('Corvinoir'),63],[ARCH_SPECIES[5],63]],money:1700,pre:'Arrr ! Le Capitaine ne veut pas de témoins !',post:'Arrr... je coule...'},
             {name:'Plongeuse Maëlle',look:'girl',team:[[sid('Méduroi'),64],[ARCH_SPECIES[3],64]],money:1700,pre:'Les coraux sont magnifiques ici !',post:'Bonne plongée !'},
@@ -7175,10 +7175,10 @@ MAPS.sanctuaire = { name:'Sanctuaire des Marées', cave:true, rate:0.06, lv:[64,
   npcs:[{x:4,y:2,look:'legend',dir:'d',show:S=>(S.arch||0)>=4&&!S.flags['leg'+ARCH_TRIO[0]],legend:ARCH_TRIO[0],lvl:75,text:[]},
         {x:11,y:2,look:'legend',dir:'d',show:S=>(S.arch||0)>=4&&!S.flags['leg'+ARCH_TRIO[1]],legend:ARCH_TRIO[1],lvl:75,text:[]},
         {x:19,y:2,look:'legend',dir:'d',show:S=>(S.arch||0)>=4&&!S.flags['leg'+ARCH_TRIO[2]],legend:ARCH_TRIO[2],lvl:75,text:[]}]};
-linkMaps('archipel','e',12,'ile1',12);
-linkMaps('ile1','n',30,'ile2',16);
-linkMaps('ile2','n',18,'sanctuaire',11);
-Object.assign(SPAWN, {archipel:[11,6], ile1:[5,12], ile2:[17,40], sanctuaire:[11,17]});
+linkMaps('archipel','e',12,'ile1',16);
+linkMaps('ile1','n',40,'ile2',21);
+linkMaps('ile2','n',24,'sanctuaire',11);
+Object.assign(SPAWN, {archipel:[11,6], ile1:[3,16], ile2:[21,54], sanctuaire:[11,17]});
 ['archipel','ile1','ile2'].forEach(k => { const m = MAPS[k], [x,y] = SPAWN[k], ch = m.rows[y] && m.rows[y][x]; if (!ch || ['T','~','#','l','C','s','_'].includes(ch)) SPAWN[k] = findFree(m.rows, x, y); });
 TOWNS.push('archipel');
 FISH.archipel = {lv:[55,62], list:[[ARCH_SPECIES[2],8],[sid('Poissonor'),6],[sid('Dragocarpe'),3],[sid('Méduroi'),5]]};
@@ -7720,6 +7720,155 @@ async function adminDeep(){
     if (v === 7){ S.surfing = false; await fadeTo(async () => { const [x,y] = SPAWN.mer; gotoMap('mer', x, y, 'd'); }); return; }
   }
 }
+
+// ====================== LA MER D'ÉCUME AGRANDIE, L'ÉPAVE, PORT-CORAIL AGRANDI ======================
+(function(){
+  const W = 84, H = 60, r = srand(5151), g = Array.from({length:H}, () => Array(W).fill('~'));
+  const set = (x, y, c) => { if (x > 0 && y > 0 && x < W - 1 && y < H - 1) g[y][x] = c; };
+  const isle = (cx, cy, rx, ry, grass) => {
+    for (let y = cy - ry - 1; y <= cy + ry + 1; y++) for (let x = cx - rx - 1; x <= cx + rx + 1; x++){
+      const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + (r() - 0.5) * 0.25;
+      if (d < 1) set(x, y, 'd');
+      if (d < 0.6) set(x, y, grass && r() < 0.5 ? 'h' : '.');
+      if (d < 0.5 && r() < 0.1) set(x, y, 'T');
+    }
+  };
+  const ISLES = [[12,12,6,4,1],[40,9,4,2,0],[64,13,8,4,1],[40,32,10,7,1],[14,33,7,5,1],[66,34,6,4,1],[24,53,6,3,1],[54,53,8,4,1],[79,56,3,2,0],[6,54,3,2,0]];
+  ISLES.forEach(([cx, cy, rx, ry, gr]) => isle(cx, cy, rx, ry, gr));
+  // récifs (rochers dans l'eau)
+  for (let i = 0; i < 34; i++){ const cx = 3 + Math.floor(r() * (W - 6)), cy = 5 + Math.floor(r() * (H - 8));
+    if (ISLES.some(([x, y, rx, ry]) => Math.abs(cx - x) < rx + 3 && Math.abs(cy - y) < ry + 3)) continue;
+    for (let k = 0; k < 4; k++){ const x = cx + Math.floor(r() * 3) - 1, y = cy + Math.floor(r() * 3) - 1; if (g[y] && g[y][x] === '~') set(x, y, '#'); } }
+  // couloirs de courant (toujours de l'eau libre)
+  const CUR = {};
+  for (let x = 3; x <= 79; x++) for (const y of [20, 21]){ g[y][x] = '~'; CUR[x + ',' + y] = 'r'; }
+  for (let y = 20; y <= 46; y++) for (const x of [80, 81]){ g[y][x] = '~'; CUR[x + ',' + y] = 'd'; }
+  for (let x = 6; x <= 81; x++) for (const y of [46, 47]){ g[y][x] = '~'; CUR[x + ',' + y] = 'l'; }
+  ['80,20','81,20','80,21','81,21'].forEach(k => CUR[k] = 'd'); ['80,46','81,46','80,47','81,47'].forEach(k => CUR[k] = 'l');
+  // entrée nord (depuis Port-Écume) et banc de sable de l'épave
+  for (let y = 0; y < 5; y++) for (let x = 39; x <= 41; x++) g[y][x] = '~';
+  for (let x = 29; x <= 32; x++) for (let y = 41; y <= 42; y++) g[y][x] = 'd';
+  const rows = g.map(row => row.join(''));
+  const old = MAPS.mer;
+  const free = (x, y) => findFree(rows, x, y);
+  const itemSpots = [[12,12,'traceadn'],[64,13,'hypercapsule'],[40,31,'superbonbon'],[14,33,'traceadn'],[66,34,'pierreeau'],[79,56,'fossilespirale'],[24,53,'pierrelune'],[54,53,'superbonbon'],[6,54,'perledor'],[40,9,'capsmaree'],[70,12,'hypercapsule'],[18,30,'totalsoin']];
+  const npcs = itemSpots.map(([x, y, it], i) => { const [fx, fy] = free(x + (i % 3) - 1, y); return {x:fx, y:fy, look:'item', dir:'d', itemBall: ITEMS[it] ? it : 'hypercapsule', flag:'it_mer_' + i, show:S => !S.flags['it_mer_' + i], text:[]}; });
+  const [hx, hy] = free(37, 30), [lx, ly] = free(44, 27);
+  npcs.push({x:hx, y:hy, look:'old', dir:'d', name:'Vieux plongeur', text:['Vieux plongeur : Bienvenue sur l\'Île du Phare !', 'Les courants de la Mer d\'Écume t\'emportent si tu nages dedans : sers-t\'en comme raccourcis.', 'Au sud-ouest, une vieille épave repose sur un banc de sable. Personne n\'ose y plonger...', 'Et tout au sud-est, j\'ai vu un poisson géant. Un Alpha, j\'en suis sûr !']});
+  npcs.push({x:lx, y:ly, look:'lighthouse', dir:'d', draw:drawLighthouse, text:['Le phare de la Mer d\'Écume. Sa lumière guide les nageurs perdus.']});
+  npcs.push({x:31, y:41, look:'wreck', dir:'d', draw:drawWreck, role:'wreck'});
+  const [sx, sy] = free(40, 34);
+  const trainers = [
+    {id:'mer_t0', x:30, y:8, dir:'d', swim:true, name:'Nageur Théo', look:'boy', team:[[sid('Néréa'),40],[sid('Nébular'),41]], money:1600, pre:'La mer, c\'est mon terrain !', post:'Je bois la tasse…'},
+    {id:'mer_t1', x:52, y:16, dir:'l', swim:true, name:'Nageuse Iris', look:'girl', team:[[sid('Pingliss'),42],[sid('Hydrélia'),42]], money:1700, pre:'Tu surfes bien, mais sais-tu combattre ?', post:'Tu nages comme un poisson !'},
+    {id:'mer_t2', x:26, y:26, dir:'r', swim:true, name:'Plongeur Malo', look:'boy', team:[[sid('Hydrélia'),43],[sid('Océdrake'),44]], money:1800, pre:'Je cherche des fossiles au fond de l\'eau !', post:'Je retourne plonger.'},
+    {id:'mer_t3', x:60, y:42, dir:'u', swim:true, name:'Surfeuse Nina', look:'girl', team:[[sid('Manchégel'),44],[sid('Nébular'),45],[sid('Aquarel'),45]], money:1900, pre:'La plus grosse vague est pour moi !', post:'Je me suis fait rouler…'},
+    {id:'mer_t4', x:8, y:24, dir:'r', swim:true, name:'Nageur Lino', look:'boy', team:[[sid('Pingliss'),43],[sid('Néréa'),43]], money:1700, pre:'Les courants ? Je les connais par cœur !', post:'Le courant m\'a emporté...'},
+    {id:'mer_t5', x:72, y:26, dir:'l', swim:true, name:'Nageuse Coralie', look:'girl', team:[[sid('Hydrélia'),45],[sid('Glaçailes'),45]], money:1900, pre:'Le large, c\'est la liberté !', post:'Je rentre à la nage.'},
+    {id:'mer_t6', x:40, y:44, dir:'u', swim:true, name:'Pêcheur en barque', look:'worker', team:[[sid('Océdrake'),46]], money:2000, pre:'Tu fais fuir les poissons ! Combat !', post:'Bon, je retourne pêcher.'},
+    {id:'mer_t7', x:36, y:56, dir:'r', swim:true, name:'Plongeuse Elsa', look:'girl', team:[[sid('Nébular'),46],[sid('Abyssalys'),47]], money:2100, pre:'L\'épave cache des trésors... et des fantômes.', post:'Fais attention là-dedans.'}
+  ].map(t => { t.team = t.team.filter(e => e[0] > 0); return t; });
+  const R2 = rows.map(r => r.split(''));
+  trainers.forEach(t => { R2[t.y][t.x] = '~'; delete CUR[t.x + ',' + t.y]; });
+  MAPS.mer = Object.assign({}, old, {rows: R2.map(r => r.join('')), npcs, trainers, signs:[{x:sx, y:sy, text:['Mer d\'Écume — Île du Phare', 'Nord : Port-Écume. Attention aux courants !']}], currents: CUR});
+  MAPS.mer.rows = MAPS.mer.rows.map((row, y) => y === sy ? row.slice(0, sx) + 's' + row.slice(sx + 1) : row);
+  linkMaps('ville2', 's', 23, 'mer', 40);
+  SPAWN.mer = free(40, 32);
+})();
+
+function drawLighthouse(c, x, y){
+  c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(x + 8, y + 14, 7, 2.2, 0, 0, 7); c.fill();
+  for (let k = 0; k < 4; k++){ c.fillStyle = k % 2 ? '#e84a3a' : '#f4f4f4'; c.fillRect(x + 4 + k * 0.3, y + 10 - k * 6, 8 - k * 0.6, 6); }
+  c.fillStyle = '#3a3a4a'; c.fillRect(x + 4, y - 18, 8, 4);
+  const a = 0.5 + Math.sin(performance.now() / 300) * 0.4; c.fillStyle = `rgba(255,240,150,${a})`; c.beginPath(); c.arc(x + 8, y - 16, 4, 0, 7); c.fill();
+}
+function drawWreck(c, x, y){
+  c.fillStyle = '#5a3a20'; c.beginPath(); c.moveTo(x - 6, y + 10); c.lineTo(x + 22, y + 10); c.lineTo(x + 18, y + 15); c.lineTo(x - 2, y + 15); c.closePath(); c.fill();
+  c.fillStyle = '#7a5230'; c.fillRect(x - 4, y + 6, 22, 4); c.fillStyle = '#3a2410'; c.fillRect(x + 7, y - 10, 2, 17);
+  c.fillStyle = 'rgba(220,210,190,0.75)'; c.beginPath(); c.moveTo(x + 9, y - 9); c.lineTo(x + 16, y - 3); c.lineTo(x + 9, y + 1); c.closePath(); c.fill();
+  c.strokeStyle = '#2a1a0a'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(x, y + 8); c.lineTo(x + 4, y + 12); c.moveTo(x + 14, y + 7); c.lineTo(x + 11, y + 12); c.stroke();
+}
+// rendu des courants (traits qui défilent) et entraînement du joueur
+const _extraNpcsMer = extraNpcs;
+extraNpcs = function(m){
+  _extraNpcsMer(m);
+  if (m.def && m.def.currents){
+    const C = m.def.currents;
+    Object.keys(C).forEach(k => { const [x, y] = k.split(',').map(Number), d = C[k];
+      m.npcs.push({x, y, sx:x, sy:y, ghost:true, look:'current', draw:(c, px, py) => {
+        const t = (performance.now() / 260 + (x + y) * 0.37) % 1, [dx, dy] = DIRS[d];
+        c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = 1; c.beginPath();
+        const ox = px + 8 + dx * (t * 12 - 6), oy = py + 8 + dy * (t * 12 - 6);
+        c.moveTo(ox - dx * 4 - dy * 2, oy - dy * 4 - dx * 2); c.lineTo(ox, oy); c.lineTo(ox - dx * 4 + dy * 2, oy - dy * 4 + dx * 2); c.stroke(); }}); });
+  }
+};
+npcAt = function(x, y){ return M.npcs.find(n => !n.ghost && npcVisible(n) && n.x === x && n.y === y); };
+const _stepHooksMer = stepHooks;
+stepHooks = async function(){
+  const C = M.def && M.def.currents, d = C && S.surfing && C[P.x + ',' + P.y];
+  if (d){ await wait(40); P.dir = d; tryMove(d); return true; }
+  return _stepHooksMer();
+};
+
+// ---------- l'Épave ----------
+(function(){
+  const rows = [
+    '##############################',
+    '##::::::###::::::::###:::::::#',
+    '#:::::::###::::::::###::~~:::#',
+    '#::::::::::::::::::::::::~~::#',
+    '#:::::::###::::::::###:::::::#',
+    '####:#######:####:#######:####',
+    '#::::::::#:::::::::#:::::::::#',
+    '#::~~::::#:::::::::#:::::~~::#',
+    '#::~~::::::::::::::::::::~~::#',
+    '#::::::::#:::::::::#:::::::::#',
+    '#######:####:####:####:#######',
+    '#:::::::::::::::::::::::::::::#'.slice(0, 30),
+    '#::::::::::::~~~~::::::::::::#',
+    '#::::::::::::~~~~::::::::::::#',
+    '#::::::::::::::::::::::::::::#',
+    '##############::##############'];
+  const wild = (typeof wildFor === 'function' ? wildFor(['OMB','EAU','COS'], [44, 48], 77, 8) : []);
+  MAPS.epave = { name:'Épave engloutie', cave:true, rate:0.07, lv:[44,48], wild, rows, links:[], signs:[],
+    npcs:[
+      {x:14, y:14, look:'exit', dir:'d', role:'wreckexit', draw:(c, x, y) => { c.fillStyle = 'rgba(120,200,255,0.35)'; c.beginPath(); c.arc(x + 8, y + 8, 7, 0, 7); c.fill(); c.fillStyle = '#e8f8ff'; c.font = 'bold 9px sans-serif'; c.fillText('↑', x + 5, y + 11); }},
+      ...[[3,2,'superbonbon'],[26,2,'pierrelune'],[2,8,'hypercapsule'],[27,8,'traceadn'],[2,13,'perledor'],[27,13,'capsrapide']].map(([x, y, it], i) => ({x, y, look:'item', dir:'d', itemBall: ITEMS[it] ? it : 'hypercapsule', flag:'it_epave_' + i, show:S => !S.flags['it_epave_' + i], text:[]})),
+      {x:15, y:2, look:'mystic', dir:'d', text:['Un fantôme de marin : Ce navire transportait une fresque dorée...', 'Elle a sombré avec lui. Seule sa légende a survécu.']}
+    ],
+    trainers:[
+      {id:'ep_t0', x:6, y:6, dir:'r', name:'Chasseur d\'épaves', look:'worker', team:[[sid('Ombraxis'),46],[sid('Hydrélia'),46]], money:2200, pre:'Ce trésor est à moi !', post:'Bon... partageons.'},
+      {id:'ep_t1', x:23, y:11, dir:'l', name:'Pirate du Ressac', look:'grunt', team:[[sid('Ténébrak'),47],[sid('Océdrake'),47]], money:2300, pre:'Arrr ! Personne ne pille cette épave à part nous !', post:'Arrr... je retourne au fond.'},
+      {id:'ep_t2', x:15, y:8, dir:'d', name:'Médium', look:'mystic', team:[[sid('Ombrazar'),48]], money:2400, pre:'Les esprits de l\'épave m\'ont parlé de toi...', post:'Ils avaient raison.'}
+    ].map(t => { t.team = t.team.filter(e => e[0] > 0); return t; })
+  };
+  SPAWN.epave = [14, 13];
+})();
+const _talkHookMer = talkHook;
+talkHook = async function(n){
+  if (n.role === 'wreck'){
+    const c = await menu([{label:'Plonger dans l\'épave'}, {label:'Rester à la surface'}], {title:'Une épave échouée sur le banc de sable.'});
+    if (c === 0){ S.surfing = false; busy = true; await fadeTo(async () => gotoMap('epave', 14, 13, 'u')); busy = false; }
+    return true;
+  }
+  if (n.role === 'wreckexit'){ busy = true; await fadeTo(async () => gotoMap('mer', 31, 43, 'd')); busy = false; return true; }
+  return _talkHookMer(n);
+};
+
+// ---------- Port-Corail agrandi ----------
+(function(){
+  const old = MAPS.archipel; if (!old || !old.buildings) return;
+  const keep = old.buildings.map(b => Object.assign({}, b)); keep[0].band = 'n'; keep.forEach(b => { if (b.k === 'gym' || b.k === 'shop') b.band = 'n'; });
+  const houses = mkHouses('archipel', [
+    ['Cartographe','clerk',['J\'essaie de dessiner la carte de l\'Archipel, mais la brume change tout chaque jour.']],
+    ['Guérisseuse des marées','mystic',['L\'eau de l\'Archipel soigne les blessures. Laisse-moi faire.'],{heal:true}],
+    ['Ancien pirate repenti','old',['J\'étais un Pirate du Ressac. Plus maintenant.','Tiens, je garde ces Capsules Marée depuis trop longtemps.'],{gift:'capsmaree'}],
+    ['Fille du capitaine','girl',['Mon père dit que les trois gardiens se réveilleront quand la mer se soulèvera.']],
+    ['Tisserand de voiles','worker',['Les voiles de Port-Corail sont tissées avec du fil de soie de Tisseuse. Très solide !']],
+    ['Mousse curieux','boy',['Tu as vu l\'épave de la Mer d\'Écume ? On dit qu\'elle transportait une fresque !']]
+  ]);
+  defineCity('archipel', {theme:'port', pond:true, seed:39, buildings: keep.concat(houses), walkers:[['Port-Corail, le port caché de l\'Archipel des Brumes.'],['Le Dojo des Marées est réservé aux plus grands dresseurs.'],['La brume ne se lève presque jamais ici.']]});
+})();
 
 // ====================== LUMITERRA — FIN DE JEU (2) ======================
 // Échanges avec des PNJ, Courtier quotidien, Expéditions, Avis de recherche, Défi des Maîtres.
@@ -8803,7 +8952,7 @@ extraNpcs = function(m){
   if (m.id === 'reserve' && isNight() && (S.nightV || []).length >= 7 && !S.flags.secretNuits) add({look:'apparition', draw:(c, x, y) => { c.save(); c.globalAlpha = 0.6 + Math.sin(performance.now() / 400) * 0.3; c.drawImage(monCanvas(sidx('Zénithar'), false, 96, 'astrale'), x - 4, y - 10, 24, 24); c.restore(); }});
   if (m.id === colporteurMap()) add({look:'colporteur', draw:drawColporteur});
   // garde-fou : PNJ jamais dans un mur
-  m.npcs.forEach(n => { const t = m.rows[n.y] && m.rows[n.y][n.x]; if (!t || SOLID.has(t) || m.buildings.some(b => n.x >= b.x && n.x < b.x + b.w && n.y >= b.y && n.y < b.y + b.h)){ const [fx, fy] = freeNear(m, n.x, n.y); n.x = n.sx = fx; n.y = n.sy = fy; } });
+  m.npcs.forEach(n => { if (n.swim || n.ghost || n.legend) return; const t = m.rows[n.y] && m.rows[n.y][n.x]; if (!t || SOLID.has(t) || m.buildings.some(b => n.x >= b.x && n.x < b.x + b.w && n.y >= b.y && n.y < b.y + b.h)){ const [fx, fy] = freeNear(m, n.x, n.y); n.x = n.sx = fx; n.y = n.sy = fy; } });
 };
 const _talkHookVecu = talkHook;
 talkHook = async function(n){
@@ -8819,7 +8968,7 @@ const _gotoMapVecu = gotoMap;
 gotoMap = function(id, x, y, dir){
   // garde-fou : ne jamais apparaître dans un mur ou un bâtiment (cartes redessinées)
   try { if (!id.endsWith('_in')){ const T = buildMap(id), t = T.rows[y] && T.rows[y][x], inB = T.buildings.some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h && !(b.doorX === x && b.doorY === y));
-    if (!t || SOLID.has(t) || inB){ const inMap = x >= 0 && y >= 0 && x < T.w && y < T.h; const sp = inMap ? [x, y] : (SPAWN[id] || [Math.floor(T.w / 2), Math.floor(T.h / 2)]); [x, y] = freeNear(T, sp[0], sp[1]); } } } catch(e){}
+    if ((!t || SOLID.has(t) || inB) && !(S.surfing && t === '~')){ const inMap = x >= 0 && y >= 0 && x < T.w && y < T.h; const sp = inMap ? [x, y] : (SPAWN[id] || [Math.floor(T.w / 2), Math.floor(T.h / 2)]); [x, y] = freeNear(T, sp[0], sp[1]); } } } catch(e){}
   if (S && id === 'reserve' && isNight()){ S.nightV = S.nightV || []; const k = localDay(); if (!S.nightV.includes(k)){ S.nightV.push(k); if (S.nightV.length > 30) S.nightV.shift(); } }
   const r = _gotoMapVecu(id, x, y, dir);
   try { skyToast(); checkTitles(); } catch(e){}
