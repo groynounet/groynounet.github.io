@@ -4294,7 +4294,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '53 · 8 déc. 20:32';
+const GAME_VERSION = '54 · 8 déc. 20:36';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -4829,10 +4829,11 @@ function cardScreen(){
       <div class="crow" id="verRow"><span>Version du jeu</span><b>${GAME_VERSION}</b></div>
       <div class="badges">${BADGES.map((b,i) => `<div class="badge ${i<S.badges?'on':''}" style="--bc:${b.c}"><i></i><span>${b.n.replace('Badge ','')}</span></div>`).join('')}</div>
       ${S.flags.champion ? '<div class="champ">★ Champion de Lumiterra ★</div>' : ''}</div>`, 'cardp');
-    const h = k => { if (k==='A'||k==='B'||k==='start'){ popHandler(h); el.remove(); resolve(); } };
+    let vrHit = 0;
+    const h = k => { if (Date.now() - vrHit < 700) return; if (k==='A'||k==='B'||k==='start'){ popHandler(h); el.remove(); resolve(); } };
     el.addEventListener('pointerdown', () => h('B'));
     const vr = el.querySelector('#verRow'); let vt = 0;
-    if (vr && !STORE) vr.addEventListener('pointerdown', e => { e.stopPropagation(); if (++vt >= 7){ vt = 0; ADMIN_OK = !ADMIN_OK; try { ADMIN_OK ? localStorage.setItem('lumi_admin', '1') : localStorage.removeItem('lumi_admin'); } catch(_){} toast(ADMIN_OK ? '<b>Mode Admin activé</b>' : '<b>Mode Admin désactivé</b>'); } });
+    if (vr && !STORE){ ['touchstart','touchend','click','mousedown','pointerup'].forEach(t => vr.addEventListener(t, e => { vrHit = Date.now(); e.stopPropagation(); })); } if (vr && !STORE) vr.addEventListener('pointerdown', e => { vrHit = Date.now(); e.stopPropagation(); if (++vt >= 7){ vt = 0; ADMIN_OK = !ADMIN_OK; try { ADMIN_OK ? localStorage.setItem('lumi_admin', '1') : localStorage.removeItem('lumi_admin'); } catch(_){} toast(ADMIN_OK ? '<b>Mode Admin activé</b>' : '<b>Mode Admin désactivé</b>'); } });
     pushHandler(h);
   });
 }
