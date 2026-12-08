@@ -4309,7 +4309,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '61 · 9 déc. 00:02';
+const GAME_VERSION = '62 · 9 déc. 00:58';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -4674,7 +4674,7 @@ function useItemOn(itemId, m){
 }
 const BAG_TABS = [['all','Tout'],['soin','Soins'],['ball','Capsules'],['evo','Évolution'],['held','Tenus'],['rare','Rares'],['key','Clés']];
 const BAG_SORTS = ['Ordre d\'obtention', 'A → Z', 'Quantité'];
-const BAGV = {tab:'all', sort:1};
+const BAGV = {tab:'all', sort:1, last:null};
 function bagCat(k){ const it = ITEMS[k] || {};
   if (it.key || it.ride || it.cs) return 'key';
   if (it.ball) return 'ball';
@@ -4697,12 +4697,12 @@ async function bagMenu(inBattleCtx){
     el.querySelectorAll('[data-bt]').forEach(bt => bt.addEventListener('pointerdown', e => { e.preventDefault(); BAGV.tab = bt.dataset.bt; redraw = true; ctl.cancel(); }));
     el.querySelector('.bagsort').addEventListener('pointerdown', e => { e.preventDefault(); BAGV.sort = (BAGV.sort + 1) % BAG_SORTS.length; redraw = true; ctl.cancel(); });
     const items = keys.map(k => ({label: ITEMS[k].n, right:'×'+S.bag[k]}));
-    const i = await menu(items, {cls:'blist', parent:el, ctl, onFocus: s => desc.textContent = ITEMS[keys[s]] ? ITEMS[keys[s]].d : '',
+    const i = await menu(items, {cls:'blist', parent:el, ctl, start:Math.max(0, keys.indexOf(BAGV.last)), onFocus: s => desc.textContent = ITEMS[keys[s]] ? ITEMS[keys[s]].d : '',
       onKey: k => { if (k === 'l' || k === 'r'){ const j = tabs.findIndex(t => t[0] === BAGV.tab); BAGV.tab = tabs[(j + (k === 'r' ? 1 : tabs.length-1)) % tabs.length][0]; redraw = true; return true; } return false; }});
     el.remove();
     if (redraw) continue;
     if (i < 0) return null;
-    const k = keys[i], it = ITEMS[k];
+    const k = keys[i], it = ITEMS[k]; BAGV.last = k;
     if (it.held){
       if (inBattleCtx){ await say('Ce n\'est pas le moment d\'utiliser ça !'); continue; }
       const ti = await partyScreen({title:`Faire tenir ${it.n} à…`}); if (ti < 0) continue;
@@ -4759,6 +4759,14 @@ async function bagMenu(inBattleCtx){
     await say(msg);
     if (inBattleCtx) return {used:true, target:t};
   }
+}
+// quantité d'achat : ×1 ou ×10 (le dernier choix est retenu)
+async function buyQty(p){
+  if (S.money < p){ await say('Tu n\'as pas assez d\'Éclats.'); return 0; }
+  const qs = [1, 10];
+  const q = await menu(qs.map(n => ({label:'×' + n, right:(n * p) + ' É', disabled:n * p > S.money})), {cls:'side small', title:'Combien ?', start:(window.LAST_QTY === 10 && 10 * p <= S.money) ? 1 : 0});
+  if (q < 0) return 0; if (qs[q] * p > S.money){ await say('Tu n\'as pas assez d\'Éclats.'); return 0; }
+  window.LAST_QTY = qs[q]; return qs[q];
 }
 function dexScreen(){
   return new Promise(resolve => {
@@ -4886,14 +4894,13 @@ async function shopScreen(list){
     while (true){
       const el = panel(`<div class="ptitle">Boutique — <span class="money">${S.money} Éclats</span></div><div class="bdesc"></div>`, 'bag');
       const desc = el.querySelector('.bdesc');
-      const i = await menu(list.map(k => ({label:ITEMS[k].n, right:ITEMS[k].p+' É'})), {cls:'blist', parent:el, onFocus:s => desc.textContent = ITEMS[list[s]].d + (S.bag[list[s]] ? `  (tu en as ${S.bag[list[s]]})` : '')});
+      const i = await menu(list.map(k => ({label:ITEMS[k].n, right:ITEMS[k].p+' É'})), {cls:'blist', parent:el, start:Math.min(list.length - 1, window.LAST_SHOP||0), onFocus:s => desc.textContent = ITEMS[list[s]].d + (S.bag[list[s]] ? `  (tu en as ${S.bag[list[s]]})` : '')});
       el.remove();
       if (i < 0) break;
+      window.LAST_SHOP = i;
       const k = list[i], p = ITEMS[k].p;
-      const qs = [1,5,10].filter(q => q*p <= S.money);
-      if (!qs.length){ await say('Tu n\'as pas assez d\'Éclats.'); continue; }
-      const q = await menu(qs.map(q => ({label:'×'+q, right:(q*p)+' É'})), {cls:'side small', title:'Combien ?'});
-      if (q < 0) continue;
+      const n = await buyQty(p); if (!n) continue;
+      const qs = [n], q = 0;
       S.money -= qs[q]*p; S.bag[k] = (S.bag[k]||0) + qs[q];
       if (k==='capsule' && qs[q]>=10){ S.bag.supercapsule = (S.bag.supercapsule||0)+1; await say('Voici ! Et une Super Capsule en cadeau pour ton achat !'); }
       else await say('Merci beaucoup !');
@@ -5923,7 +5930,7 @@ async function turn(){
   let action = null;
   while (!action){
     await say(`Que doit faire ${monName(B.pm)} ?`, {keep:true, noWait:true, fast:true});
-    const c = await menu([{label:'Attaque', color:'#e85a4a'}, {label:'Sac', color:'#e8a83a'}, {label:'Équipe', color:'#4ab05a'}, {label:'Fuite', color:'#4a8ae8'}], {cls:'bact', cols:2, cancel:false});
+    const c = await menu([{label:'Attaque', color:'#e85a4a'}, {label:'Sac', color:'#e8a83a'}, {label:'Équipe', color:'#4ab05a'}, {label:'Fuite', color:'#4a8ae8'}], {cls:'bact', cols:2, cancel:false, start:(window.LAST_BACT||0)}); if (c >= 0 && c <= 1) window.LAST_BACT = c;
     if (c === 0){
       const usable = B.pm.moves.filter(mv => mv.pp > 0);
       if (!usable.length){ action = {type:'move', id:'lutte'}; break; }
@@ -7755,10 +7762,11 @@ async function villageMerchant(){
   await say('Marchand : Ton village attire du monde ! J\'ai fait un détour pour te proposer mes trouvailles du jour.');
   while (true){
     const st = villageMerchantStock();
-    const i = await menu(st.map(([k,p]) => ({label:ITEMS[k].n, right:p+' É', sub:ITEMS[k].d})), {cls:'side wide', title:`Trouvailles du jour — ${S.money} É`}); if (i < 0) return;
+    const i = await menu(st.map(([k,p]) => ({label:ITEMS[k].n, right:p+' É', sub:ITEMS[k].d})), {cls:'side wide', title:`Trouvailles du jour — ${S.money} É`, start:Math.min(st.length - 1, window.LAST_VM||0)}); if (i < 0) return;
+    window.LAST_VM = i;
     const [k, p] = st[i];
-    if (S.money < p){ await say(`Il te faut ${p} Éclats.`); continue; }
-    S.money -= p; S.bag[k] = (S.bag[k]||0) + 1; await say(`Tu achètes : ${ITEMS[k].n} !`);
+    const n = await buyQty(p); if (!n) continue;
+    S.money -= p * n; S.bag[k] = (S.bag[k]||0) + n; await say(`Tu achètes : ${ITEMS[k].n} ×${n} !`);
   }
 }
 async function villageElder(){
@@ -9081,10 +9089,11 @@ async function colporteurTalk(){
   await say(['Colporteur : Psst... Je ne reste jamais longtemps au même endroit.', 'Jette un œil, c\'est de la marchandise rare.']);
   while (true){
     const items = COLP_STOCK.map(([k, p]) => ({label:ITEMS[k].n, right:p + ' É', sub:ITEMS[k].d, disabled:S.money < p})).concat([{label:'Au revoir'}]);
-    const c = await menu(items, {title:`Colporteur — tu as ${S.money} Éclats`});
+    const c = await menu(items, {title:`Colporteur — tu as ${S.money} Éclats`, start:Math.min(COLP_STOCK.length, window.LAST_COLP||0)});
     if (c < 0 || c >= COLP_STOCK.length) break;
-    const [k, p] = COLP_STOCK[c]; if (S.money < p) continue;
-    S.money -= p; S.bag[k] = (S.bag[k] || 0) + 1; S.flags.secretColp = 1; toast(`${ITEMS[k].n} achetée !`);
+    window.LAST_COLP = c;
+    const [k, p] = COLP_STOCK[c]; const n = await buyQty(p); if (!n) continue;
+    S.money -= p * n; S.bag[k] = (S.bag[k] || 0) + n; S.flags.secretColp = 1; toast(`${ITEMS[k].n} ×${n} achetée${n > 1 ? 's' : ''} !`);
   }
   await say('Colporteur : Peut-être à demain... ou pas.');
 }
