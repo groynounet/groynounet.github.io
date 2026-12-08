@@ -4228,7 +4228,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '44 · 8 déc. 16:36';
+const GAME_VERSION = '45 · 8 déc. 17:12';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -4272,7 +4272,7 @@ function movesAt(id, lvl){
   const uniq = []; ls.forEach(m => { const i = uniq.indexOf(m); if (i>=0) uniq.splice(i,1); uniq.push(m); });
   return uniq.slice(-4);
 }
-function shinyRate(id){ let r = (S && S.admin && S.admin.shinyBoost) ? 0.25 : 1/256; r *= sanctuaryMul() * extraShinyMul(); if (id && todayEvents().some(e => e.shinyType && SPECIES[id] && SPECIES[id].t === e.shinyType)) r *= 2; return Math.min(0.5, r); }
+function shinyRate(id){ let r = (S && S.admin && S.admin.shinyBoost) ? 0.25 : 1/4096; r *= sanctuaryMul() * extraShinyMul(); if (id && todayEvents().some(e => e.shinyType && SPECIES[id] && SPECIES[id].t === e.shinyType)) r *= 2; return Math.min(0.5, r); }
 function makeMon(id, lvl, opts){
   opts = opts || {};
   const m = { id, lvl, xp: xpFor(lvl), iv:[rnd(16),rnd(16),rnd(16),rnd(16)], st:null, slp:0,
@@ -7410,7 +7410,6 @@ const ALL_LEGENDS = SPECIES.map((sp, i) => i).filter(i => i > 0 && i <= DEX_N &&
 const _abyssLegendGod = abyssLegend;
 abyssLegend = function(r){ const rr = r || Math.random, a = M && M.def && M.def.abyss, f = a ? a.floor : 0;
   if (f >= ABYSS_GOD) return ALL_LEGENDS[Math.floor(rr() * ALL_LEGENDS.length)];
-  if (f >= 100 && rr() < 0.08) return ARCHEON;
   if (f >= 100 && rr() < 0.08 && sid('Éclipsia') > 0) return sid('Éclipsia');
   return _abyssLegendGod(rr); };
 const _abyssOddsGod = abyssOdds;
@@ -7474,7 +7473,7 @@ async function paleoTalk(){
   await say(['Paléontologue Ambre : Bienvenue dans mon laboratoire de fortune !', 'Ambre : Donne-moi un fossile et je lui rendrai la vie. Avec 5 traces d\'ADN, je peux aussi recréer une créature disparue.', 'Ambre : Et on raconte qu\'avec 20 traces, on pourrait recréer Archéon, l\'ancêtre de toutes les créatures…']);
   while (true){
     const fos = Object.keys(FOSSIL_SPECIES).filter(k => S.bag[k] > 0), adn = S.bag.traceadn || 0;
-    const opts = [['Ressusciter un fossile','rev', !fos.length], [`Recréer depuis l'ADN (5 traces, tu en as ${adn})`,'adn', adn < 5], [`Recréer Archéon (20 traces)`,'arch', adn < 20], ['Acheter un fossile (300 000 É)','buy', false], ['Au revoir','x', false]];
+    const opts = [['Ressusciter un fossile','rev', !fos.length], [`Recréer depuis l'ADN (5 traces, tu en as ${adn})`,'adn', adn < 5], ['Acheter un fossile (300 000 É)','buy', false], ['Au revoir','x', false]];
     const c = await menu(opts.map(o => ({label:o[0], disabled:o[2]})), {cls:'side', title:`Laboratoire — ${S.money} É`, allowDisabled:true});
     const k = c < 0 ? 'x' : opts[c][1];
     if (k === 'x') return;
@@ -7705,7 +7704,7 @@ TROPHIES.push(
   ['abyss100','Le fond du fond','Atteindre l\'étage 100 des Abysses.', ()=>(S.abyss && S.abyss.best>=100)],
   ['abysscoin','Trésor des profondeurs','Gagner 500 Éclats abyssaux.', ()=>(S.abyssEarned||0)>=500],
   ['fossil','Paléontologue','Ressusciter une créature disparue.', ()=>(S.revived||0)>=1],
-  ['archeon','L\'Ancêtre','Recréer Archéon.', ()=>!!S.caught[ARCHEON]],
+  ['archeon','L\'Ancêtre','Obtenir Archéon.', ()=>!!S.caught[ARCHEON]],
   ['surf','Au large !','Surfer jusqu\'à la Mer d\'Écume.', ()=>!!(S.flags && S.flags.mer)],
   ['village3','Bâtisseur','Faire passer ton village au rang 3.', ()=>vRank()>=3]
 );
@@ -7896,6 +7895,15 @@ talkHook = async function(n){
     ['Mousse curieux','boy',['Tu as vu l\'épave de la Mer d\'Écume ? On dit qu\'elle transportait une fresque !']]
   ]);
   defineCity('archipel', {layout:LAYOUTS.archipel, seed:39, buildings: keep.concat(houses), walkers:[['Port-Corail, le port caché de l\'Archipel des Brumes.'],['Le Dojo des Marées est réservé aux plus grands dresseurs.'],['La brume ne se lève presque jamais ici.']]});
+})();
+
+// ---------- créatures obtenues uniquement par leur quête ou leur secret ----------
+const SECRET_ONLY = [SPECIES.findIndex(s => s && s.n === 'Zénithar'), ARCHEON].filter(i => i > 0);
+(function(){
+  const strip = list => { if (!Array.isArray(list)) return; for (let i = list.length - 1; i >= 0; i--){ const v = Array.isArray(list[i]) ? list[i][0] : list[i]; if (SECRET_ONLY.includes(v)) list.splice(i, 1); } };
+  Object.values(MAPS).forEach(m => strip(m.wild));
+  Object.values(FISH).forEach(f => strip(f.list)); Object.values(SURF_WILD).forEach(f => strip(f.list));
+  [ARCH_WILD1, ARCH_WILD2, SURF_DEFAULT, ABYSS_DEX, ALL_LEGENDS, FOSSIL_BASES, typeof TOWER_POOL !== 'undefined' ? TOWER_POOL : null].forEach(strip);
 })();
 
 // ====================== LUMITERRA — FIN DE JEU (2) ======================
@@ -8167,7 +8175,7 @@ async function adminEnd2(){
 }
 
 // ---------------- Coffre éternel : garder des créatures d'une partie à l'autre ----------------
-const VAULT_KEY = 'lumiterra_coffre', VAULT_MAX = 60;
+const VAULT_KEY = 'lumiterra_coffre', VAULT_MAX = 1, VAULT_LVL = 50;
 function vaultLoad(){ try { return JSON.parse(localStorage.getItem(VAULT_KEY) || '[]'); } catch(e){ return []; } }
 function vaultSave(v){ try { localStorage.setItem(VAULT_KEY, JSON.stringify(v)); return true; } catch(e){ return false; } }
 async function vaultDeposit(list){
@@ -8187,13 +8195,15 @@ async function vaultDeposit(list){
 async function vaultScreen(){
   while (true){
     const v = vaultLoad();
-    if (!v.length){ await say(['Le Coffre éternel est vide.', 'Range-y des créatures depuis le PC : elles te suivront dans toutes tes parties, même une nouvelle.']); return; }
+    if (!v.length){ await say(['Le Coffre éternel est vide.', 'Range-y une créature depuis le PC : elle te suivra dans une nouvelle partie, ramenée au niveau 50 si besoin.']); return; }
     const i = await menu(v.map(m => ({label:`${m.nick || SPECIES[m.id].n}${m.shiny?' ✦':''}${m.alpha?' α':''}${(m.iv||[]).every(x => x >= 15) ? ' ★' : ''}`, right:'Nv.' + m.lvl})), {cls:'side wide', title:`Coffre éternel — ${v.length}/${VAULT_MAX} (touche pour reprendre)`});
     if (i < 0) return;
     const m = v[i];
     if (!SPECIES[m.id]){ await say('Cette créature est inconnue dans cette version du jeu.'); continue; }
-    if (await ask(`Reprendre ${m.nick || SPECIES[m.id].n} (Nv.${m.lvl}) dans cette partie ?`) !== 0) continue;
-    v.splice(i, 1); vaultSave(v);
+    if (S.flags.vaultTaken){ await say('Tu as déjà repris une créature du Coffre dans cette partie. Une seule par partie !'); return; }
+    if (await ask(`Reprendre ${m.nick || SPECIES[m.id].n} (Nv.${m.lvl}) dans cette partie ?${m.lvl > VAULT_LVL ? ` Elle repartira du niveau ${VAULT_LVL}.` : ''}`) !== 0) continue;
+    v.splice(i, 1); vaultSave(v); S.flags.vaultTaken = 1;
+    if (m.lvl > VAULT_LVL){ m.lvl = VAULT_LVL; m.xp = xpFor(VAULT_LVL); m.hp = calcStats(m).hp; }
     addCaught(m.id); if (m.shiny) S.shinies[m.id] = 1;
     (S.party.length < 6 ? S.party : S.box).push(m); saveGame();
     await say(`${m.nick || SPECIES[m.id].n} rejoint ${S.party.includes(m) ? 'ton équipe' : 'ton PC'} !`);
@@ -8655,7 +8665,9 @@ function habitatsOf(id){
 function dexExtra(id){
   const sp = SPECIES[id], o = [];
   if (S.roam && S.roam[id] && !S.roam[id].caught){ const r = S.roam[id]; o.push(`<b>Itinérant</b> — en ce moment : ${(MAPS[r.map] && MAPS[r.map].name) || '?'}${r.hp !== null ? ' (blessé)' : ''}`); }
-  if (!sp.leg){
+  if (sp.n === 'Zénithar'){ o.push('Une dame de Bourg-Aurore a des informations le concernant.'); }
+  else if (id === ARCHEON){ o.push('Les fresques anciennes des villes racontent son histoire.'); }
+  else if (!sp.leg){
     const h = habitatsOf(id);
     o.push(h.length ? 'Où le trouver : ' + h.slice(0, 5).join(', ') + (h.length > 5 ? '…' : '') : (PREVO[id] ? 'Obtenu par évolution.' : 'Introuvable à l\'état sauvage (œufs, échanges, Abysses).'));
     if (h.length) o.push(momentText(id));
@@ -8833,6 +8845,8 @@ function eggVariant(a, b){
   if (va || vb) return Math.random() < 0.25 ? (va || vb) : null;
   return Math.random() < 1/300 ? ['doree','obsidienne','cristalline','albinos'][rnd(4)] : null;
 }
+const _eggSpeciesVecu = eggSpecies;
+eggSpecies = function(a, b){ const r = _eggSpeciesVecu(a, b); return SECRET_ONLY.includes(r) ? (SECRET_ONLY.includes(baseForm(b.id)) ? MORPHIX : baseForm(b.id)) : r; };
 const _wildMonVecu = wildMon;
 wildMon = function(id, lvl){ const m = _wildMonVecu(id, lvl); if (m && !m.shiny && !SPECIES[m.id].leg){ const v = rollVariant(); if (v) m.variant = v; } return m; };
 
@@ -8979,6 +8993,7 @@ extraNpcs = function(m){
   if (m.id === 'route5') add({look:'stele', draw:drawStele});
   if (m.id === 'reserve' && isNight() && (S.nightV || []).length >= 7 && !S.flags.secretNuits) add({look:'apparition', draw:(c, x, y) => { c.save(); c.globalAlpha = 0.6 + Math.sin(performance.now() / 400) * 0.3; c.drawImage(monCanvas(sidx('Zénithar'), false, 96, 'astrale'), x - 4, y - 10, 24, 24); c.restore(); }});
   if (m.id === colporteurMap()) add({look:'colporteur', draw:drawColporteur});
+  if (m.id === 'bourg'){ const [x, y] = freeNear(m, 12, 11); m.npcs.push({x, y, sx:x, sy:y, dir:'d', look:'old', name:'Dame Rosalie', text:['Dame Rosalie : La nuit, je vois parfois une lumière flotter au-dessus de la Réserve Sauvage.', 'Elle ne se montre qu\'à ceux qui y reviennent, nuit après nuit... Sept nuits, disait ma mère.', 'Une créature des étoiles, j\'en suis sûre. On ne la trouve nulle part ailleurs.']}); }
   // garde-fou : PNJ jamais dans un mur
   m.npcs.forEach(n => { if (n.swim || n.ghost || n.legend) return; const t = m.rows[n.y] && m.rows[n.y][n.x]; if (!t || SOLID.has(t) || m.buildings.some(b => n.x >= b.x && n.x < b.x + b.w && n.y >= b.y && n.y < b.y + b.h)){ const [fx, fy] = freeNear(m, n.x, n.y); n.x = n.sx = fx; n.y = n.sy = fy; } });
 };
