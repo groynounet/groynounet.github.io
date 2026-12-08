@@ -1,5 +1,5 @@
 // Lumiterra : le jeu reste jouable hors ligne.
-const VERSION = "lumiterra-v56";
+const VERSION = "lumiterra-v57";
 const SHELL = ["./", "index.html", "icon.png", "manifest.webmanifest"];
 
 self.addEventListener("install", e => {
@@ -20,7 +20,7 @@ self.addEventListener("fetch", e => {
   if (new URL(req.url).origin !== self.location.origin) return;
   // Réseau d'abord pour recevoir les mises à jour, cache si hors ligne.
   e.respondWith(
-    fetch(req)
+    fetch(req, {cache: "no-store"})
       .then(res => {
         if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
         return res;
