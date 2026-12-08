@@ -3109,7 +3109,7 @@ function genRoute(id, spec){
   // rochers
   for (let i=0;i<Math.round(area/(spec.rocks||260));i++){ const x = 3+rnd(W-6), y = 3+rnd(H-6); if (!prot(x,y) && get(x,y)==='.') set(x,y,'#'); }
   // hautes herbes (peuvent couvrir le chemin)
-  for (let i=0;i<Math.round(area/((spec.grass||55)*2.4));i++) blob(3+rnd(W-6), 3+rnd(H-6), 1+rnd(3), 'h', false);
+  for (let i=0;i<Math.round(area/((spec.grass||55)*1.45));i++) blob(3+rnd(W-6), 3+rnd(H-6), 1+rnd(3), 'h', false);
   // sable autour de l'eau dans le désert / plages
   if (spec.beach){ for (let y=2;y<H-2;y++) for (let x=2;x<W-2;x++) if (g[y][x]==='.' && ['~'].some(c => get(x+1,y)===c||get(x-1,y)===c||get(x,y+1)===c||get(x,y-1)===c)) g[y][x] = 'd'; }
   // fleurs
@@ -3195,6 +3195,8 @@ GYMS.push(
 
 // ---------- les routes agrandies et les nouvelles cartes ----------
 function defineRoute(id, name, spec){
+  if (/^route[2-8]$/.test(id) && !spec.noScale){ const k = 1.3; spec = Object.assign({}, spec, {w:Math.round(spec.w*k), h:Math.round(spec.h*k), branches:(spec.branches||3)+2,
+    entries: spec.entries.map(e => Object.assign({}, e, {at:Math.round(e.at*k)})), items:(spec.items||['superpotion']).concat((spec.items||['superpotion']).slice(0,2))}); }
   const res = genRoute(id, spec);
   const old = MAPS[id] || {};
   const trainers = res.trainers.map((t,i) => Object.assign({id: id+'_t'+i, look:'boy'}, t));
@@ -3303,101 +3305,216 @@ TOWNS.push('ville5','ville6','ville7','ville8');
 // spawn sûrs : on corrige si la case n'est pas libre
 Object.keys(SPAWN).forEach(k => { const m = MAPS[k]; if (!m) return; const [x,y] = SPAWN[k]; const ch = m.rows[y] && m.rows[y][x]; if (!ch || ['T','~','#','l','C','s','_'].includes(ch)) SPAWN[k] = findFree(m.rows, x, y); });
 
-// ====================== VILLES AGRANDIES (vague 1 : Cité-Galet + Route 1) ======================
-// Générateur de grande ville : 42 × 32, avenues, place à fontaine, quartiers, parc, maisons habitées.
+// ====================== VILLES AGRANDIES ======================
+BUILD_SIZE.tour = BUILD_SIZE.tour || [6,4]; BUILD_SIZE.autel = BUILD_SIZE.autel || [5,3];
+// Générateur de grande ville : 48 × 32, avenues, place à fontaine, quartiers, parc, nombreuses maisons habitées.
 function genCity(spec){
-  const W = spec.w || 42, H = spec.h || 32, g = [], r = srand(spec.seed || 7);
+  const W = 48, H = 32, g = [], r = srand(spec.seed || 7);
   for (let y = 0; y < H; y++) g.push(new Array(W).fill('.'));
   const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) g[y][x] = c; };
   const get = (x, y) => (x >= 0 && y >= 0 && x < W && y < H) ? g[y][x] : 'T';
   const edgeCh = spec.biome === 'desert' ? 'C' : 'T';
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x === 0 || y === 0 || x === W - 1 || y === H - 1) g[y][x] = edgeCh;
-  // lisière irrégulière
   for (let x = 1; x < W - 1; x++){ if (r() < 0.45) set(x, 1, edgeCh); if (r() < 0.45) set(x, H - 2, edgeCh); }
   for (let y = 1; y < H - 1; y++){ if (r() < 0.45) set(1, y, edgeCh); if (r() < 0.45) set(W - 2, y, edgeCh); }
-  const MX = 20, HY = 12, HY2 = 22, HY3 = 29, VX1 = 10, VX2 = 31;
-  // avenues et rues
+  const MX = 23, HY = 12, HY2 = 22, HY3 = 29, VX1 = 12, VX2 = 35;
   for (let x = 1; x < W - 1; x++){ set(x, HY, ','); set(x, HY + 1, ','); }
   for (let x = 2; x < W - 2; x++){ set(x, HY2, ','); set(x, HY3, ','); }
   for (let y = 1; y < H - 1; y++){ set(MX, y, ','); set(MX + 1, y, ','); }
   for (let y = HY; y <= HY3; y++){ set(VX1, y, ','); set(VX2, y, ','); }
-  if (spec.exits.n){ set(MX, 0, ','); set(MX + 1, 0, ','); }
-  if (spec.exits.s){ for (let x = MX - 1; x <= MX + 2; x++){ set(x, H - 1, ','); set(x, H - 2, ','); } }
+  if (spec.exits.n) set(MX, 0, ',');
+  if (spec.exits.s) set(MX, H - 1, ',');
   if (spec.exits.w) set(0, HY, ',');
   if (spec.exits.e) set(W - 1, HY, ',');
   // place centrale avec fontaine
-  for (let y = 15; y <= 20; y++) for (let x = 16; x <= 25; x++) set(x, y, ',');
-  for (let y = 17; y <= 18; y++) for (let x = 19; x <= 22; x++) set(x, y, '~');
-  // bâtiments
-  const N_SLOTS = [[2, 'n'], [9, 'n'], [24, 'n'], [33, 'n']], M_SLOTS = [[3, 'm'], [11, 'm'], [27, 'm'], [35, 'm']], S_SLOTS = [[2, 's'], [6, 's'], [23, 's'], [27, 's']];
+  for (let y = 15; y <= 20; y++) for (let x = 18; x <= 29; x++) set(x, y, ',');
+  for (let y = 17; y <= 18; y++) for (let x = 22; x <= 25; x++) set(x, y, '~');
+  // emplacements libres par bande (x de début, x de fin)
+  const BANDS = { n:{bottom:HY - 2, street:HY, blocks:[[2, 11], [13, 22], [25, 34], [36, 45]]},
+                  m:{bottom:HY2 - 2, street:HY2, blocks:[[2, 11], [13, 17], [30, 34], [36, 45]]},
+                  s:{bottom:HY3 - 1, street:HY3, blocks:[[2, 11], [25, 34]]} };
+  Object.values(BANDS).forEach(b => b.cur = b.blocks.map(bl => bl[0]));
   const buildings = [];
-  const place = (b, [sx, band]) => {
-    const [bw, bh] = BUILD_SIZE[b.k], bottom = band === 'n' ? HY - 2 : band === 'm' ? HY2 - 2 : HY3 - 1;
-    b.x = sx; b.y = bottom - bh + 1; buildings.push(b);
-    const dx = b.x + ((b.k === 'lab' || b.k === 'center' || b.k === 'gym' || b.k === 'ligue' || b.k === 'tour') ? 2 : 1);
-    const street = band === 'n' ? HY : band === 'm' ? HY2 : HY3;
-    for (let y = bottom + 1; y <= street; y++) set(dx, y, ',');
-    for (let y = b.y - 1; y <= bottom + 1; y++) for (let x = b.x - 1; x <= b.x + bw; x++) if (get(x, y) === edgeCh && x > 0 && y > 0 && x < W - 1 && y < H - 1) set(x, y, '.');
+  const place = (b) => {
+    const [bw, bh] = BUILD_SIZE[b.k];
+    for (const band of (b.band ? [b.band] : ['n', 'm', 's'])){
+      const B = BANDS[band];
+      for (let i = 0; i < B.blocks.length; i++){
+        if (B.cur[i] + bw - 1 > B.blocks[i][1]) continue;
+        b.x = B.cur[i]; b.y = B.bottom - bh + 1; B.cur[i] += bw + 1; buildings.push(b);
+        const dx = b.x + ((b.k === 'lab' || b.k === 'center' || b.k === 'gym' || b.k === 'ligue' || b.k === 'tour' || b.k === 'autel') ? 2 : 1);
+        for (let y = B.bottom + 1; y <= B.street; y++) set(dx, y, ',');
+        return true;
+      }
+    }
+    return false;
   };
-  const slots = N_SLOTS.concat(M_SLOTS, S_SLOTS);
-  spec.buildings.forEach((b, i) => place(b, b.slot !== undefined ? slots[b.slot] : slots[i]));
-  // parc (sud, entre les deux rues verticales)
-  for (let y = 24; y <= 27; y++) for (let x = 12; x <= 18; x++){ const h = hash(x * 7, y * 3 + (spec.seed || 1)); set(x, y, h < 0.22 ? 'T' : h < 0.55 ? 'f' : '.'); }
-  if (spec.pond) for (let y = 25; y <= 26; y++) for (let x = 13; x <= 16; x++) set(x, y, '~');
+  spec.buildings.forEach(b => place(b));
+  // parc (sud, centre)
+  for (let y = 24; y <= 27; y++) for (let x = 14; x <= 21; x++){ const h = hash(x * 7, y * 3 + (spec.seed || 1)); set(x, y, h < 0.22 ? edgeCh : h < 0.55 ? 'f' : '.'); }
+  if (spec.pond) for (let y = 25; y <= 26; y++) for (let x = 15; x <= 18; x++) set(x, y, '~');
   // quartier thématique (sud-est)
-  for (let y = 24; y <= 27; y++) for (let x = 33; x <= 39; x++){
+  for (let y = 24; y <= 27; y++) for (let x = 37; x <= 45; x++){
     const h = hash(x * 11, y * 13 + (spec.seed || 1));
     if (spec.theme === 'roc') set(x, y, h < 0.3 ? '#' : h < 0.4 ? 'f' : '.');
-    else if (spec.theme === 'port') set(x, y, y >= 26 ? '~' : '.');
-    else set(x, y, h < 0.4 ? 'f' : h < 0.5 ? 'T' : '.');
+    else if (spec.theme === 'port') set(x, y, y >= 25 ? '~' : '.');
+    else if (spec.theme === 'desert') set(x, y, h < 0.25 ? 'C' : h < 0.35 ? '#' : 'd');
+    else if (spec.theme === 'lac') set(x, y, (y === 25 || y === 26) && x > 38 && x < 44 ? '~' : h < 0.3 ? 'f' : '.');
+    else set(x, y, h < 0.4 ? 'f' : h < 0.5 ? edgeCh : '.');
   }
-  // fleurs et arbres d'agrément
-  for (let i = 0; i < 70; i++){ const x = 2 + Math.floor(r() * (W - 4)), y = 2 + Math.floor(r() * (H - 4)); if (g[y][x] === '.') g[y][x] = r() < 0.8 ? 'f' : edgeCh; }
-  // ne jamais boucher une porte ou une rue
-  buildings.forEach(b => { const [bw, bh] = BUILD_SIZE[b.k]; for (let y = b.y; y < b.y + bh; y++) for (let x = b.x; x < b.x + bw; x++) if (g[y][x] === edgeCh || g[y][x] === '#') g[y][x] = '.'; });
-  // panneau
-  set(18, HY - 1, 's');
-  return {rows: g.map(row => row.join('')), buildings, W, H, MX, HY, HY2, HY3};
+  for (let i = 0; i < 90; i++){ const x = 2 + Math.floor(r() * (W - 4)), y = 2 + Math.floor(r() * (H - 4)); if (g[y][x] === '.') g[y][x] = r() < 0.8 ? (spec.biome === 'desert' ? 'd' : 'f') : edgeCh; }
+  buildings.forEach(b => { const [bw, bh] = BUILD_SIZE[b.k]; for (let y = b.y - 1; y <= b.y + bh; y++) for (let x = b.x - 1; x <= b.x + bw; x++){ if (y <= 0 || x <= 0 || y >= H - 1 || x >= W - 1) continue; const c = g[y][x]; if (c === edgeCh || c === '#' || c === 'C') g[y][x] = '.'; } });
+  set(20, HY - 1, 's');
+  // sorties : couloir libre sur 2 cases
+  if (spec.exits.n){ set(MX, 1, ','); }
+  if (spec.exits.s){ set(MX, H - 2, ','); }
+  if (spec.exits.w){ set(1, HY, ','); }
+  if (spec.exits.e){ set(W - 2, HY, ','); }
+  return {rows: g.map(row => row.join('')), buildings, W, H, MX, HY, exitAt:{n:[MX, 1], s:[MX, H - 2], w:[1, HY], e:[W - 2, HY]}, set};
 }
 
+const CITY_NPC_LOOKS = ['boy', 'girl', 'old', 'worker', 'clerk', 'mystic'];
+// passage d'une ancienne carte de ville à la nouvelle
 function defineCity(id, spec){
-  const old = MAPS[id], res = genCity(spec);
-  const def = Object.assign({}, old, {rows: res.rows, buildings: res.buildings, signs: [{x:18, y:res.HY - 1, text: spec.signText}], npcs: spec.npcs(res)});
-  delete def.wild;
-  MAPS[id] = def;
+  const old = MAPS[id], oW = old.rows[0].length, oH = old.rows.length;
+  const pass = c => c && !['T','~','#','l','C','s','_','w'].includes(c);
+  const edgeRun = (rows, side, near) => {
+    const W = rows[0].length, H = rows.length, cells = [];
+    for (let i = 0; i < (side === 'n' || side === 's' ? W : H); i++){ const x = side === 'w' ? 0 : side === 'e' ? W - 1 : i, y = side === 'n' ? 0 : side === 's' ? H - 1 : i; if (pass(rows[y][x])) cells.push(i); }
+    if (!cells.length) return near; const runs = []; let cur = [cells[0]];
+    for (let k = 1; k < cells.length; k++){ if (cells[k] === cells[k - 1] + 1) cur.push(cells[k]); else { runs.push(cur); cur = [cells[k]]; } } runs.push(cur);
+    const mids = runs.map(r => r[Math.floor((r.length - 1) / 2)]); return mids.reduce((a, b) => Math.abs(b - near) < Math.abs(a - near) ? b : a);
+  };
+  // anciennes sorties → cibles
+  const OPP = {n:'s', s:'n', w:'e', e:'w'};
+  const oldLinks = (old.links || []).map(l => { const oPos = edgeRun(old.rows, l.side, (l.side === 'n' || l.side === 's') ? oW / 2 : oH / 2); return {side:l.side, to:l.to, target:oPos + l.d, cond:l.cond, msg:l.msg}; });
+  const exits = {}; oldLinks.forEach(l => exits[l.side] = 1);
+  const res = genCity(Object.assign({}, spec, {exits, biome: old.biome}));
+  // PNJ : portiers placés sur les sorties, les autres replacés à l'échelle
+  const npcs = [];
+  (old.npcs || []).forEach(n0 => {
+    const n = Object.assign({}, n0);
+    if (n.legend || n.itemBall) return;
+    const nearSide = (() => { const d = {w:n.x, e:oW - 1 - n.x, n:n.y, s:oH - 1 - n.y}; const s = Object.keys(d).reduce((a, b) => d[b] < d[a] ? b : a); return d[s] <= 2 && exits[s] ? s : null; })();
+    if (n.show && n.look === 'worker' && nearSide){
+      const [ex, ey] = res.exitAt[nearSide], blocking = String(n.show).includes('<');
+      if (blocking){ n.x = ex; n.y = ey; }
+      else { const alt = (nearSide === 'n' || nearSide === 's') ? [ex - 1, ey] : [ex, ey - 1]; res.set(alt[0], alt[1], '.'); n.x = alt[0]; n.y = alt[1]; }
+    } else { n.x = Math.round(n.x * res.W / oW); n.y = Math.round(n.y * res.H / oH); }
+    npcs.push(n);
+  });
+  (spec.walkers || []).forEach((t, i) => { const spots = [[19, 16], [28, 19], [8, 14], [40, 23], [16, 23], [30, 14], [6, 21]]; const [x, y] = spots[i % spots.length]; npcs.push({x, y, look:CITY_NPC_LOOKS[(i * 3 + id.length) % CITY_NPC_LOOKS.length], dir:'d', wander:true, text:t}); });
+  const rows = res.rows.map((r, y) => r.split('').map((c, x) => c).join(''));
+  const signs = [{x:20, y:res.HY - 1, text:(old.signs && old.signs[0] && old.signs[0].text) || [old.name]}];
+  MAPS[id] = Object.assign({}, old, {rows: res.rows.slice(), buildings: res.buildings, signs, npcs});
+  // re-génère les lignes après modifications des portiers
+  MAPS[id].rows = (() => { const g = res.rows.map(r => r.split('')); npcs.forEach(n => { if (g[n.y] && ['T','C','#'].includes(g[n.y][n.x])) g[n.y][n.x] = '.'; }); return g.map(r => r.join('')); })();
+  delete MAPS[id].wild;
+  // liaisons recalculées
+  oldLinks.forEach(l => {
+    const T = MAPS[l.to]; if (!T || !T.rows) return;
+    const tPos = edgeRun(T.rows, OPP[l.side], l.target), myPos = (l.side === 'n' || l.side === 's') ? res.MX : res.HY;
+    linkMaps(id, l.side, myPos, l.to, tPos, l.cond, l.msg);
+  });
+  const c0 = res.buildings[0]; SPAWN[id] = [c0.x + 2, res.HY];
   return res;
 }
 
-// ---------- Cité-Galet ----------
-(function(){
-  const old = MAPS.ville1.buildings;   // 0 centre, 1 boutique, 2 arène, 3 Pension : indices conservés
-  const H = (name, look, text, extra) => ({k:'house', npc:Object.assign({name, look, text}, extra || {})});
-  const houses = [
-    H('Tailleuse de pierre', 'girl', ['Je taille la pierre depuis que je suis petite.', 'Tiens, une Pierre Dure : fais-la tenir à une créature Roche, ses attaques seront plus fortes.'], {gift:'pierredure', giftFlag:'v1_tailleuse', giftOne:true}),
-    H('Grand-père Galet', 'old', ['Mon grand-père parlait d\'un dragon d\'or endormi sous les montagnes.', 'Il disait que des fresques racontaient son histoire, une dans chaque ville.', 'Personne ne l\'a jamais cru... Et toi ?']),
-    H('Petit collectionneur', 'boy', ['J\'ai vu une créature toute dorée une fois ! Une vraie, pas une chromatique !', 'Maman dit que ces variantes se transmettent dans les œufs de la Pension.']),
-    H('Ancien mineur', 'worker', ['La carrière au sud-est ? J\'y ai travaillé trente ans.', 'Prends ces Super Capsules, elles me servent plus à rien.'], {gift:'supercapsule', giftFlag:'v1_mineur'}),
-    H('Jeune maman', 'girl', ['Tu as l\'air épuisé ! Repose-toi un peu ici.'], {heal:true}),
-    H('Conteuse', 'mystic', ['On raconte que trois légendaires sillonnent les routes sans jamais s\'arrêter.', 'Ils fuient dès qu\'on les approche... Il faut être rapide. Très rapide.']),
-    H('Étudiant', 'boy', ['Je révise les types pour mon examen de dresseur.', 'L\'Acier résiste à presque tout, mais le Feu le fait fondre !'])
-  ];
-  // emplacements : 0-3 nord, 4-7 milieu, 8-11 sud
-  const blds = [Object.assign(old[0], {slot:0}), Object.assign(old[1], {slot:1}), Object.assign(old[2], {slot:2}), Object.assign(old[3], {slot:5})]
-    .concat(houses.map((h, i) => Object.assign(h, {slot:[3, 4, 6, 7, 8, 9, 10][i], id:'v1n' + i})));
-  const res = defineCity('ville1', {seed:31, theme:'roc', pond:true, exits:{s:1, e:1}, buildings:blds,
-    signText:['Cité-Galet', 'La ville solide comme le roc.', 'Arène : Pierrick, maître du type Roche. Carrière au sud-est.'],
-    npcs: R => [
-      {x:R.W - 2, y:R.HY, look:'worker', dir:'l', show:S => S.badges < 1, text:['Désolé, la route 2 est fermée pour travaux.', 'Reviens quand tu auras le Badge Galet de l\'arène !']},
-      {x:R.W - 2, y:R.HY - 1, look:'worker', dir:'d', show:S => S.badges >= 1, text:['La route est ouverte ! Bon voyage !']},
-      {x:17, y:16, look:'boy', dir:'d', wander:true, text:['Au Centre de soins, on soigne ton équipe gratuitement !', 'Et l\'ordinateur permet de ranger tes créatures.']},
-      {x:24, y:19, look:'old', dir:'l', wander:true, text:['Cette fontaine a été taillée dans un seul bloc de granit.', 'Il paraît qu\'on y trouve parfois des créatures... si on y pêche !']},
-      {x:36, y:23, look:'worker', dir:'d', text:['La carrière est fermée depuis des années.', 'Mais on y croise encore des créatures Roche, et quelques rochers fissurés...']},
-      {x:12, y:23, look:'girl', dir:'d', wander:true, text:['Le parc est mon endroit préféré.', 'Le soir, les créatures Ombre sortent de leur cachette.']},
-      {x:28, y:14, look:'clerk', dir:'d', wander:true, text:['Bienvenue à Cité-Galet ! La ville a doublé de taille depuis l\'ouverture de la route 2.']}
-    ]});
-  SPAWN.ville1 = [4, res.HY];
-  linkMaps('ville1', 'e', res.HY, 'route2', 12);
-})();
+// maisons : [nom, apparence, répliques, option]  option : {gift, giftOne} | {heal:true}
+const mkHouses = (town, list) => list.map(([name, look, text, opt], i) => ({k:'house', id:town + 'h' + i, npc:Object.assign({name, look, text}, opt && opt.gift ? {gift:opt.gift, giftFlag:town + '_g' + i, giftOne:!!opt.one} : {}, opt && opt.heal ? {heal:true} : {})}));
+const CITIES = {
+ ville1:{theme:'roc', pond:true, seed:31, houses:[
+  ['Tailleuse de pierre','girl',['Je taille la pierre depuis que je suis petite.','Tiens, une Pierre Dure : fais-la tenir à une créature Roche, ses attaques seront plus fortes.'],{gift:'pierredure', one:1}],
+  ['Grand-père Galet','old',['Mon grand-père parlait d\'un dragon d\'or endormi sous les montagnes.','Il disait que des fresques racontaient son histoire, une dans chaque ville.']],
+  ['Petit collectionneur','boy',['J\'ai vu une créature toute dorée une fois ! Une vraie, pas une chromatique !','Maman dit que ces variantes se transmettent dans les œufs de la Pension.']],
+  ['Ancien mineur','worker',['La carrière au sud-est ? J\'y ai travaillé trente ans.','Prends ces Super Capsules, elles ne me servent plus à rien.'],{gift:'supercapsule'}],
+  ['Jeune maman','girl',['Tu as l\'air épuisé ! Repose-toi un peu ici.'],{heal:true}],
+  ['Conteuse','mystic',['On raconte que trois légendaires sillonnent les routes sans jamais s\'arrêter.','Ils fuient dès qu\'on les approche... Il faut être rapide.']],
+  ['Étudiant','boy',['Je révise les types pour mon examen de dresseur.','L\'Acier résiste à presque tout, mais le Feu le fait fondre !']],
+  ['Géologue','clerk',['Les roches de Cité-Galet ont des millions d\'années.','À Dunéa, une paléontologue ranime les créatures fossiles. Fascinant !']],
+  ['Fan d\'arène','boy',['Pierrick n\'a jamais perdu contre une créature Roche !','Prends plutôt de l\'Eau, de la Plante... ou de l\'Acier.']],
+  ['Couple de retraités','old',['Nous cueillons des baies tous les matins.','Tiens, garde celles-ci. Fargo, à Port-Écume, en fait des Capsules.'],{gift:'baierouge'}]],
+  walkers:[['Au Centre de soins, on soigne ton équipe gratuitement !'],['Cette fontaine a été taillée dans un seul bloc de granit.','On dit qu\'on peut y pêcher !'],['La carrière est fermée, mais on y croise encore des créatures Roche.'],['Le parc est mon endroit préféré. Le soir, les créatures Ombre sortent.'],['Bienvenue à Cité-Galet ! La ville a doublé depuis l\'ouverture de la route 2.']]},
+ ville2:{theme:'port', pond:false, seed:32, houses:[
+  ['Poissonnière','girl',['Rien de plus frais que le poisson de Port-Écume !','Prends ces Capsules Marée, elles sont parfaites pour la pêche.'],{gift:'capsmaree'}],
+  ['Capitaine retraité','old',['J\'ai navigué sur toutes les mers de Lumiterra.','Au large, l\'eau devient si sombre qu\'on dirait qu\'il n\'y a plus de fond... Les Abysses.']],
+  ['Fille du phare','girl',['Mon père garde le phare depuis vingt ans.','Les nuits d\'aurore, la mer brille d\'une lumière verte. C\'est magnifique.']],
+  ['Mousse','boy',['Tu reviens de la route 2 ? Repose-toi, matelot !'],{heal:true}],
+  ['Ramasseuse de coquillages','girl',['Je ramasse tout ce que la marée laisse sur la plage.','Une fois, j\'ai trouvé une écaille dorée... Elle venait sûrement d\'une fresque ancienne.']],
+  ['Pêcheur bavard','worker',['Avec une canne, on pêche partout où il y a de l\'eau, même dans les fontaines !','Les créatures ne mordent pas pareil le jour et la nuit.']],
+  ['Tisserand de filets','old',['Mes filets ont attrapé des créatures que personne n\'a jamais revues.']],
+  ['Marchande d\'épices','clerk',['Les bateaux m\'apportent des épices de l\'Archipel.','Un jour, j\'irai voir les îles moi-même.']]],
+  walkers:[['Le port est le cœur de la ville. Tout passe par ici.'],['Une Capsule Marée attrape les créatures Eau bien plus facilement.'],['Ma grand-mère vend du poisson depuis soixante ans !'],['Au sud, la mer s\'étend à perte de vue.']]},
+ ville3:{theme:'jardin', seed:33, houses:[
+  ['Électricien','worker',['Toute la ville tourne grâce aux créatures Foudre.','Prends cette Pierre Foudre, j\'en ai trouvé dans la centrale.'],{gift:'pierrefoudre', one:1}],
+  ['Inventrice','clerk',['Je construis une machine pour prévoir les éclipses !','Pour l\'instant, elle prévoit surtout la pluie.']],
+  ['Infirmière en repos','girl',['Même en congé, je ne peux pas m\'en empêcher : laisse-moi soigner ton équipe.'],{heal:true}],
+  ['Garçon des orages','boy',['Les soirs d\'orage, les créatures Foudre sortent par dizaines !']],
+  ['Vieux savant','old',['Les créatures Acier sont apparues quand les hommes ont construit les premières machines.','Du moins, c\'est ma théorie.']],
+  ['Collectionneuse d\'aimants','girl',['Un Aimant tenu par la bonne créature peut provoquer une évolution étonnante...']],
+  ['Apprenti forgeron','boy',['Mon maître dit que l\'acier se travaille avec patience.','Comme les créatures.']],
+  ['Couple de joueurs','mystic',['Nous jouons aux cartes depuis quarante ans. Il ne m\'a jamais battue !']]],
+  walkers:[['Volterre ne dort jamais : les lampadaires brillent toute la nuit.'],['L\'arène Foudre est la plus bruyante de Lumiterra.'],['As-tu vu la grotte au sud ? On y entend des échos étranges.']]},
+ ville4:{theme:'jardin', pond:true, seed:34, houses:[
+  ['Jardinière','girl',['Ces fleurs ont poussé grâce à mes créatures Plante.','Prends cette Pierre Plante, elle fera fleurir quelqu\'un.'],{gift:'pierreplante', one:1}],
+  ['Herboriste','old',['Chaque baie a ses vertus. Les rouges réchauffent, les bleues apaisent.']],
+  ['Petite fleuriste','girl',['Tu veux te reposer parmi les fleurs ?'],{heal:true}],
+  ['Bûcheron','worker',['Un arbuste te bloque le passage ? Une créature Plante ou Acier peut le trancher.']],
+  ['Botaniste','clerk',['Les créatures de la famille Sylvépine ont besoin d\'une Pierre Plante pour leur dernière forme.']],
+  ['Enfant curieux','boy',['J\'ai suivi des empreintes jusqu\'à la forêt, mais j\'ai eu peur.']],
+  ['Apicultrice','girl',['Mes ruches sont pleines de miel cette année !']],
+  ['Vieux conteur','old',['Les anciens disaient que le dragon d\'or avait fait pousser la première forêt.']]],
+  walkers:[['Sylvaria est la ville la plus verte de Lumiterra.'],['Le parc est rempli de papillons au printemps.'],['La route 5 mène au désert. Prends de l\'eau !']]},
+ ville5:{theme:'desert', seed:35, houses:[
+  ['Nomade','old',['Le désert est cruel le jour, mais magnifique la nuit.','Tiens, une Pierre Feu trouvée dans les dunes.'],{gift:'pierrefeu', one:1}],
+  ['Porteuse d\'eau','girl',['Bois un peu et repose-toi à l\'ombre.'],{heal:true}],
+  ['Chasseur de trésors','worker',['Les ruines du désert cachent des fossiles très anciens.','La paléontologue de Dunéa peut les ranimer !']],
+  ['Astronome','clerk',['Ici, le ciel est si pur qu\'on voit chaque étoile filante.','Les nuits de météores, les créatures Cosmique tombent presque du ciel.']],
+  ['Potier','old',['Mes poteries sont cuites au soleil du désert.']],
+  ['Danseuse','girl',['Je danse pour appeler la pluie. Ça n\'a jamais marché.']],
+  ['Garçon des dunes','boy',['J\'ai vu un Cométor traverser le ciel la nuit dernière !']],
+  ['Caravanier','worker',['Le colporteur ? Il ne reste jamais au même endroit. Ouvre l\'œil sur les routes.']]],
+  walkers:[['Bienvenue à Dunéa, l\'oasis du désert.'],['L\'autel de fusion attire des dresseurs de tout Lumiterra.'],['Le sable chaud fait éclore les œufs plus vite... enfin, il paraît.']]},
+ ville6:{theme:'lac', seed:36, houses:[
+  ['Montagnarde','girl',['Le froid forge le caractère. Et les créatures !','Tiens, une Pierre Glace. Elle ne fond jamais.'],{gift:'pierreglace', one:1}],
+  ['Aubergiste','old',['Un bon feu de cheminée, et tout ira mieux.'],{heal:true}],
+  ['Skieur','boy',['Les Plumulin n\'évoluent que par les nuits froides. Givrebourg est parfaite pour ça !']],
+  ['Sculptrice de glace','girl',['Je sculpte des créatures dans la glace du lac.','Ma préférée ? Un dragon d\'or. Personne ne sait d\'où me vient cette idée.']],
+  ['Chasseur d\'aurores','worker',['Les nuits d\'aurore, des créatures Cosmique descendent jusqu\'ici.','Certaines ont des couleurs que je n\'avais jamais vues.']],
+  ['Vieux trappeur','old',['On raconte qu\'un dragon de glace parcourt les routes.','Il ne s\'arrête jamais, et il fuit au premier regard.']],
+  ['Tricoteuse','girl',['Je tricote des écharpes pour les Pingliss. Ils adorent ça.']],
+  ['Enfant frileux','boy',['J\'aimerais tellement voir l\'été, une fois...']]],
+  walkers:[['À Givrebourg, l\'hiver ne finit jamais.'],['Le lac gèle presque entièrement en hiver.'],['Attention, le sol est glissant !']]},
+ ville7:{theme:'lac', pond:true, seed:37, houses:[
+  ['Pêcheuse du marais','girl',['Les eaux du marais sont troubles, mais pleines de vie.','Prends ces Capsules Nocturnes, la brume attire les créatures Ombre.'],{gift:'capsnocturne'}],
+  ['Guérisseuse','mystic',['Les plantes du marais soignent bien des maux. Laisse-moi faire.'],{heal:true}],
+  ['Batelier','worker',['Je fais traverser la brume depuis trente ans. Elle ne se lève presque jamais.']],
+  ['Chasseur de fantômes','boy',['Les Ombrelle ne grandissent que la nuit.','Et pour la dernière forme... il paraît qu\'il faut une éclipse.']],
+  ['Vieille sage','old',['Une stèle sur la route du désert attend six cœurs d\'une même lumière.','Je n\'en sais pas plus. Personne n\'en sait plus.']],
+  ['Herboriste du marais','girl',['La brume conserve les secrets mieux que n\'importe quel coffre.']],
+  ['Garçon des pilotis','boy',['Ma maison est sur pilotis. Quand il pleut, on entend l\'eau dessous !']],
+  ['Conteur nocturne','mystic',['Il paraît qu\'une silhouette lumineuse apparaît dans la Réserve...','à ceux qui y reviennent nuit après nuit.']]],
+  walkers:[['Brumeval, la ville sur pilotis.'],['La brume est encore plus épaisse ce matin.'],['La route 8 mène au volcan. Il fait une chaleur !']]},
+ ville8:{theme:'jardin', pond:true, seed:38, houses:[
+  ['Ancienne championne','girl',['J\'ai défié la Ligue il y a longtemps. J\'ai perdu au dernier combat.','Prends ce Super Bonbon. Tu iras plus loin que moi.'],{gift:'superbonbon', one:1}],
+  ['Prêtre du soleil','mystic',['Que la lumière te guide et te soigne.'],{heal:true}],
+  ['Entraîneur','worker',['Avant la Ligue, entraîne-toi à la Tour de combat. Ça ne pardonne pas.']],
+  ['Historienne','clerk',['La huitième fresque est la plus ancienne de toutes.','Elle parle d\'un gardien qui répondra à celui qui porte la lumière.']],
+  ['Garçon fan de la Ligue','boy',['Un jour, je serai Champion de Lumiterra !']],
+  ['Couturière','girl',['Les dresseurs qui arrivent ici ont toujours des vêtements en loques.']],
+  ['Vétéran','old',['Le Mont Céleste... j\'y suis monté une fois. On a l\'impression de toucher le ciel.']],
+  ['Collectionneur de titres','boy',['Tu as vu ? On peut porter un titre sur sa carte de dresseur.','Certains sont secrets. J\'en cherche encore quatre !']]],
+  walkers:[['Solaria, la cité de lumière.'],['La Ligue est juste à l\'ouest, au pied du Mont Céleste.'],['La Tour de combat accueille les meilleurs dresseurs.']]}
+};
+Object.entries(CITIES).forEach(([id, c]) => {
+  const old = MAPS[id]; if (!old) return;
+  const keep = old.buildings.slice(0, id === 'ville1' ? 4 : old.buildings.length).map(b => Object.assign({}, b));
+  if (keep[0]) keep[0].band = 'n';
+  if (id === 'ville8' && !keep.some(b => b.k === 'tour')) keep.push({k:'tour', band:'s'});
+  keep.forEach(b => { if (b.k === 'gym' || b.k === 'shop') b.band = 'n'; });
+  const houses = mkHouses(id, c.houses).map((h, i) => Object.assign(h, {band: i < 2 ? 'n' : undefined}));
+  defineCity(id, {theme:c.theme, pond:c.pond, seed:c.seed, buildings: keep.concat(houses), walkers:c.walkers});
+});
 
 // ---------- Route 1 agrandie ----------
 (function(){
@@ -3408,12 +3525,22 @@ function defineCity(id, spec){
       {name:'Gamin Hugo', look:'boy', team:[[sid('Ventillon'), 6]], money:100, pre:'Mon Ventillon vole plus vite que le tien !', post:'Il a juste glissé...'},
       {name:'Promeneuse Alma', look:'old', team:[[sid('Plumulin'), 6], [sid('Pousselin'), 6]], money:130, pre:'Une petite promenade, et un petit combat !', post:'Quelle énergie, la jeunesse !'}
     ]),
-    items:['potion', 'capsule', 'repousse', 'superpotion', 'capsule', 'baieverte'], branches:7, lakes:3, grass:50, sign:['Route 1', 'Nord : Cité-Galet. Sud : Bourg-Aurore.']});
+    items:['potion', 'capsule', 'repousse', 'superpotion', 'capsule', 'baieverte'], branches:7, lakes:3, grass:42, sign:['Route 1', 'Nord : Cité-Galet. Sud : Bourg-Aurore.']});
   linkMaps('bourg', 'n', 8, 'route1', 20);
-  linkMaps('route1', 'n', 20, 'ville1', 20);
+  linkMaps('route1', 'n', 20, 'ville1', 23);
   MAPS.bourg.links.forEach(l => { if (l.to === 'route1'){ l.cond = S => S.flags.starter; l.msg = 'Le Professeur Chêneclair t\'attend dans son labo, juste à côté !'; } });
   SPAWN.route1 = [21, 50];
 })();
+
+// points d'apparition des routes : juste à l'intérieur de la première entrée
+['route2','route4','route5','route6','route7','route8'].forEach(k => {
+  const m = MAPS[k], l = (m.links || [])[0]; if (!l) return; const W = m.rows[0].length, H = m.rows.length;
+  for (let i = 0; i < (l.side === 'n' || l.side === 's' ? W : H); i++){
+    const x = l.side === 'w' ? 2 : l.side === 'e' ? W - 3 : i, y = l.side === 'n' ? 2 : l.side === 's' ? H - 3 : i;
+    const ex = l.side === 'w' ? 0 : l.side === 'e' ? W - 1 : i, ey = l.side === 'n' ? 0 : l.side === 's' ? H - 1 : i;
+    if (m.rows[ey][ex] === ',' && m.rows[y] && !['T','~','#','l','C','s'].includes(m.rows[y][x])){ SPAWN[k] = [x, y]; break; }
+  }
+});
 
 // ====================== LUMITERRA — TALENTS, OBJETS TENUS, IA ======================
 const ABIL = {
@@ -4074,7 +4201,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '41 · 8 déc. 16:06';
+const GAME_VERSION = '42 · 8 déc. 16:21';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -6682,7 +6809,7 @@ championTalk = async function(){
 // =====================================================================
 BUILD_SIZE.tour = [6,4];
 INTERIORS.tour = {rows:['wwwwwwwwwww','wqoooooooqw','wkkkoookkkw','wooooooooow','wgoooooooow','woooooooogw','wqoooooooqw','wwwwwxwwwww']};
-MAPS.ville8.buildings.push({k:'tour', x:13, y:8});
+if (!MAPS.ville8.buildings.some(b => b.k === 'tour')) MAPS.ville8.buildings.push({k:'tour', x:13, y:8});
 const TOWER_CLASSES = ['Dresseur','Dresseuse','Ace','Scientifique','Karatéka','Mage','Pilote','Danseuse','Chevalier','Botaniste','Marin','Aventurière'];
 const TOWER_NAMES = ['Théo','Inès','Rayan','Léa','Malo','Jade','Nolan','Lou','Sacha','Zoé','Hugo','Mila','Axel','Nina','Enzo','Lina','Tom','Emma','Noé','Chloé'];
 const TOWER_POOL = (() => { const out = []; for (let i=1;i<=DEX_N;i++){ const s = SPECIES[i]; if (!s || s.leg || s.fusion || s.tradeOnly || i===MORPHIX || s.evo) continue; out.push(i); } return out.sort((a,b) => SPECIES[a].b.reduce((x,y)=>x+y,0) - SPECIES[b].b.reduce((x,y)=>x+y,0)); })();
@@ -7439,8 +7566,9 @@ const SURF_WILD = {};
   SURF_WILD.mer = {lv:[40,46], list:[['Poissonor',10],['Méduroi',8],['Murénor',5],['Récifor',6],['Manchoroi',6],['Dragocarpe',2],['Loutrin',6]].map(([n,w]) => [sid(n), w]).filter(w => w[0] > 0)};
   FISH.mer = {lv:[42,48], list:[['Poissonor',8],['Dragocarpe',4],['Méduroi',5],['Murénor',5]].map(([n,w]) => [sid(n), w]).filter(w => w[0] > 0)};
   // passage au sud de Port-Écume
-  MAPS.ville2.rows = MAPS.ville2.rows.map((row, y) => y === MAPS.ville2.rows.length-1 ? row.slice(0,9) + '~~~' + row.slice(12) : row);
-  linkMaps('ville2', 's', 10, 'mer', 10);
+  { const V = MAPS.ville2, Wv = V.rows[0].length, cx = Wv >= 40 ? 23 : 10;
+    V.rows = V.rows.map((row, y) => y >= V.rows.length - (Wv >= 40 ? 2 : 1) ? row.slice(0, cx - 1) + '~~~' + row.slice(cx + 2) : row);
+    linkMaps('ville2', 's', cx, 'mer', 10); }
   SPAWN.mer = [21, 20];
   WORLD_NODES.mer = [0.40, 0.76, 'route']; WORLD_LINKS.push(['ville2','mer']);
 })();
@@ -8691,7 +8819,7 @@ const _gotoMapVecu = gotoMap;
 gotoMap = function(id, x, y, dir){
   // garde-fou : ne jamais apparaître dans un mur ou un bâtiment (cartes redessinées)
   try { if (!id.endsWith('_in')){ const T = buildMap(id), t = T.rows[y] && T.rows[y][x], inB = T.buildings.some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h && !(b.doorX === x && b.doorY === y));
-    if (!t || SOLID.has(t) || inB){ const sp = SPAWN[id] || [x, y]; [x, y] = freeNear(T, sp[0], sp[1]); } } } catch(e){}
+    if (!t || SOLID.has(t) || inB){ const inMap = x >= 0 && y >= 0 && x < T.w && y < T.h; const sp = inMap ? [x, y] : (SPAWN[id] || [Math.floor(T.w / 2), Math.floor(T.h / 2)]); [x, y] = freeNear(T, sp[0], sp[1]); } } } catch(e){}
   if (S && id === 'reserve' && isNight()){ S.nightV = S.nightV || []; const k = localDay(); if (!S.nightV.includes(k)){ S.nightV.push(k); if (S.nightV.length > 30) S.nightV.shift(); } }
   const r = _gotoMapVecu(id, x, y, dir);
   try { skyToast(); checkTitles(); } catch(e){}
