@@ -4228,7 +4228,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '45 · 8 déc. 17:12';
+const GAME_VERSION = '46 · 8 déc. 17:14';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -7470,12 +7470,12 @@ function reviveMon(id, lvl){
 }
 async function paleoTalk(){
   ensureMeta();
-  await say(['Paléontologue Ambre : Bienvenue dans mon laboratoire de fortune !', 'Ambre : Donne-moi un fossile et je lui rendrai la vie. Avec 5 traces d\'ADN, je peux aussi recréer une créature disparue.', 'Ambre : Et on raconte qu\'avec 20 traces, on pourrait recréer Archéon, l\'ancêtre de toutes les créatures…']);
+  await say(['Paléontologue Ambre : Bienvenue dans mon laboratoire de fortune !', 'Ambre : Donne-moi un fossile et je lui rendrai la vie. Avec 5 traces d\'ADN, je peux aussi recréer une créature disparue.', 'Ambre : Et Archéon ? Aucune machine ne peut le recréer. Il paraît que les fresques des villes racontent son histoire…']);
   while (true){
     const fos = Object.keys(FOSSIL_SPECIES).filter(k => S.bag[k] > 0), adn = S.bag.traceadn || 0;
     const opts = [['Ressusciter un fossile','rev', !fos.length], [`Recréer depuis l'ADN (5 traces, tu en as ${adn})`,'adn', adn < 5], ['Acheter un fossile (300 000 É)','buy', false], ['Au revoir','x', false]];
     const c = await menu(opts.map(o => ({label:o[0], disabled:o[2]})), {cls:'side', title:`Laboratoire — ${S.money} É`, allowDisabled:true});
-    const k = c < 0 ? 'x' : opts[c][1];
+    const k = (c < 0 || !opts[c]) ? 'x' : opts[c][1];
     if (k === 'x') return;
     if (k === 'rev'){
       if (!fos.length){ await say('Tu n\'as aucun fossile.'); continue; }
