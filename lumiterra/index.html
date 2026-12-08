@@ -1476,7 +1476,8 @@ function buildingCanvas(b){
 //                              PERSONNAGES
 // ======================================================================
 const LOOKS = {
-  player:{hair:'#3a2618',shirt:'#d83a3a',pants:'#2e3e6e',cap:'#d83a3a',skin:'#f2c8a0'},
+  player:{hair:'#3a2618',shirt:'#d83a3a',pants:'#2e3e6e',cap:'#d83a3a',skin:'#f2c8a0',pack:'#e8b820'},
+  granny:{hair:'#d8d4dc',shirt:'#9a7ab8',pants:'#9a7ab8',long:true,skin:'#ecc4a0',dress:true,bun:true,shawl:'#d8c0a0'},
   rival:{hair:'#b8692a',shirt:'#3a5ac0',pants:'#24242e',skin:'#f0c49a'},
   mom:{hair:'#6a2e20',shirt:'#e88aa0',pants:'#e88aa0',long:true,skin:'#f4cca8',dress:true},
   prof:{hair:'#d8d8d8',shirt:'#f8f8f8',pants:'#5a4a3a',coat:true,skin:'#eec4a0'},
@@ -1510,10 +1511,21 @@ function charCanvas(look, dir, step, mult){
   const sh = c.createRadialGradient(8, 20.6, 0.5, 8, 20.6, 5.5); sh.addColorStop(0,'rgba(0,0,0,0.38)'); sh.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle=sh; c.beginPath(); c.ellipse(8, 20.6, 5.6, 1.9, 0, 0, 7); c.fill();
   const side = dir==='l' || dir==='r', flip = dir==='l';
   if (flip){ c.translate(16,0); c.scale(-1,1); }
+  const drawCape = () => { c.fillStyle = G(3,9,13,19,L.cape,0.15,-0.35); c.beginPath();
+    if (side){ c.moveTo(6,9.2); c.lineTo(9,9.2); c.lineTo(7.4,18.8); c.lineTo(2.6,18.4); } else { c.moveTo(4.4,9.2); c.lineTo(11.6,9.2); c.lineTo(13.4,18.6); c.quadraticCurveTo(8,19.4,2.6,18.6); }
+    c.closePath(); c.fill();
+    if (L.capeTrim){ c.strokeStyle = L.capeTrim; c.lineWidth = 0.7; c.beginPath(); if (side){ c.moveTo(7.4,18.8); c.lineTo(2.6,18.4); } else { c.moveTo(13.4,18.6); c.quadraticCurveTo(8,19.4,2.6,18.6); } c.stroke(); }
+    if (L.capeStars){ c.fillStyle = 'rgba(255,240,180,0.9)'; [[5,12],[10,14],[7,16.5],[11.5,11.5],[4,16],[8.5,10.8]].forEach(([x,y]) => { if (!side || x < 8) { c.beginPath(); c.arc(x, y, 0.35, 0, 7); c.fill(); } }); } };
+  const packBox = (x, y, w, h) => { c.fillStyle = G(x,y,x+w,y+h,L.pack,0.2,-0.35); c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, 1.4) : c.rect(x,y,w,h); c.fill();
+    c.fillStyle = shade(L.pack,-0.3); c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h*0.38, 1.2) : c.rect(x,y,w,h*0.38); c.fill(); c.fillStyle = 'rgba(255,255,255,0.7)'; c.fillRect(x + w/2 - 0.4, y + h*0.3, 0.8, 0.8); };
+  if (L.cape && dir !== 'u') drawCape();
+  if (L.pack && side) packBox(2.2, 9.6, 3.4, 5.4);
   const swing = step===1 ? 1 : step===3 ? -1 : 0;
   // jambes
-  const leg = (x, lift, fwd) => { c.fillStyle = G(x,0,x+2.4,0,L.pants); c.beginPath(); c.roundRect ? c.roundRect(x, 14.5, 2.5, 4.6-lift, 1) : c.rect(x, 14.5, 2.5, 4.6-lift); c.fill();
-    c.fillStyle = G(x,19,x,21,'#3a2a22',0.3,-0.3); c.beginPath(); c.ellipse(x+1.25+fwd, 19.6-lift, 1.8, 1, 0, 0, 7); c.fill(); };
+  const leg = (x, lift, fwd) => { c.fillStyle = G(x,0,x+2.4,0,L.shorts ? skin : L.pants); c.beginPath(); c.roundRect ? c.roundRect(x, 14.5, 2.5, 4.6-lift, 1) : c.rect(x, 14.5, 2.5, 4.6-lift); c.fill();
+    if (L.shorts){ c.fillStyle = G(x,0,x+2.4,0,L.pants); c.fillRect(x, 14.5, 2.5, 2.1); }
+    if (L.boots){ c.fillStyle = G(x,0,x+2.4,0,L.boots,0.2,-0.2); c.fillRect(x, 17.6-lift, 2.5, 1.6); }
+    c.fillStyle = G(x,19,x,21,L.boots || '#3a2a22',0.3,-0.3); c.beginPath(); c.ellipse(x+1.25+fwd, 19.6-lift, 1.8, 1, 0, 0, 7); c.fill(); };
   if (side){ leg(6.2, 0, swing*0.9); leg(7.8, 0, -swing*0.9); }
   else { leg(5.4, swing===1?0.8:0, 0); leg(8.1, swing===-1?0.8:0, 0); }
   // corps
@@ -1523,12 +1535,30 @@ function charCanvas(look, dir, step, mult){
     c.fillStyle = G(4,14,4,16,L.pants,0.1,-0.4); c.fillRect(4.5,14.2,7,1.4); }
   if (L.coat){ c.fillStyle='rgba(0,0,0,0.1)'; c.fillRect(7.6,9.4,0.8,6.5); c.fillStyle = G(4,9,12,17,'#f6f6f6'); c.beginPath(); c.moveTo(4.4,9.4); c.lineTo(5.6,9.2); c.lineTo(6.2,17); c.lineTo(3.8,17); c.closePath(); c.fill(); c.beginPath(); c.moveTo(11.6,9.4); c.lineTo(10.4,9.2); c.lineTo(9.8,17); c.lineTo(12.2,17); c.closePath(); c.fill(); }
   if (L.emblem && dir!=='u'){ c.fillStyle='#e8c040'; c.beginPath(); c.arc(side?9.4:8, 11.6, 1.5, 0, 7); c.fill(); c.fillStyle=bodyCol; c.beginPath(); c.arc((side?9.4:8)+0.7, 11.2, 1.3, 0, 7); c.fill(); }
+  if (!L.dress && dir !== 'u'){
+    if (L.vest){ c.fillStyle = G(4,9,12,15,L.vest,0.15,-0.3); if (side){ c.beginPath(); c.moveTo(4.8,9.4); c.lineTo(8.6,9.4); c.lineTo(8.8,15.1); c.lineTo(4.6,15.1); c.closePath(); c.fill(); }
+      else { c.beginPath(); c.moveTo(4.6,9.4); c.lineTo(7.1,9.6); c.lineTo(7.1,15.3); c.lineTo(4.4,15.2); c.closePath(); c.fill(); c.beginPath(); c.moveTo(11.4,9.4); c.lineTo(8.9,9.6); c.lineTo(8.9,15.3); c.lineTo(11.6,15.2); c.closePath(); c.fill();
+        c.fillStyle = shade(L.vest,-0.35); c.fillRect(5,12.2,1.6,1.2); c.fillRect(9.4,12.2,1.6,1.2); } }
+    if (L.stripes){ c.fillStyle = L.stripes; c.fillRect(4.6, 11.2, 7, 0.7); c.fillRect(4.6, 12.6, 7, 0.7); }
+    if (L.puffy){ c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 0.4; [11, 12.8].forEach(y => { c.beginPath(); c.moveTo(4.6, y); c.quadraticCurveTo(8, y + 0.6, 11.4, y); c.stroke(); }); }
+    if (L.flames){ c.fillStyle = '#ff8a2a'; c.beginPath(); c.moveTo(4.5,15); [5.4,6.6,7.8,9,10.2,11.4].forEach((x,k) => { c.lineTo(x, 15 - (k % 2 ? 1.6 : 2.8)); c.lineTo(x + 0.6, 15); }); c.closePath(); c.fill();
+      c.fillStyle = '#ffd84a'; c.beginPath(); c.moveTo(5,15); [6,8.2,10.4].forEach(x => { c.lineTo(x, 13.6); c.lineTo(x + 0.8, 15); }); c.closePath(); c.fill(); }
+  }
+  if (L.puffy && dir === 'u'){ c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 0.4; [11, 12.8].forEach(y => { c.beginPath(); c.moveTo(4.6, y); c.lineTo(11.4, y); c.stroke(); }); }
+  if (L.shawl){ c.fillStyle = G(4,9,12,13,L.shawl,0.2,-0.3); c.beginPath(); c.moveTo(4.2,9.2); c.lineTo(11.8,9.2); c.lineTo(8,dir==='u'?14:12.8); c.closePath(); c.fill(); }
+  if (L.scarf){ c.fillStyle = G(4,9,12,10,L.scarf,0.2,-0.3); c.beginPath(); c.roundRect ? c.roundRect(4.6, 8.8, 6.8, 1.6, 0.8) : c.rect(4.6,8.8,6.8,1.6); c.fill();
+    if (dir !== 'u'){ c.beginPath(); c.roundRect ? c.roundRect(side ? 6.6 : 9.2, 9.6, 1.5, 3.6, 0.6) : c.rect(9.2,9.6,1.5,3.6); c.fill(); } }
   // pli + ombre portée de la tête
   c.fillStyle='rgba(0,0,0,0.15)'; c.beginPath(); c.ellipse(8, 9.6, 3.2, 0.9, 0, 0, 7); c.fill();
   // bras
   const arm = (x, sw) => { c.save(); c.translate(x, 9.8); c.rotate(sw*0.35); c.fillStyle = G(-1,0,1,0,bodyCol); c.beginPath(); c.roundRect ? c.roundRect(-1.1, 0, 2.2, 3, 1) : c.rect(-1.1,0,2.2,3); c.fill();
     c.fillStyle = RG(0,4,1.2,skin); c.beginPath(); c.arc(0, 4.1, 1.15, 0, 7); c.fill(); c.restore(); };
   if (side){ arm(8.2, -swing); } else { arm(3.9, swing*0.5); arm(12.1, -swing*0.5); }
+  if (L.cape && dir === 'u') drawCape();
+  if (L.pack && dir === 'u'){ packBox(4.2, 9.6, 7.6, 6.2); c.strokeStyle = shade(L.pack,-0.45); c.lineWidth = 0.5; c.beginPath(); c.moveTo(5.2,12.4); c.lineTo(10.8,12.4); c.stroke(); }
+  if (L.pack && dir === 'd'){ c.strokeStyle = shade(L.pack,-0.25); c.lineWidth = 0.9; c.beginPath(); c.moveTo(5.3,9.4); c.lineTo(5.7,14.2); c.moveTo(10.7,9.4); c.lineTo(10.3,14.2); c.stroke();
+    c.fillStyle = L.pack; c.beginPath(); c.ellipse(3.9, 9.8, 0.9, 1.2, 0, 0, 7); c.ellipse(12.1, 9.8, 0.9, 1.2, 0, 0, 7); c.fill(); }
+  if (L.pack && side){ c.strokeStyle = shade(L.pack,-0.25); c.lineWidth = 0.9; c.beginPath(); c.moveTo(5.4,9.5); c.lineTo(7.6,14.4); c.stroke(); }
   // tête
   c.fillStyle = RG(8,5.4,4.6,skin); c.beginPath(); c.ellipse(8, 5.5, 4.4, 4.5, 0, 0, 7); c.fill();
   if (!side && dir==='d'){ c.fillStyle = RG(3.7,6,0.9,skin); c.beginPath(); c.arc(3.7,6,0.9,0,7); c.arc(12.3,6,0.9,0,7); c.fill(); }
@@ -1547,6 +1577,17 @@ function charCanvas(look, dir, step, mult){
     if (dir==='d'){ c.beginPath(); c.ellipse(8, 3.8, 4.4, 1.2, 0, 0, Math.PI); c.fill(); }
     else if (side){ c.beginPath(); c.ellipse(12.4, 3.8, 2.8, 0.9, 0, 0, 7); c.fill(); }
     c.fillStyle='rgba(255,255,255,0.8)'; if(dir!=='u'){ c.beginPath(); c.arc(side?9:8, 2, 0.8, 0, 7); c.fill(); } }
+  if (L.bun){ c.fillStyle = hg; c.beginPath(); c.arc(dir==='u' ? 8 : side ? 4.6 : 8, dir==='u' ? 2.6 : 1.2, 1.9, 0, 7); c.fill(); }
+  if (L.hood){ const hc = L.cape || L.shirt; c.fillStyle = G(3,0,13,9,hc,0.2,-0.3);
+    if (dir === 'u'){ c.beginPath(); c.ellipse(8, 5, 5.1, 5.2, 0, 0, 7); c.fill(); }
+    else if (side){ c.beginPath(); c.moveTo(3.2,8.6); c.quadraticCurveTo(2.4,0.2,8.6,0.4); c.quadraticCurveTo(12.6,0.6,12.8,3.6); c.lineTo(9.4,3.2); c.lineTo(7.2,8.6); c.closePath(); c.fill(); }
+    else { c.beginPath(); c.moveTo(3,9); c.quadraticCurveTo(2.4,0.2,8,0.2); c.quadraticCurveTo(13.6,0.2,13,9); c.lineTo(11.8,9); c.quadraticCurveTo(12.2,3.6,8,3.4); c.quadraticCurveTo(3.8,3.6,4.2,9); c.closePath(); c.fill(); } }
+  if (L.hat){ const hc = L.hatc || '#c8a060', hgr = c.createLinearGradient(3,0,13,4); hgr.addColorStop(0, shade(hc,0.3)); hgr.addColorStop(1, shade(hc,-0.3));
+    if (L.hat === 'safari'){ c.fillStyle = shade(hc,-0.15); c.beginPath(); c.ellipse(8, 3.4, side ? 6 : 6.8, 1.5, 0, 0, 7); c.fill(); c.fillStyle = hgr; c.beginPath(); c.ellipse(8, 3, 3.9, 2.9, 0, Math.PI, 0); c.fill(); c.fillStyle = shade(hc,-0.45); c.fillRect(4.1, 2.4, 7.8, 0.8); }
+    if (L.hat === 'crown'){ c.fillStyle = hgr; c.beginPath(); c.moveTo(4.6,2.6); c.lineTo(4.6,-0.4); c.lineTo(6.2,1.2); c.lineTo(8,-1); c.lineTo(9.8,1.2); c.lineTo(11.4,-0.4); c.lineTo(11.4,2.6); c.closePath(); c.fill();
+      c.fillStyle = '#e8304a'; if (dir !== 'u'){ c.beginPath(); c.arc(8, 1.6, 0.6, 0, 7); c.fill(); } }
+    if (L.hat === 'beanie'){ c.fillStyle = hgr; c.beginPath(); c.ellipse(8, 3.6, 4.9, 3.8, 0, Math.PI, 0); c.fill(); c.fillStyle = shade(hc,-0.2); c.fillRect(3.1, 2.9, 9.8, 1.3); c.fillStyle = L.scarf || '#e84a6a'; c.beginPath(); c.arc(8, -0.4, 1.3, 0, 7); c.fill(); }
+    if (L.hat === 'band'){ c.fillStyle = hc; c.fillRect(3.4, 3.2, 9.2, 1.1); } }
   // visage
   if (dir==='d'){
     [6.1, 9.9].forEach(ex => { c.fillStyle='#ffffff'; c.beginPath(); c.ellipse(ex, 6.4, 0.95, 1.1, 0, 0, 7); c.fill();
@@ -2808,7 +2849,7 @@ GYMS[2].gift = 'csvol';
 
 // PNJ supplémentaires
 MAPS.ville2.npcs.push({x:7,y:12,look:'old',dir:'d',gift:'canne',giftFlag:'canne',giftOne:true,text:['Ah, un jeune dresseur ! Tu aimes la pêche ?','Tiens, prends ma vieille canne. Face à l\'eau, appuie sur A pour la lancer !']});
-MAPS.ville1.buildings[3].npc = {name:'Mamie Pension', look:'old', role:'pension', text:[]};
+MAPS.ville1.buildings[3].npc = {name:'Mamie Pension', look:'granny', role:'pension', text:[]};
 MAPS.mont.npcs.push({x:17,y:3,look:'legend',dir:'d',show:S=>S.flags.champion && (Object.keys(S.caught).length >= 100 || (S.story||0) >= 7) && !S.flags['leg'+ECLIPSIA],legend:ECLIPSIA,lvl:60,text:[]});
 MAPS.bourg.npcs.push({x:13,y:11,look:'boy',dir:'l',wander:true,text:['Mon grand frère dit qu\'il existe des créatures aux couleurs différentes.','Il les appelle les chromatiques. Elles brillent quand elles apparaissent !']});
 const TOWNS = ['bourg','ville1','ville2','ville3','ville4','mont'];
@@ -3460,7 +3501,7 @@ const CITIES = {
   ['Étudiant','boy',['Je révise les types pour mon examen de dresseur.','L\'Acier résiste à presque tout, mais le Feu le fait fondre !']],
   ['Géologue','clerk',['Les roches de Cité-Galet ont des millions d\'années.','À Dunéa, une paléontologue ranime les créatures fossiles. Fascinant !']],
   ['Fan d\'arène','boy',['Pierrick n\'a jamais perdu contre une créature Roche !','Prends plutôt de l\'Eau, de la Plante... ou de l\'Acier.']],
-  ['Couple de retraités','old',['Nous cueillons des baies tous les matins.','Tiens, garde celles-ci. Fargo, à Port-Écume, en fait des Capsules.'],{gift:'baierouge'}]],
+  ['Couple de retraités','granny',['Nous cueillons des baies tous les matins.','Tiens, garde celles-ci. Fargo, à Port-Écume, en fait des Capsules.'],{gift:'baierouge'}]],
   walkers:[['Au Centre de soins, on soigne ton équipe gratuitement !'],['Cette fontaine a été taillée dans un seul bloc de granit.','On dit qu\'on peut y pêcher !'],['La carrière est fermée, mais on y croise encore des créatures Roche.'],['Le parc est mon endroit préféré. Le soir, les créatures Ombre sortent.'],['Bienvenue à Cité-Galet ! La ville a doublé depuis l\'ouverture de la route 2.']]},
  ville2:{theme:'port', pond:false, seed:32, houses:[
   ['Poissonnière','girl',['Rien de plus frais que le poisson de Port-Écume !','Prends ces Capsules Marée, elles sont parfaites pour la pêche.'],{gift:'capsmaree'}],
@@ -3517,7 +3558,7 @@ const CITIES = {
   ['Guérisseuse','mystic',['Les plantes du marais soignent bien des maux. Laisse-moi faire.'],{heal:true}],
   ['Batelier','worker',['Je fais traverser la brume depuis trente ans. Elle ne se lève presque jamais.']],
   ['Chasseur de fantômes','boy',['Les Ombrelle ne grandissent que la nuit.','Et pour la dernière forme... il paraît qu\'il faut une éclipse.']],
-  ['Vieille sage','old',['Une stèle sur la route du désert attend six cœurs d\'une même lumière.','Je n\'en sais pas plus. Personne n\'en sait plus.']],
+  ['Vieille sage','granny',['Une stèle sur la route du désert attend six cœurs d\'une même lumière.','Je n\'en sais pas plus. Personne n\'en sait plus.']],
   ['Herboriste du marais','girl',['La brume conserve les secrets mieux que n\'importe quel coffre.']],
   ['Garçon des pilotis','boy',['Ma maison est sur pilotis. Quand il pleut, on entend l\'eau dessous !']],
   ['Conteur nocturne','mystic',['Il paraît qu\'une silhouette lumineuse apparaît dans la Réserve...','à ceux qui y reviennent nuit après nuit.']]],
@@ -3550,7 +3591,7 @@ Object.entries(CITIES).forEach(([id, c]) => {
     trainers: t1.concat([
       {name:'Campeuse Jade', look:'girl', team:[[sid('Feuillou'), 5], [sid('Grignot'), 6]], money:110, pre:'Je campe ici depuis trois jours ! Un combat ?', post:'Bon, je retourne à ma tente.'},
       {name:'Gamin Hugo', look:'boy', team:[[sid('Ventillon'), 6]], money:100, pre:'Mon Ventillon vole plus vite que le tien !', post:'Il a juste glissé...'},
-      {name:'Promeneuse Alma', look:'old', team:[[sid('Plumulin'), 6], [sid('Pousselin'), 6]], money:130, pre:'Une petite promenade, et un petit combat !', post:'Quelle énergie, la jeunesse !'}
+      {name:'Promeneuse Alma', look:'granny', team:[[sid('Plumulin'), 6], [sid('Pousselin'), 6]], money:130, pre:'Une petite promenade, et un petit combat !', post:'Quelle énergie, la jeunesse !'}
     ]),
     items:['potion', 'capsule', 'repousse', 'superpotion', 'capsule', 'baieverte'], branches:7, lakes:3, grass:42, sign:['Route 1', 'Nord : Cité-Galet. Sud : Bourg-Aurore.']});
   linkMaps('bourg', 'n', 8, 'route1', 20);
@@ -3813,7 +3854,7 @@ async function exchangeMenu(){
 // ---------------- COMPAGNON ----------------
 const COMP = {x:0, y:0, fx:0, fy:0, hide:true, bubble:null, bt:0};
 function companionReset(){ COMP.x = P.x; COMP.y = P.y; COMP.fx = P.x; COMP.fy = P.y; COMP.hide = true; }
-function companionStep(ox, oy){ COMP.fx = COMP.x; COMP.fy = COMP.y; COMP.x = ox; COMP.y = oy; COMP.hide = false; }
+function companionStep(ox, oy){ COMP.fx = COMP.x; COMP.fy = COMP.y; COMP.x = ox; COMP.y = oy; COMP.hide = true; }  // la créature qui suivait le dresseur a été retirée
 function companionMon(){ if (!S || !S.party.length || S.ride === 'voiture') return null; return S.party.find(m => m.hp > 0) || null; }
 function drawCompanion(c, camX, camY){
   const m = companionMon(); if (!m || COMP.hide || (COMP.x === P.x && COMP.y === P.y)) return;
@@ -4228,7 +4269,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '47 · 8 déc. 17:36';
+const GAME_VERSION = '48 · 8 déc. 17:46';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -7186,7 +7227,7 @@ const ARCH_WILD1 = [[ARCH_SPECIES[0],58,62,10],[ARCH_SPECIES[2],58,62,10],[ARCH_
 const ARCH_WILD2 = [[ARCH_SPECIES[1],62,66,6],[ARCH_SPECIES[3],62,66,6],[ARCH_SPECIES[5],62,66,6],[ARCH_SPECIES[0],60,64,6],[ARCH_SPECIES[2],60,64,6],[ARCH_SPECIES[4],60,64,6],[sid('Crapaudor'),62,66,4],[sid('Reinvolt'),62,66,4],[MORPHIX,60,64,2]];
 defineTown('archipel', 'Port-Corail', {biome:'tropical', exits:{e:1}, gym:8, shop:2, seed:91, pond:true,
   signText:['Port-Corail','Le port caché de l\'Archipel des Brumes.','Dojo des Marées : Nérée, maîtresse de la mer.'],
-  houses:[{k:'house', id:'arh1', npc:{name:'Ancienne', look:'old', text:['Trois gardiens dorment sous l\'Archipel : Corallys, Tempestar et Abyssor.', 'Les Pirates du Ressac veulent les réveiller pour soulever la mer. Il faut les arrêter !']}},
+  houses:[{k:'house', id:'arh1', npc:{name:'Ancienne', look:'granny', text:['Trois gardiens dorment sous l\'Archipel : Corallys, Tempestar et Abyssor.', 'Les Pirates du Ressac veulent les réveiller pour soulever la mer. Il faut les arrêter !']}},
           {k:'house', id:'arh2', npc:{name:'Pêcheur', look:'worker', text:['Les tortues Tortulin pondent sur la plage de l\'Île des Palmes.', 'Au nord, le Récif Écarlate mène au Sanctuaire des Marées.']}}]});
 defineRoute('ile1', 'Île des Palmes', {w:62, h:40, seed:301, biome:'tropical', entries:[{side:'w', at:16},{side:'n', at:40}], lakes:9, beach:true, forest:75, grass:42, rocks:180,
   wild: ARCH_WILD1, lv:[58,62], items:['hypercapsule','superbonbon','baiesoin','bouteilleor','hyperpotion'], branches:5, sign:['Île des Palmes','Nord : Récif Écarlate. Ouest : Port-Corail.'],
@@ -8271,7 +8312,6 @@ const STORE = (() => { try { return !!(window.Capacitor && Capacitor.isNativePla
 const PRODUCTS = {
   complete:   {id:'lumiterra_complete',   n:'Édition complète', price:'4,99 €', d:'Débloque toute l\'aventure après le 3ᵉ badge : les arènes suivantes, la Ligue, l\'Archipel des Brumes, les Abysses, la Tour et la Réserve. Achat unique.'},
   tenues:     {id:'lumiterra_tenues',     n:'Garde-robe du dresseur', price:'1,99 €', d:'6 tenues pour ton personnage et 6 couleurs pour ta voiture.'},
-  accessoires:{id:'lumiterra_accessoires',n:'Accessoires du compagnon', price:'1,99 €', d:'Chapeau, nœud, couronne, lunettes, fleur et casquette pour la créature qui te suit.'},
   chroma:     {id:'lumiterra_chroma',     n:'Ligne Chroma', price:'2,99 €', d:'Donne les couleurs chromatiques à n\'importe quelle créature que tu possèdes, quand tu veux. Purement esthétique.'},
   soutien:    {id:'lumiterra_soutien',    n:'Soutien au créateur', price:'1,99 €', d:'Un grand merci, et une étoile dorée sur ta carte de dresseur. N\'apporte aucun avantage en jeu.', consumable:true}
 };
@@ -8347,12 +8387,12 @@ async function paywall(){
 // ---------------- personnalisation ----------------
 const OUTFITS = [
   ['player','Classique'],
-  ['out_explo','Explorateur', {hair:'#5a3a22',shirt:'#5a8a3a',pants:'#6a5a3a',cap:'#c8a060',skin:'#f2c8a0'}],
-  ['out_nuit','Nuit étoilée', {hair:'#1a1424',shirt:'#3a2a6a',pants:'#14101e',cap:'#7a5ad8',skin:'#f2c8a0'}],
-  ['out_sport','Sportif', {hair:'#3a2618',shirt:'#2a7ad8',pants:'#f4f4f8',cap:'#f4f4f8',skin:'#f2c8a0'}],
-  ['out_royal','Royal', {hair:'#e8c860',shirt:'#f4ecd8',pants:'#2a2a6a',cap:'#d8a830',skin:'#f2c8a0'}],
-  ['out_givre','Givre', {hair:'#d8e8f8',shirt:'#8ac8f0',pants:'#2a4a7a',cap:'#ffffff',skin:'#f2c8a0'}],
-  ['out_volcan','Volcan', {hair:'#1a1210',shirt:'#c8302a',pants:'#1a1a1e',cap:'#1a1a1e',skin:'#f2c8a0'}]
+  ['out_explo','Explorateur', {hair:'#5a3a22',shirt:'#d8c49a',pants:'#6a5a3a',hat:'safari',hatc:'#c8a060',vest:'#6a7a3a',scarf:'#c83a2a',boots:'#5a3a1a',skin:'#f2c8a0',pack:'#7a5a32'}],
+  ['out_nuit','Nuit étoilée', {hair:'#1a1424',shirt:'#2a1e4a',pants:'#14101e',cape:'#3a2a7a',capeStars:true,hood:true,boots:'#1a1424',skin:'#f2c8a0',pack:'#5a3a9a'}],
+  ['out_sport','Sportif', {hair:'#3a2618',shirt:'#2a7ad8',pants:'#1e5ab8',shorts:true,stripes:'#ffffff',hat:'band',hatc:'#ffffff',boots:'#f4f4f8',skin:'#f2c8a0',pack:'#f4f4f8'}],
+  ['out_royal','Royal', {hair:'#e8c860',shirt:'#f4ecd8',pants:'#2a2a6a',hat:'crown',hatc:'#e8c040',cape:'#b82a3a',capeTrim:'#e8c040',emblem:true,boots:'#2a2a6a',skin:'#f2c8a0',pack:'#8a2a3a'}],
+  ['out_givre','Givre', {hair:'#d8e8f8',shirt:'#8ac8f0',pants:'#2a4a7a',hat:'beanie',hatc:'#ffffff',scarf:'#e84a6a',puffy:true,boots:'#ffffff',skin:'#f2c8a0',pack:'#4a7ab8'}],
+  ['out_volcan','Volcan', {hair:'#1a1210',shirt:'#24202a',pants:'#1a1a1e',flames:true,boots:'#c8302a',skin:'#f2c8a0',pack:'#c8302a'}]
 ];
 OUTFITS.forEach(([k,,L]) => { if (L) LOOKS[k] = L; });
 const CAR_COLORS = [['#d8302a','Rouge'],['#2a6ad8','Bleu'],['#2a9a4a','Vert'],['#e8b820','Or'],['#1a1a22','Noir'],['#f0f0f4','Blanc'],['#c84ab8','Rose']];
@@ -8378,13 +8418,13 @@ async function shopMenu(){
   while (true){
     const rows = Object.keys(PRODUCTS).map(k => { const owned = !PRODUCTS[k].consumable && IAP.has(k);
       return {html:`<span class="l">${PRODUCTS[k].n}</span><span class="r">${owned ? (STORE ? '✔︎ acheté' : '✔︎ inclus') : IAP.price(k)}</span>`}; });
-    const extra = ['Garde-robe','Accessoire du compagnon','Ligne Chroma', 'Restaurer mes achats', 'Retour'];
+    const extra = ['Garde-robe','Ligne Chroma', 'Restaurer mes achats', 'Retour'];
     const el = panel(`<div class="ptitle">Boutique Lumiterra</div><div class="bdesc">${STORE ? 'Achats uniques, sans abonnement ni tirage au sort. Aucun achat ne donne d\'avantage en combat.' : 'Version web familiale : tout est inclus.'}</div>`, 'bag');
     const desc = el.querySelector('.bdesc');
     const keys = Object.keys(PRODUCTS);
     const i = await menu(rows.concat(extra.map(l => ({label:l}))), {cls:'blist', parent:el, onFocus: s => { if (s < keys.length) desc.textContent = PRODUCTS[keys[s]].d; }});
     el.remove();
-    if (i < 0 || i === rows.length + 4) return;
+    if (i < 0 || i === rows.length + 3) return;
     if (i < keys.length){
       const k = keys[i];
       if (!PRODUCTS[k].consumable && IAP.has(k)){ await say(STORE ? 'Tu possèdes déjà cet achat.' : 'Inclus dans la version web.'); continue; }
@@ -8392,7 +8432,7 @@ async function shopMenu(){
       if (await parentalGate() && await IAP.buy(k)) await say(k === 'soutien' ? 'Merci infiniment pour ton soutien ! Une étoile dorée brille sur ta carte de dresseur.' : `Merci ! « ${PRODUCTS[k].n} » est débloqué.`);
       continue;
     }
-    const e = i - keys.length;
+    let e = i - keys.length; if (e >= 1) e++;
     if (e === 0){ if (!IAP.has('tenues')){ await say('La Garde-robe du dresseur est disponible dans la boutique.'); continue; }
       const t = await menu(['Tenue du dresseur','Couleur de la voiture','Retour'], {cls:'side', title:'Garde-robe'});
       if (t === 0){ const o = await menu(OUTFITS.map(([k,n]) => ({label:n + (playerLook()===k ? ' ✔︎' : '')})), {cls:'side', title:'Tenue'}); if (o >= 0){ S.outfit = OUTFITS[o][0]; await say(`Tu portes la tenue « ${OUTFITS[o][1]} ».`); } }
@@ -8995,7 +9035,7 @@ extraNpcs = function(m){
   if (m.id === 'route5') add({look:'stele', draw:drawStele});
   if (m.id === 'reserve' && isNight() && (S.nightV || []).length >= 7 && !S.flags.secretNuits) add({look:'apparition', draw:(c, x, y) => { c.save(); c.globalAlpha = 0.6 + Math.sin(performance.now() / 400) * 0.3; c.drawImage(monCanvas(sidx('Zénithar'), false, 96, 'astrale'), x - 4, y - 10, 24, 24); c.restore(); }});
   if (m.id === colporteurMap()) add({look:'colporteur', draw:drawColporteur});
-  if (m.id === 'bourg'){ const [x, y] = freeNear(m, 12, 11); m.npcs.push({x, y, sx:x, sy:y, dir:'d', look:'old', name:'Dame Rosalie', text:['Dame Rosalie : La nuit, je vois parfois une lumière flotter au-dessus de la Réserve Sauvage.', 'Elle ne se montre qu\'à ceux qui y reviennent, nuit après nuit... Sept nuits, disait ma mère.', 'Une créature des étoiles, j\'en suis sûre. On ne la trouve nulle part ailleurs.']}); }
+  if (m.id === 'bourg'){ const [x, y] = freeNear(m, 12, 11); m.npcs.push({x, y, sx:x, sy:y, dir:'d', look:'granny', name:'Dame Rosalie', text:['Dame Rosalie : La nuit, je vois parfois une lumière flotter au-dessus de la Réserve Sauvage.', 'Elle ne se montre qu\'à ceux qui y reviennent, nuit après nuit... Sept nuits, disait ma mère.', 'Une créature des étoiles, j\'en suis sûre. On ne la trouve nulle part ailleurs.']}); }
   // garde-fou : PNJ jamais dans un mur
   m.npcs.forEach(n => { if (n.swim || n.ghost || n.legend) return; const t = m.rows[n.y] && m.rows[n.y][n.x]; if (!t || SOLID.has(t) || m.buildings.some(b => n.x >= b.x && n.x < b.x + b.w && n.y >= b.y && n.y < b.y + b.h)){ const [fx, fy] = freeNear(m, n.x, n.y); n.x = n.sx = fx; n.y = n.sy = fy; } });
 };
