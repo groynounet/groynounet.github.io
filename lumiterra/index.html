@@ -4298,7 +4298,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '58 · 8 déc. 21:09';
+const GAME_VERSION = '59 · 8 déc. 21:11';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -4587,7 +4587,7 @@ const ST_NAMES = {brn:'BRÛ', psn:'PSN', par:'PAR', slp:'SOM'};
 function stTag(m){ return m.hp<=0 ? '<span class="st ko">K.O.</span>' : m.st ? `<span class="st ${m.st}">${ST_NAMES[m.st]}</span>` : ''; }
 function monImg(id, size, back){ return monCanvas(id, back, size*2).toDataURL(); }
 const IMG_CACHE = {};
-const monLook = m => (m.shiny && m.variant) ? '+' + m.variant : (monLook(m));
+const monLook = m => (m.shiny && m.variant) ? '+' + m.variant : (m.variant || m.shiny);
 function monSrc(id, back, shiny){ const k = id+(back?'b':'')+(shiny?'s'+(shiny===true?'':shiny):''); return IMG_CACHE[k] || (IMG_CACHE[k] = monCanvas(id, back, 192, shiny).toDataURL()); }
 const STAR = '<span class="shinystar" title="Chromatique">✦</span>';
 const isPerfect = m => !!(m && m.iv && m.iv.length && m.iv.every(v => v >= 15));
