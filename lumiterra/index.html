@@ -296,6 +296,8 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
   #controls::before,#controls::after{display:none}
 }
 
+.summary .sr{overflow-y:auto;-webkit-overflow-scrolling:touch}.summary .sl{overflow-y:auto}.svecu{margin-top:10px;text-align:left}.svecu .xp{text-align:left}
+
 .memo{font-size:.85em;margin-top:3px;line-height:1.25}.memo em{opacity:.6;font-style:normal;margin-right:4px}.varmark{margin-left:3px;font-size:.9em}
 </style>
 </head>
@@ -4294,7 +4296,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '54 · 8 déc. 20:36';
+const GAME_VERSION = '55 · 8 déc. 20:57';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -4610,11 +4612,11 @@ function summaryScreen(m){
     const next = m.lvl>=MAX_LVL ? 0 : xpFor(m.lvl+1) - m.xp;
     const el = panel(`<div class="sum"><div class="sl"><img src="${monSrc(m.id,false,(m.shiny||m.variant))}"><div><b>${sp.n}</b>${monMarks(m)} Nv.${m.lvl}</div>${isPerfect(m) ? '<div class="perfline">★ Potentiel parfait</div>' : ''}${typeTag(sp.t)} ${stTag(m)}
       <div class="xp">XP avant Nv.${m.lvl+1} : ${next}</div><div class="xp">${evoText(m.id)}</div>
-      <div class="xp"><b>Talent : ${abilName(m)}</b> — ${ABIL[abilityOf(m)].d}</div><div class="xp"><b>Objet :</b> ${m.item ? ITEMS[m.item].n : 'aucun'}</div>${vecuHtml(m)}</div>
+      <div class="xp"><b>Talent : ${abilName(m)}</b> — ${ABIL[abilityOf(m)].d}</div><div class="xp"><b>Objet :</b> ${m.item ? ITEMS[m.item].n : 'aucun'}</div></div>
       <div class="sr"><table>
       <tr><td>PV</td><td>${m.hp}/${st.hp}</td></tr><tr><td>Attaque</td><td>${st.atk}</td></tr><tr><td>Défense</td><td>${st.def}</td></tr><tr><td>Vitesse</td><td>${st.vit}</td></tr></table>
       <div class="mvs">${m.moves.map(mv => { const d = MOVES[mv.id]; return `<div class="mv">${typeTag(d[1])} ${d[0]} <em>${d[2]? 'Puiss. '+d[2] : 'Statut'} · PP ${mv.pp}/${ppMax(mv)}${mv.up ? ' ▲'.repeat(mv.up) : ''}</em></div>`; }).join('')}</div>
-      </div></div><div class="hint">A / B : retour</div>`, 'summary');
+      <div class="svecu">${vecuHtml(m)}</div></div></div><div class="hint">A / B : retour</div>`, 'summary');
     const h = k => { if (k==='A'||k==='B'||k==='start'){ popHandler(h); el.remove(); resolve(); } };
     el.addEventListener('pointerdown', () => h('B'));
     pushHandler(h);
