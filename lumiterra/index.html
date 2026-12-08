@@ -4228,7 +4228,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '46 · 8 déc. 17:14';
+const GAME_VERSION = '47 · 8 déc. 17:36';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -6383,9 +6383,10 @@ async function adminMenu(){
   while (true){
     const i = await menu([
       'Ajouter une créature', 'Modifier l\'équipe', 'Objets', 'Argent', 'Badges', 'Téléportation',
-      'Lumidex', 'Soigner l\'équipe', 'Options de jeu', 'Événements', 'Œufs et pension', 'Créer une fusion', 'Monde (saison, météo)', 'Histoire, quêtes, Tour', 'Abysses, fossiles, surf, village', 'Fin de jeu : expéditions, avis, échanges, Maîtres', 'Fermer'
+      'Lumidex', 'Soigner l\'équipe', 'Options de jeu', 'Événements', 'Œufs et pension', 'Créer une fusion', 'Monde (saison, météo)', 'Histoire, quêtes, Tour', 'Abysses, fossiles, surf, village', 'Fin de jeu : expéditions, avis, échanges, Maîtres', 'Monde vivant, vécu, quêtes et secrets', 'Fermer'
     ], {cls:'side admin', title:'MODE ADMIN'});
-    if (i < 0 || i === 16) return;
+    if (i < 0 || i === 17) return;
+    if (i === 16){ await adminVecu(); continue; }
     if (i === 14){ await adminDeep(); continue; }
     if (i === 15){ await adminEnd2(); continue; }
     if (i === 13){ await adminStory(); continue; }
@@ -8696,7 +8697,7 @@ function skyEvent(){
   return null;
 }
 function moonAge(){ return (((localDay() + 0.5 - 10962.76) % 29.530588) + 29.530588) % 29.530588; }
-function isFullMoon(){ const a = moonAge(); return a > 13.8 && a < 15.8; }
+function isFullMoon(){ if (S && S.admin && S.admin.fullMoon) return true; const a = moonAge(); return a > 13.8 && a < 15.8; }
 const _todayEventsSky = todayEvents;
 todayEvents = function(){
   const ev = _todayEventsSky(), s = skyEvent();
@@ -8975,6 +8976,7 @@ async function colporteurTalk(){
 }
 function drawColporteur(c, x, y){ c.drawImage(charCanvas('old', 'd', 0), x, y - 7, 16, 22); c.fillStyle = '#7a4a2a'; c.fillRect(x + 10, y + 4, 6, 8); c.fillStyle = '#a06a3a'; c.fillRect(x + 10, y + 4, 6, 2); }
 function colporteurMap(){
+  if (S && S.admin && S.admin.colp) return S.admin.colp;
   const d = localDay(); if (hash(d, 77) > 0.35) return null;
   const routes = Object.keys(MAPS).filter(k => /^route/.test(k)); return routes[Math.floor(hash(d, 91) * routes.length)];
 }
@@ -9041,6 +9043,70 @@ journalMenu = async function(){
     return;
   }
 };
+
+
+// ---------- Admin : monde vivant, vécu, quêtes et secrets ----------
+async function adminPickMon(title){ if (!S.party.length){ await say('Ton équipe est vide.'); return null; } const i = await partyScreen({title}); return i < 0 ? null : S.party[i]; }
+async function adminVecu(){
+  const A = adminState();
+  while (true){
+    const sky = A.sky ? SKY[A.sky].n : 'Réel';
+    const i = await menu([
+      {label:'Événement céleste', right:sky},
+      {label:'Créature : variante'},
+      {label:'Créature : caractère'},
+      {label:'Créature : vécu complet', sub:'100 victoires, légendaire vaincu, éclipse, aurore et météores vus, lieu de capture = ici'},
+      {label:'Quête d\'Archéon', right:(S.flags.archeonQuest ? 'terminée' : Object.keys(S.fresques || {}).length + ' / 8')},
+      {label:'Légendaires itinérants'},
+      {label:'Baies, Capsules et Fargo'},
+      {label:'Obstacles de terrain'},
+      {label:'Secrets'},
+      {label:'Titres', right:TITLES.filter(titleOk).length + ' / ' + TITLES.length},
+      {label:'Coffre éternel'},
+      {label:'Retour'}], {cls:'side admin', title:'Monde vivant, vécu, quêtes et secrets'});
+    if (i < 0 || i === 11) return;
+    if (i === 0){ const cyc = [null, 'eclipse', 'aurore', 'meteores']; A.sky = cyc[(cyc.indexOf(A.sky || null) + 1) % cyc.length]; if (A.sky) toast(`✦ <b>${SKY[A.sky].n}</b> forcée`); }
+    if (i === 1){ const m = await adminPickMon('Admin — variante de quelle créature ?'); if (!m) continue;
+      const ks = Object.keys(VARIANTS), c = await menu(ks.map(k => ({label:VARIANTS[k].n})).concat([{label:'Aucune variante'}]), {cls:'side', title:'Variante'});
+      if (c < 0) continue; if (c >= ks.length) delete m.variant; else { m.variant = ks[c]; S.variantsSeen = S.variantsSeen || {}; S.variantsSeen[ks[c]] = 1; }
+      await say(`${monName(m)} : ${m.variant ? 'variante ' + VARIANTS[m.variant].n.toLowerCase() : 'sans variante'}.`); }
+    if (i === 2){ const m = await adminPickMon('Admin — caractère de quelle créature ?'); if (!m) continue;
+      const tr = []; for (let k = 0; k < 2; k++){ const c = await menu(TRAIT_KEYS.filter(t => !tr.includes(t)).map(t => ({label:TRAITS[t].n, sub:TRAITS[t].d})), {cls:'side', title:`Trait ${k + 1} / 2`}); if (c < 0){ tr.length = 0; break; } tr.push(TRAIT_KEYS.filter(t => !tr.includes(t))[c]); }
+      if (tr.length === 2){ m.tr = tr; await say(`${monName(m)} est désormais ${TRAITS[tr[0]].n.toLowerCase()} et ${TRAITS[tr[1]].n.toLowerCase()}.`); } }
+    if (i === 3){ const m = await adminPickMon('Admin — remplir le vécu de quelle créature ?'); if (!m) continue;
+      m.wins = Math.max(m.wins || 0, 100); m.legWins = Math.max(m.legWins || 0, 1); m.sky = {eclipse:1, aurore:1, meteores:1}; m.origin = M.id;
+      memo(m, 'Vécu rempli par le mode admin.'); await say(`${monName(m)} a désormais tout vécu. Ses évolutions liées au vécu se déclencheront après le prochain combat.`); }
+    if (i === 4){ const c = await menu([{label:'Lire les 8 fresques'}, {label:'Terminer la quête (Archéon déjà réveillé)'}, {label:'Réinitialiser la quête'}, {label:'Aller au Sanctuaire des Origines'}, {label:'Retour'}], {cls:'side', title:'Quête d\'Archéon'});
+      if (c === 0){ S.fresques = {}; for (let k = 0; k < 8; k++) S.fresques[k] = 1; await say('Les 8 fresques sont lues : le Sanctuaire des Origines est ouvert au sommet du Mont.'); }
+      if (c === 1){ S.fresques = {}; for (let k = 0; k < 8; k++) S.fresques[k] = 1; S.flags.archeonQuest = 1; await say('Quête marquée comme terminée.'); }
+      if (c === 2){ S.fresques = {}; delete S.flags.archeonQuest; await say('Quête réinitialisée.'); }
+      if (c === 3){ S.fresques = S.fresques || {}; for (let k = 0; k < 8; k++) S.fresques[k] = 1; await fadeTo(async () => { const [x, y] = SPAWN.mont; gotoMap('mont', x, y, 'd'); }); return; } }
+    if (i === 5){ const c = await menu([{label:'Lancer les 3 itinérants'}, {label:'Faire venir les itinérants ici'}, {label:'Réinitialiser les itinérants'}, {label:'Retour'}], {cls:'side', title:'Légendaires itinérants'});
+      if (c === 0){ S.roam = S.roam || {}; ROAMERS.forEach(id => { if (!S.roam[id]) S.roam[id] = {lvl:45, hp:null, map:null}; S.flags['leg' + id] = 1; S.seen[id] = 1; }); roamMove(); await say('Pyrodrake, Givralis et Électryon parcourent les routes.'); }
+      if (c === 1){ if (!S.roam) await say('Lance d\'abord les itinérants.'); else { Object.values(S.roam).forEach(r => { if (!r.caught) r.map = M.id; }); await say('Les itinérants sont sur cette carte : marche dans les hautes herbes.'); } }
+      if (c === 2){ delete S.roam; ROAMERS.forEach(id => delete S.flags['leg' + id]); await say('Itinérants réinitialisés : ils attendent de nouveau à leur emplacement.'); } }
+    if (i === 6){ const c = await menu([{label:'10 baies de chaque couleur'}, {label:'10 Capsules artisanales de chaque sorte'}, {label:'Terminer la commande de Fargo'}, {label:'Faire repousser tous les buissons'}, {label:'Retour'}], {cls:'side', title:'Baies, Capsules et Fargo'});
+      if (c === 0){ Object.keys(BERRIES).forEach(k => S.bag[k] = (S.bag[k] || 0) + 10); await say('Tu reçois 10 baies de chaque couleur.'); }
+      if (c === 1){ ['capsardente','capsmaree','capssylve','capsorage','capsnocturne','capsrapide','capsniveau'].forEach(k => S.bag[k] = (S.bag[k] || 0) + 10); await say('Tu reçois 10 Capsules de chaque sorte.'); }
+      if (c === 2){ if (S.craft){ S.craft.day = 'admin'; await say('La commande est prête : va voir Fargo à Port-Écume.'); } else await say('Aucune commande en cours.'); }
+      if (c === 3){ S.berryDay = {}; await say('Tous les buissons à baies ont repoussé.'); } }
+    if (i === 7){ const c = await menu([{label:'Retirer tous les obstacles'}, {label:'Remettre les obstacles et les trésors'}, {label:'Retour'}], {cls:'side', title:'Obstacles de terrain'});
+      if (c === 0){ Object.keys(MAPS).forEach(k => S.flags['obs_' + k] = 1); await say('Tous les arbustes et rochers fissurés ont disparu.'); }
+      if (c === 1){ Object.keys(S.flags).forEach(k => { if (/^obs(Loot)?_/.test(k)) delete S.flags[k]; }); await say('Obstacles et trésors remis en place.'); } }
+    if (i === 8){ const c = await menu([{label:'Valider les 7 nuits de la Réserve'}, {label:'Faire venir le colporteur ici'}, {label:'Rendre la pierre de lune disponible'}, {label:'Réinitialiser la stèle, l\'apparition et la lune'}, {label:'Retour'}], {cls:'side', title:'Secrets'});
+      if (c === 0){ S.nightV = []; for (let k = 0; k < 7; k++) S.nightV.push(localDay() - k); delete S.flags.secretNuits; await say('Sept nuits validées : l\'apparition attend dans la Réserve, la nuit.'); }
+      if (c === 1){ A.colp = M.id; await say('Le colporteur s\'installe sur cette carte (change de zone puis reviens).'); }
+      if (c === 2){ delete S.moonGot; A.fullMoon = 1; await say('Pleine lune forcée : la pierre brille au Mont, la nuit.'); }
+      if (c === 3){ ['secretSix','secretNuits','secretLune'].forEach(k => delete S.flags[k]); delete S.moonGot; S.nightV = []; await say('Secrets réinitialisés.'); } }
+    if (i === 9){ const c = await menu([{label:'Choisir mon titre'}, {label:'Débloquer tous les titres (secrets compris)'}, {label:'Réinitialiser les titres'}, {label:'Retour'}], {cls:'side', title:'Titres'});
+      if (c === 0) await titlesMenu();
+      if (c === 1){ ['champion','archeonQuest','secretNuits','secretSix','secretLune','secretColp'].forEach(k => S.flags[k] = 1); S.hatched = Math.max(S.hatched || 0, 50); S.variantsSeen = {doree:1, obsidienne:1, cristalline:1, albinos:1, astrale:1, prismatique:1}; for (let k = 1; k <= DEX_N; k++){ S.seen[k] = 1; S.caught[k] = 1; } S.abyss = S.abyss || {best:0}; S.abyss.best = Math.max(S.abyss.best || 0, 1000); S.roam = S.roam || {}; ROAMERS.forEach(id => S.roam[id] = Object.assign(S.roam[id] || {}, {caught:1})); checkTitles(); await say('Tous les titres sont débloqués (Lumidex complété au passage).'); }
+      if (c === 2){ S.titlesGot = {}; delete S.title; await say('Titres réinitialisés.'); } }
+    if (i === 10){ const n = vaultLoad().length, c = await menu([{label:'Autoriser une nouvelle reprise dans cette partie'}, {label:`Vider le Coffre (${n} créature${n > 1 ? 's' : ''})`}, {label:'Retour'}], {cls:'side', title:'Coffre éternel'});
+      if (c === 0){ delete S.flags.vaultTaken; await say('Tu peux de nouveau reprendre une créature du Coffre.'); }
+      if (c === 1 && await ask('Vider définitivement le Coffre éternel ?') === 0){ vaultSave([]); await say('Le Coffre est vide.'); } }
+  }
+}
 
 // ====================== LUMITERRA — LANCEMENT ======================
 function layout(){
