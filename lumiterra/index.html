@@ -4298,7 +4298,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '59 · 8 déc. 21:11';
+const GAME_VERSION = '60 · 8 déc. 21:23';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -7953,6 +7953,7 @@ stepHooks = async function(){
     '#::::::::::::::::::::::::::::#',
     '##############::##############'];
   const wild = (typeof wildFor === 'function' ? wildFor(['OMB','EAU','COS'], [44, 48], 77, 8) : []);
+  rows.forEach((r, i) => rows[i] = r.replace(/~/g, ':'));
   MAPS.epave = { name:'Épave engloutie', cave:true, rate:0.07, lv:[44,48], wild, rows, links:[], signs:[],
     npcs:[
       {x:14, y:14, look:'exit', dir:'d', role:'wreckexit', draw:(c, x, y) => { c.fillStyle = 'rgba(120,200,255,0.35)'; c.beginPath(); c.arc(x + 8, y + 8, 7, 0, 7); c.fill(); c.fillStyle = '#e8f8ff'; c.font = 'bold 9px sans-serif'; c.fillText('↑', x + 5, y + 11); }},
