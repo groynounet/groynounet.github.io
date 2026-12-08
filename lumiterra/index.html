@@ -298,6 +298,8 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
 
 .summary .sr{overflow-y:auto;-webkit-overflow-scrolling:touch}.summary .sl{overflow-y:auto}.svecu{margin-top:10px;text-align:left}.svecu .xp{text-align:left}
 
+.dexfull .dfimg{width:min(46vh,90%);height:auto}.dfstats{width:100%}.dfstats td:nth-child(2){width:55%}.dfbar{height:8px;border-radius:4px;background:rgba(80,60,140,.15);overflow:hidden}.dfbar i{display:block;height:100%;background:linear-gradient(90deg,#8a60e8,#e04898)}.dfdesc{margin-top:8px;text-align:left}.dexfull .sr .xp{text-align:left}.dexfullbtn{margin-top:6px}
+
 .memo{font-size:.85em;margin-top:3px;line-height:1.25}.memo em{opacity:.6;font-style:normal;margin-right:4px}.varmark{margin-left:3px;font-size:.9em}
 </style>
 </head>
@@ -4296,7 +4298,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '57 · 8 déc. 21:02';
+const GAME_VERSION = '58 · 8 déc. 21:09';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -4661,7 +4663,7 @@ function useItemOn(itemId, m){
 }
 const BAG_TABS = [['all','Tout'],['soin','Soins'],['ball','Capsules'],['evo','Évolution'],['held','Tenus'],['rare','Rares'],['key','Clés']];
 const BAG_SORTS = ['Ordre d\'obtention', 'A → Z', 'Quantité'];
-const BAGV = {tab:'all', sort:0};
+const BAGV = {tab:'all', sort:1};
 function bagCat(k){ const it = ITEMS[k] || {};
   if (it.key || it.ride || it.cs) return 'key';
   if (it.ball) return 'ball';
@@ -4755,6 +4757,8 @@ function dexScreen(){
       <div class="dexfilters"><input class="dexsearch" type="search" placeholder="Nom ou n°…" autocomplete="off">${MODES.map(([k,l]) => `<button class="dchip${k==='all'?' on':''}" data-m="${k}">${l}</button>`).join('')}</div>
       <div class="dexfilters types">${Object.keys(TYPES).map(t => `<button class="dchip tchip" data-t="${t}" style="--tc:${TYPES[t].c}">${TYPES[t].n}</button>`).join('')}</div>
       <div class="dexgrid"></div><div class="dexinfo">Touche une créature pour voir sa fiche.</div>`, 'dex');
+    let fullOpen = false;
+    const openFull = async () => { if (fullOpen || !sel || !S.seen[sel]) return; fullOpen = true; popHandler(h); await dexFull(sel); pushHandler(h); fullOpen = false; };
     const grid = el.querySelector('.dexgrid'), info = el.querySelector('.dexinfo'), search = el.querySelector('.dexsearch');
     const modes = new Set(), types = new Set(); let q = '', sel = 1, visible = [];
     const cells = {}; S.alphaDex = S.alphaDex || {}; S.party.concat(S.box).forEach(m => { if (m.alpha) S.alphaDex[m.id] = 1; });
@@ -4762,7 +4766,7 @@ function dexScreen(){
       const c = document.createElement('div'); c.className = 'dc' + (S.caught[id]?' got':'') + (SPECIES[id].leg?' leg':'') + (S.shinies && S.shinies[id] ? ' shiny' : '');
       const img = S.seen[id] ? monSrc(id) : silhouette(id,128).toDataURL();
       c.innerHTML = `<img src="${img}"><span>${String(id).padStart(3,'0')}</span>${S.alphaDex[id] ? '<b class="dcal">α</b>' : ''}`;
-      c.addEventListener('pointerdown', e => { e.preventDefault(); sel = id; show(); });
+      c.addEventListener('pointerdown', e => { e.preventDefault(); if (sel === id && S.seen[id]) openFull(); else { sel = id; show(); } });
       grid.appendChild(c); cells[id] = c;
     }
     const canEvolve = id => { const sp = SPECIES[id]; return S.caught[id] && ((sp.evo && !S.caught[sp.evo[1]]) || (sp.evoTrade && !S.caught[sp.evoTrade]) || (sp.evoItem && Object.values(sp.evoItem).some(t => !S.caught[t]))); };
@@ -4793,7 +4797,8 @@ function dexScreen(){
       cells[sel].classList.add('sel'); cells[sel].scrollIntoView({block:'nearest'});
       const sp = SPECIES[sel];
       if (!S.seen[sel]) info.innerHTML = `<b>N°${String(sel).padStart(3,'0')} — ???</b><br>Pas encore rencontrée.${sp.tradeOnly ? ' <i>Elle n\'apparaît que par échange.</i>' : ''}`;
-      else info.innerHTML = `<b>N°${String(sel).padStart(3,'0')} — ${sp.n}</b> ${monTypes(sel).map(typeTag).join(' ')} ${S.caught[sel]?'✔︎ capturé':'vu'}<br>${S.caught[sel] ? sp.d : 'Capture-la pour en savoir plus.'}${dexExtra(sel)}`;
+      else info.innerHTML = `<b>N°${String(sel).padStart(3,'0')} — ${sp.n}</b> ${monTypes(sel).map(typeTag).join(' ')} ${S.caught[sel]?'✔︎ capturé':'vu'}<br>${S.caught[sel] ? sp.d : 'Capture-la pour en savoir plus.'}${dexExtra(sel)}<div><button class="dchip dexfullbtn">Voir la fiche complète</button></div>`;
+      const fb = info.querySelector('.dexfullbtn'); if (fb) fb.addEventListener('pointerdown', e => { e.preventDefault(); openFull(); });
     }
     const syncChips = () => { el.querySelectorAll('.dchip[data-m]').forEach(x => x.classList.toggle('on', x.dataset.m === 'all' ? !modes.size : modes.has(x.dataset.m))); el.querySelectorAll('.tchip').forEach(x => x.classList.toggle('on', types.has(x.dataset.t))); };
     el.querySelectorAll('.dchip[data-m]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); const k = b.dataset.m;
@@ -4806,11 +4811,30 @@ function dexScreen(){
     const h = k => { const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length || 5, i = visible.indexOf(sel);
       if (k==='B'||k==='start'){ popHandler(h); el.remove(); resolve(); return; }
       if (!visible.length) return;
+      if (k==='A'){ openFull(); return; }
       if (k==='l') sel = visible[Math.max(0, i-1)]; if (k==='r') sel = visible[Math.min(visible.length-1, i+1)];
       if (k==='u') sel = visible[Math.max(0, i-cols)]; if (k==='d') sel = visible[Math.min(visible.length-1, i+cols)];
       show(); };
     const close = document.createElement('div'); close.className='closebtn'; close.textContent='✕';
     close.addEventListener('pointerdown', e => { e.preventDefault(); h('B'); }); el.appendChild(close);
+    pushHandler(h);
+  });
+}
+function dexFull(id){
+  return new Promise(resolve => {
+    const sp = SPECIES[id], got = !!S.caught[id], b = sp.b || [0,0,0,0], mx = 160;
+    let shiny = false; const hasShiny = !!(S.shinies && S.shinies[id]);
+    const bar = (l, v) => `<tr><td>${l}</td><td><div class="dfbar"><i style="width:${Math.min(100, v / mx * 100)}%"></i></div></td><td>${got ? v : '?'}</td></tr>`;
+    const el = panel(`<div class="sum dexfull"><div class="sl"><img class="dfimg" src="${monSrc(id)}"><div><b>N°${String(id).padStart(3,'0')} — ${sp.n}</b></div>${monTypes(id).map(typeTag).join(' ')}
+      ${sp.leg ? '<div class="xp">Créature légendaire.</div>' : ''}${hasShiny ? '<div><button class="dchip dfshiny">✦ Voir en chromatique</button></div>' : ''}
+      <div class="xp">${got ? '✔︎ Capturée' : 'Vue, pas encore capturée'}</div></div>
+      <div class="sr">${got ? `<table class="dfstats">${bar('PV', b[0])}${bar('Attaque', b[1])}${bar('Défense', b[2])}${bar('Vitesse', b[3])}</table>` : ''}
+      <div class="xp dfdesc">${got ? sp.d : 'Capture-la pour en savoir plus.'}</div>
+      <div class="xp">${dexExtra(id)}</div></div></div><div class="hint">A / B : retour</div>`, 'summary');
+    const sb = el.querySelector('.dfshiny');
+    if (sb) sb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); shiny = !shiny; el.querySelector('.dfimg').src = monSrc(id, false, shiny); sb.textContent = shiny ? 'Voir en normal' : '✦ Voir en chromatique'; });
+    const h = k => { if (k==='A'||k==='B'||k==='start'){ popHandler(h); el.remove(); resolve(); } };
+    el.addEventListener('pointerdown', e => { if (e.target.closest('.dfshiny')) return; h('B'); });
     pushHandler(h);
   });
 }
