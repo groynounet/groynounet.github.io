@@ -1674,7 +1674,7 @@ function artCanvas(id, back, size, shiny){
   c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
   c.save(); if (flip){ c.translate(size, 0); c.scale(-1, 1); }
   c.drawImage(im, (size - w)/2, size*0.97 - h, w, h); c.restore();
-  if (typeof shiny === 'string') applyVariant(c, size, shiny, id); else if (shiny) hueRotatePixels(c, size, 120 + (id*37)%120);
+  if (typeof shiny === 'string' && shiny[0] === '+'){ hueRotatePixels(c, size, 120 + (id*37)%120); applyVariant(c, size, shiny.slice(1), id, 0.55); } else if (typeof shiny === 'string') applyVariant(c, size, shiny, id); else if (shiny) hueRotatePixels(c, size, 120 + (id*37)%120);
   return cv;
 }
 function monCanvas(id, back, size, shiny, closed){
@@ -3778,7 +3778,7 @@ async function fusionTalk(){
   const ma = S.party[a], mb = S.party[b];
   const tmp = 999; SPECIES[tmp] = fusionSpecies(ma.id, mb.id); delete MON_CACHE[tmp+'|0|192']; Object.keys(MON_CACHE).forEach(k => { if (k.startsWith(tmp+'|')) delete MON_CACHE[k]; }); delete IMG_CACHE[tmp]; delete IMG_CACHE[tmp+'s'];
   const sp = SPECIES[tmp], shiny = ma.shiny || mb.shiny;
-  const el = panel(`<div class="fusionp"><div class="ptitle">Aperçu de la fusion</div><div class="frow"><div><img src="${monSrc(ma.id,false,(ma.shiny||ma.variant))}"><span>${monName(ma)}</span></div><b class="plus">+</b><div><img src="${monSrc(mb.id,false,(mb.shiny||mb.variant))}"><span>${monName(mb)}</span></div><b class="plus">=</b><div class="fres"><img src="${monCanvas(tmp,false,192,shiny).toDataURL()}"><span>${sp.n}</span></div></div>
+  const el = panel(`<div class="fusionp"><div class="ptitle">Aperçu de la fusion</div><div class="frow"><div><img src="${monSrc(ma.id,false,monLook(ma))}"><span>${monName(ma)}</span></div><b class="plus">+</b><div><img src="${monSrc(mb.id,false,monLook(mb))}"><span>${monName(mb)}</span></div><b class="plus">=</b><div class="fres"><img src="${monCanvas(tmp,false,192,shiny).toDataURL()}"><span>${sp.n}</span></div></div>
     <div class="finfo">${typeTag(sp.t)} ${sp.t2 ? typeTag(sp.t2) : ''} · PV ${sp.b[0]} · Att ${sp.b[1]} · Déf ${sp.b[2]} · Vit ${sp.b[3]}<br>Niveau ${Math.min(MAX_LVL, Math.round((ma.lvl+mb.lvl)/2)+2)}${shiny ? ' · ✦ chromatique' : ''}</div></div>`, 'fusionwrap');
   const ok = await menu(['Fusionner !','Annuler'], {cls:'side small', parent: el});
   el.remove(); delete SPECIES[tmp];
@@ -3891,7 +3891,7 @@ function drawCompanion(c, camX, camY){
   const goingRight = (COMP.x > COMP.fx) || (COMP.x === COMP.fx && P.x > COMP.x);
   c.fillStyle='rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(x+8-camX, y+14-camY, sz*0.32, 2, 0, 0, 7); c.fill();
   c.save(); c.translate(x+8-camX, y+15-camY-bob); if (goingRight) c.scale(-1,1);
-  c.drawImage(monCanvas(m.id, false, 128, m.shiny || m.variant, ((t + m.id*0.31) % 3.4) < 0.13), -sz/2, -sz, sz, sz); drawAccessory(c, sz, SPECIES[m.id].s.sh); c.restore();
+  c.drawImage(monCanvas(m.id, false, 128, monLook(m), ((t + m.id*0.31) % 3.4) < 0.13), -sz/2, -sz, sz, sz); drawAccessory(c, sz, SPECIES[m.id].s.sh); c.restore();
   if (COMP.bubble && t < COMP.bt){ const bx = x+12-camX, by = y-sz-2-camY; c.fillStyle='#fff'; roundRectPath(c, bx-1, by-8, 11, 9, 2.5); c.fill(); c.strokeStyle='#3a3350'; c.lineWidth=0.5; c.stroke();
     c.font='8px sans-serif'; c.textAlign='center'; c.fillStyle='#e04848'; c.fillText(COMP.bubble, bx+4.5, by-1); c.textAlign='left'; }
 }
@@ -4296,7 +4296,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '55 · 8 déc. 20:57';
+const GAME_VERSION = '56 · 8 déc. 20:59';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -4585,6 +4585,7 @@ const ST_NAMES = {brn:'BRÛ', psn:'PSN', par:'PAR', slp:'SOM'};
 function stTag(m){ return m.hp<=0 ? '<span class="st ko">K.O.</span>' : m.st ? `<span class="st ${m.st}">${ST_NAMES[m.st]}</span>` : ''; }
 function monImg(id, size, back){ return monCanvas(id, back, size*2).toDataURL(); }
 const IMG_CACHE = {};
+const monLook = m => (m.shiny && m.variant) ? '+' + m.variant : (monLook(m));
 function monSrc(id, back, shiny){ const k = id+(back?'b':'')+(shiny?'s'+(shiny===true?'':shiny):''); return IMG_CACHE[k] || (IMG_CACHE[k] = monCanvas(id, back, 192, shiny).toDataURL()); }
 const STAR = '<span class="shinystar" title="Chromatique">✦</span>';
 const isPerfect = m => !!(m && m.iv && m.iv.length && m.iv.every(v => v >= 15));
@@ -4601,7 +4602,7 @@ async function partyScreen(opts){
   };
   draw();
   const items = S.party.map((m) => { const st = calcStats(m);
-    return { html: `<img src="${monSrc(m.id,false,(m.shiny||m.variant))}"><div class="pinfo"><div><b>${monName(m)}</b>${monMarks(m)} <span class="lv">Nv.${m.lvl}</span> ${stTag(m)}${m.item ? ` <span class="held">${ITEMS[m.item].n}</span>` : ''}</div>${hpBar(m.hp, st.hp)}<div class="hpt">${m.hp}/${st.hp} PV</div></div>`,
+    return { html: `<img src="${monSrc(m.id,false,monLook(m))}"><div class="pinfo"><div><b>${monName(m)}</b>${monMarks(m)} <span class="lv">Nv.${m.lvl}</span> ${stTag(m)}${m.item ? ` <span class="held">${ITEMS[m.item].n}</span>` : ''}</div>${hpBar(m.hp, st.hp)}<div class="hpt">${m.hp}/${st.hp} PV</div></div>`,
       disabled: opts.filter ? !opts.filter(m) : false }; });
   const r = await menu(items, {cls:'plist', parent:el, cancel: opts.cancel!==false, allowDisabled: !!opts.allowDisabled});
   el.remove(); return r;
@@ -4610,7 +4611,7 @@ function summaryScreen(m){
   return new Promise(resolve => {
     const sp = SPECIES[m.id], st = calcStats(m);
     const next = m.lvl>=MAX_LVL ? 0 : xpFor(m.lvl+1) - m.xp;
-    const el = panel(`<div class="sum"><div class="sl"><img src="${monSrc(m.id,false,(m.shiny||m.variant))}"><div><b>${sp.n}</b>${monMarks(m)} Nv.${m.lvl}</div>${isPerfect(m) ? '<div class="perfline">★ Potentiel parfait</div>' : ''}${typeTag(sp.t)} ${stTag(m)}
+    const el = panel(`<div class="sum"><div class="sl"><img src="${monSrc(m.id,false,monLook(m))}"><div><b>${sp.n}</b>${monMarks(m)} Nv.${m.lvl}</div>${isPerfect(m) ? '<div class="perfline">★ Potentiel parfait</div>' : ''}${typeTag(sp.t)} ${stTag(m)}
       <div class="xp">XP avant Nv.${m.lvl+1} : ${next}</div><div class="xp">${evoText(m.id)}</div>
       <div class="xp"><b>Talent : ${abilName(m)}</b> — ${ABIL[abilityOf(m)].d}</div><div class="xp"><b>Objet :</b> ${m.item ? ITEMS[m.item].n : 'aucun'}</div></div>
       <div class="sr"><table>
@@ -4888,7 +4889,7 @@ function pcCell(m, sel, picked){
   if (!m) return `<div class="pcc empty${sel?' sel':''}"></div>`;
   const sp = SPECIES[m.id], tc = TYPES[sp.t].c, perfect = (m.iv||[]).every(v => v >= 15);
   return `<div class="pcc${sel?' sel':''}${picked?' picked':''}${sp.leg?' leg':''}${m.shiny?' shiny':''}" style="--tc:${tc}">
-    <img src="${monSrc(m.id,false,(m.shiny||m.variant))}" alt="">
+    <img src="${monSrc(m.id,false,monLook(m))}" alt="">
     <span class="pclv">${m.lvl}</span>
     ${m.shiny ? '<span class="pcsh">✦</span>' : ''}${m.alpha ? '<span class="pcal">α</span>' : ''}${m.item ? '<span class="pcit"></span>' : ''}${perfect ? '<span class="pciv" title="Potentiel parfait">★</span>' : ''}
     ${m.hp <= 0 ? '<span class="pcko">K.O.</span>' : ''}${picked ? '<span class="pcpick">✓</span>' : ''}</div>`;
@@ -5161,7 +5162,7 @@ async function championTalk(){
   }
 }
 async function hallOfFame(){
-  const el = panel(`<div class="hof"><div class="ptitle">Panthéon de la Ligue</div><div class="hofname">${S.name}</div><div class="hofteam">${S.party.map(m => `<div><img src="${monSrc(m.id,false,(m.shiny||m.variant))}"><span>${monName(m)} Nv.${m.lvl}</span></div>`).join('')}</div><div class="hint">Félicitations ! A pour continuer</div></div>`, 'hofp');
+  const el = panel(`<div class="hof"><div class="ptitle">Panthéon de la Ligue</div><div class="hofname">${S.name}</div><div class="hofteam">${S.party.map(m => `<div><img src="${monSrc(m.id,false,monLook(m))}"><span>${monName(m)} Nv.${m.lvl}</span></div>`).join('')}</div><div class="hint">Félicitations ! A pour continuer</div></div>`, 'hofp');
   await new Promise(r => { const h = k => { if (k==='A'||k==='B'){ popHandler(h); r(); } }; el.addEventListener('pointerdown', ()=>h('A')); pushHandler(h); });
   el.remove();
 }
@@ -5771,7 +5772,7 @@ function eggSrc(id){
 }
 async function hatchEgg(e){
   await say('Oh ? Un œuf bouge !');
-  const el = panel(`<div class="hatch"><img class="egg" src="${eggSrc(e.id)}"><img class="baby" src="${monSrc(e.id,false,(e.shiny||e.variant))}"></div>`, 'hatchp');
+  const el = panel(`<div class="hatch"><img class="egg" src="${eggSrc(e.id)}"><img class="baby" src="${monSrc(e.id,false,monLook(e))}"></div>`, 'hatchp');
   await wait(1800); el.classList.add('flash'); await wait(500); el.classList.remove('flash'); el.classList.add('born'); await wait(600);
   const m = makeMon(e.id, 5, {shiny:e.shiny}); onHatch(m, e); addCaught(e.id); S.hatched = (S.hatched||0) + 1; if (m.shiny){ S.shinies[e.id] = 1; }
   await say(`${SPECIES[e.id].n} est sorti de l'œuf !` + (m.shiny ? ' Et il est chromatique !' : ''));
@@ -6324,7 +6325,7 @@ function drawBattle(){
     const blink = ((t + (back ? 1.7 : 0) + m.id*0.37) % 3.6) < 0.14;
     const sway = Math.sin(t*1.6 + (back?2:0))*0.025;
     c.translate(cx, base); c.rotate(sway); c.translate(-cx, -base);
-    c.drawImage(monCanvas(m.id, back, size, (m.shiny || m.variant) && !m.tfFrom ? (m.shiny || m.variant) : false, blink && !back), cx - W/2, y, W, h);
+    c.drawImage(monCanvas(m.id, back, size, monLook(m) && !m.tfFrom ? monLook(m) : false, blink && !back), cx - W/2, y, W, h);
     if (B.flash[side]) { c.globalCompositeOperation='lighter'; c.globalAlpha = 0.85; c.drawImage(whiteMon(m.id, back, size), cx - W/2, y, W, h); }
     c.restore();
   };
@@ -7619,7 +7620,7 @@ function drawSurfRide(c, x, y){
   c.save(); c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 0.8;
   for (let i=0;i<2;i++){ const k = ((t*0.8 + i*0.5) % 1); c.globalAlpha = 1-k; c.beginPath(); c.ellipse(x+8, y+15, 7+k*6, 2.2+k*1.5, 0, 0, 7); c.stroke(); }
   c.restore();
-  if (m){ c.save(); c.translate(x+8, y+17+bob); if (P.dir === 'r') c.scale(-1,1); c.drawImage(monCanvas(m.id, P.dir === 'u', 128, m.shiny || m.variant, false), -11, -16, 22, 22); c.restore(); }
+  if (m){ c.save(); c.translate(x+8, y+17+bob); if (P.dir === 'r') c.scale(-1,1); c.drawImage(monCanvas(m.id, P.dir === 'u', 128, monLook(m), false), -11, -16, 22, 22); c.restore(); }
   c.save(); c.beginPath(); c.rect(x-2, y-14, 20, 21); c.clip();
   c.drawImage(charCanvas(playerLook(), P.dir, 0), x, y-12+bob, 16, 22); c.restore();
 }
@@ -8855,8 +8856,8 @@ const VARIANTS = {
   astrale:{n:'Astrale', c:'#8a60e8', ramp:[[22,12,62],[112,72,222],[255,222,255]], mix:.72, stars:true},
   prismatique:{n:'Prismatique', c:'#ff70c0', prism:true}
 };
-function applyVariant(c, W, key, id){
-  const v = VARIANTS[key]; if (!v) return;
+function applyVariant(c, W, key, id, mm){
+  const v0 = VARIANTS[key]; if (!v0) return; const v = mm ? Object.assign({}, v0, {mix:(v0.mix||1)*mm}) : v0;
   const img = c.getImageData(0, 0, W, W), d = img.data;
   const lerp = (a, b, t) => a + (b - a) * t;
   for (let i = 0; i < d.length; i += 4){
