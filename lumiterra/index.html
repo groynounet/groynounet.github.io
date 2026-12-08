@@ -278,6 +278,24 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
 
 .bkta{width:100%;box-sizing:border-box;font:12px ui-monospace,monospace;border-radius:8px;border:1px solid #c8c0e0;padding:6px;margin:6px 0;user-select:text;-webkit-user-select:text}.bkbtns{display:flex;gap:8px;flex-wrap:wrap}.bkbtn{font:inherit;font-size:.7em;font-weight:700;padding:6px 12px;border-radius:14px;border:1px solid #c8c0e0;background:#fffdf4;color:#4a3a8a;cursor:pointer}.bkbtn.ok{background:#4a3a8a;color:#fff}
 
+/* habillage de la manette */
+#app{background:radial-gradient(ellipse at 50% 0%,#3a2f6a 0%,#1b1530 70%),#1b1530}
+#app::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.55;
+  background-image:radial-gradient(1px 1px at 12% 18%,#fff8,transparent 60%),radial-gradient(1px 1px at 78% 12%,#fff6,transparent 60%),radial-gradient(1.5px 1.5px at 30% 82%,#ffe9a8aa,transparent 60%),
+  radial-gradient(1px 1px at 88% 64%,#fff7,transparent 60%),radial-gradient(1px 1px at 52% 92%,#fff5,transparent 60%),radial-gradient(1.5px 1.5px at 6% 58%,#c8b0ff99,transparent 60%),radial-gradient(1px 1px at 64% 40%,#fff4,transparent 60%),radial-gradient(1.5px 1.5px at 94% 88%,#ffe9a888,transparent 60%)}
+#controls{position:relative;margin-top:6px;border-radius:26px 26px 0 0;background:linear-gradient(180deg,rgba(74,63,122,.38),rgba(27,21,48,.15) 70%);box-shadow:inset 0 1px 0 rgba(200,190,255,.18)}
+#controls::before{content:'LUMITERRA';position:absolute;left:50%;top:10px;transform:translateX(-50%);font-weight:900;letter-spacing:.32em;font-size:11px;color:#a898e8;opacity:.55;text-shadow:0 1px 0 #0d0a18,0 0 8px rgba(168,152,232,.35)}
+#controls::after{content:'';position:absolute;right:22%;bottom:18px;width:34px;height:20px;opacity:.35;background:radial-gradient(circle,#0d0a18 1.2px,transparent 1.6px) 0 0/6px 6px}
+.jbase{box-shadow:inset 0 3px 10px rgba(0,0,0,.6),0 0 0 2px rgba(120,110,180,.35),0 0 0 7px rgba(60,50,110,.35),0 0 18px rgba(140,120,230,.25),0 4px 14px rgba(0,0,0,.4)}
+.rb{border:2px solid rgba(255,255,255,.18);text-shadow:0 2px 0 rgba(0,0,0,.35)}
+#ab::before{content:'';position:absolute;inset:-12px;border-radius:40px;background:rgba(13,10,24,.28);box-shadow:inset 0 2px 6px rgba(0,0,0,.45);transform:rotate(-24deg)}
+.pill{border:1px solid rgba(168,152,232,.25)}
+@media (orientation:landscape){
+  #joyzone,#ab{background:linear-gradient(180deg,rgba(74,63,122,.32),rgba(27,21,48,.12));border-radius:28px;box-shadow:inset 0 1px 0 rgba(200,190,255,.15)}
+  #ab::before{display:none}
+  #controls::before,#controls::after{display:none}
+}
+
 .memo{font-size:.85em;margin-top:3px;line-height:1.25}.memo em{opacity:.6;font-style:normal;margin-right:4px}.varmark{margin-left:3px;font-size:.9em}
 </style>
 </head>
@@ -1410,6 +1428,8 @@ function buildingCanvas(b){
     c.fillStyle='rgba(255,255,255,0.45)'; c.beginPath(); c.moveTo(wx+4, wy); c.lineTo(wx+14, wy); c.lineTo(wx+4, wy+wh*0.7); c.lineTo(wx, wy+wh*0.7); c.lineTo(wx,wy+4); c.fill();
     if (b.k==='house'){ c.fillStyle='rgba(240,220,190,0.85)'; c.beginPath(); c.moveTo(wx,wy); c.quadraticCurveTo(wx+6, wy+wh*0.5, wx+2, wy+wh); c.lineTo(wx,wy+wh); c.fill(); c.beginPath(); c.moveTo(wx+ww,wy); c.quadraticCurveTo(wx+ww-6, wy+wh*0.5, wx+ww-2, wy+wh); c.lineTo(wx+ww,wy+wh); c.fill(); }
     c.fillStyle='#f8f6f0'; c.fillRect(wx+ww/2-1.5, wy, 3, wh); c.fillRect(wx, wy+wh/2-1.5, ww, 3);
+    if (b.k==='house' && hash(b.x*3+1, b.y*7+2) > 0.35){ const shc = ['#3a6a9a','#4a7a3a','#9a4a3a','#6a4e98','#2e5a5a'][Math.floor(hash(b.x, b.y)*5)];
+      [wx-13, wx+ww+3].forEach(sx2 => { c.fillStyle = shade(shc,0.1); c.fillRect(sx2, wy-3, 10, wh+6); c.fillStyle = shade(shc,-0.3); for (let yy = wy; yy < wy+wh; yy += 5) c.fillRect(sx2+1, yy, 8, 1.5); }); }
     // rebord + jardinière
     const sg = c.createLinearGradient(0, wy+wh+3, 0, wy+wh+9); sg.addColorStop(0,'#ffffff'); sg.addColorStop(1,'#a8a090'); c.fillStyle=sg; c.fillRect(wx-5, wy+wh+3, ww+10, 5);
     if (b.k==='house' || b.k==='ligue'){ c.fillStyle='#7a4a2a'; c.fillRect(wx-2, wy+wh+8, ww+4, 7); const rr = srand(i*9+b.x);
@@ -1430,6 +1450,11 @@ function buildingCanvas(b){
     c.fillStyle='#e8c060'; c.beginPath(); c.arc(dx+dw-7, dy+dh/2+3, 2.6, 0, 7); c.fill();
   }
   c.fillStyle = woodGrad(c, 0, H-6, 0, H, '#a89a86'); c.fillRect(dx-8, H-6, dw+16, 6);
+  if (b.k==='house'){ const ac = shade(roof,0.05); c.fillStyle='rgba(0,0,0,0.25)'; c.fillRect(dx-9, dy-6, dw+18, 5);
+    for (let k=0; k<6; k++){ c.fillStyle = k%2 ? '#f4f0e6' : ac; c.beginPath(); const x0 = dx-10 + k*(dw+20)/6, x1 = x0 + (dw+20)/6; c.moveTo(x0, dy-18); c.lineTo(x1, dy-18); c.lineTo(x1, dy-8); c.quadraticCurveTo((x0+x1)/2, dy-4, x0, dy-8); c.closePath(); c.fill(); }
+    c.fillStyle = shade(roof,-0.35); c.fillRect(dx-10, dy-20, dw+20, 3);
+    c.fillStyle = '#e8e2d0'; c.fillRect(dx+dw/2-8, dy-30, 16, 9); c.fillStyle = '#4a3a2a'; c.font = 'bold 8px sans-serif'; c.textAlign = 'center'; c.fillText(String(1 + (b.x*7 + b.y*3) % 40), dx+dw/2, dy-23); c.textAlign = 'left';
+    if (hash(b.x*11, b.y*13) > 0.6){ const rr = srand(b.x*31+b.y); for (let k=0; k<40; k++){ const x = 4 + rr()*18, y = wallTop + rr()*(H-wallTop-10); c.fillStyle = rr() < 0.5 ? '#3a7a32' : '#5a9a3a'; c.beginPath(); c.ellipse(x, y, 3.2, 2.4, rr()*3, 0, 7); c.fill(); } } }
   // --- toit ---
   const ov = 6; // débord
   c.fillStyle='rgba(0,0,0,0.35)'; c.fillRect(0, eave, W, 10);
@@ -4269,7 +4294,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '49 · 8 déc. 17:54';
+const GAME_VERSION = '50 · 8 déc. 18:01';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -5343,7 +5368,7 @@ function drawWorld(){
   // entités triées par profondeur
   const ents = [];
   (M.objs||[]).forEach(o => { if (o.x<x0||o.x>x1||o.y<y0||o.y>y1) return; ents.push({y:o.y, o:0, draw:() => {
-    if (o.k==='tree'){ const bx = o.x*TS+8-camX, by = o.y*TS+16-camY, sk = o.style==='cactus' ? 0 : Math.sin(t*1.1 + o.x*0.7 + o.y*0.4)*0.022; c.save(); c.translate(bx, by); c.transform(1,0,sk,1,0,0); c.drawImage(treeImg(o.v, o.style), -15, -37.5, 30, 37.5); c.restore(); }
+    if (o.k==='tree'){ const bx = o.x*TS+8-camX, by = o.y*TS+16-camY, sk = o.style==='cactus' ? 0 : Math.sin(t*1.1 + o.x*0.7 + o.y*0.4)*0.022; const ts = 0.84 + hash(o.x*5+1, o.y*9+2)*0.38, tf = hash(o.x*3+7, o.y*5+1) > 0.5 ? -1 : 1; c.save(); c.translate(bx, by); c.transform(1,0,sk,1,0,0); c.scale(tf*ts, ts); c.drawImage(treeImg(o.v, o.style), -15, -37.5, 30, 37.5); c.restore(); }
     else c.drawImage(rockImg(o.v), o.x*TS+8-9.5-camX, o.y*TS+16-17-camY, 19, 18);
   }}); });
   M.buildings.forEach(b => ents.push({y:b.y+b.h-1, o:0, draw:() => { const img = buildingCanvas(b); c.drawImage(img, b.x*TS-camX, (b.y+b.h)*TS - img.height/R - camY, img.width/R, img.height/R); }}));
@@ -5405,7 +5430,7 @@ function continueWalk(){
 async function titleScreen(){
   const sv = loadSave();
   const el = panel(`<div class="title"><div class="logo">LUMITERRA</div><div class="subt">L'aventure des créatures de lumière</div><div class="tmons">${[1,4,7].map(id=>`<img src="${monSrc(id)}">`).join('')}</div></div>`, 'titlep');
-  const opts = (sv ? ['Continuer', 'Nouvelle partie'] : ['Nouvelle partie']).concat(['Importer une sauvegarde']);
+  const opts = sv ? ['Continuer', 'Nouvelle partie'] : ['Nouvelle partie'];
   let i = await menu(opts, {cls:'center', parent:el, cancel:false});
   if (opts[i] === 'Importer une sauvegarde'){ el.remove(); if (!(await importBackup())) return titleScreen(); return; }
   if (sv && i === 0){ el.remove(); S = normalizeState(sv); gotoMap(S.map, S.x, S.y, S.dir); return; }
@@ -8299,9 +8324,8 @@ async function importBackup(){
 async function backupMenu(){
   syncPos(); const ok = saveGame();
   const days = S.lastBackup ? Math.floor((Date.now() - S.lastBackup) / 86400000) : null;
-  const c = await menu(['Exporter une copie de ma partie', 'Importer une copie', 'Fermer'], {cls:'side', title: (ok ? 'Partie sauvegardée sur cet appareil. ' : 'La sauvegarde a échoué ! ') + (days === null ? 'Aucune copie exportée pour l\'instant.' : `Dernière copie : il y a ${days} jour${days>1?'s':''}.`)});
+  const c = await menu(['Exporter une copie de ma partie', 'Fermer'], {cls:'side', title: (ok ? 'Partie sauvegardée sur cet appareil. ' : 'La sauvegarde a échoué ! ') + (days === null ? 'Aucune copie exportée pour l\'instant.' : `Dernière copie : il y a ${days} jour${days>1?'s':''}.`)});
   if (c === 0) await exportBackup();
-  if (c === 1) await importBackup();
 }
 
 // ====================== LUMITERRA — BOUTIQUE, ÉDITION COMPLÈTE, ACHATS INTÉGRÉS ======================
@@ -8551,6 +8575,8 @@ async function artisanTalk(){
     await say([`Fargo : Voilà ta commande !`, `Tu reçois ${q} ${ITEMS[ball].n}${q > 1 ? 's' : ''} !`]);
   }
   await say(['Fargo : Je suis artisan capsulier.', 'Apporte-moi des baies : j\'en fais des Capsules adaptées à chaque type de créature.', 'Une baie, une Capsule. Elles sont prêtes le lendemain.']);
+  if (await menu([{label:'Expliquer les Capsules'}, {label:'Passer commande'}], {title:'Fargo'}) === 0){
+    await say(['Fargo : Chaque couleur de baie donne une Capsule différente. Les buissons repoussent chaque jour sur les routes et dans les villes.'].concat(Object.values(BERRIES).map(b => `${b.n} → ${ITEMS[b.ball].n} : ${ITEMS[b.ball].d}`)).concat(['Fargo : Une Capsule adaptée au type de la créature est trois fois et demie plus efficace qu\'une Capsule simple !'])); }
   const have = Object.keys(BERRIES).filter(k => S.bag[k] > 0);
   if (!have.length){ await say('Fargo : Tu n\'as pas de baies. Il y a des buissons à baies sur presque toutes les routes !'); return; }
   const opts = have.map(k => ({label:`${BERRIES[k].n} ×${S.bag[k]} → ${ITEMS[BERRIES[k].ball].n}`, sub:ITEMS[BERRIES[k].ball].d})).concat([{label:'Rien pour l\'instant'}]);
@@ -9148,6 +9174,39 @@ async function adminVecu(){
   }
 }
 
+
+// ---------- Guide du dresseur (Journal) ----------
+const GUIDE = [
+  ['Capturer une créature', ['Affaiblis la créature, puis lance une Capsule depuis le Sac.', 'Plus ses PV sont bas, plus la capture est facile. Endormie, paralysée ou empoisonnée, elle se laisse attraper encore plus facilement.', 'Les Capsules artisanales de Fargo, à Port-Écume, sont bien plus efficaces sur certains types.']],
+  ['Baies et Capsules artisanales', ['Un buisson à baies pousse sur presque chaque route et dans chaque ville. Il repousse chaque jour.', 'Confie tes baies à Fargo, l\'artisan de Port-Écume : une baie donne une Capsule, prête le lendemain.'].concat(Object.values(BERRIES).map(b => `${b.n} → ${ITEMS[b.ball].n} : ${ITEMS[b.ball].d}`))],
+  ['Évoluer', ['Chaque famille évolue à sa façon : au niveau, avec une pierre, par échange (ou avec un Lien d\'Échange), en tenant un objet, le jour ou la nuit.', 'Certaines créatures évoluent grâce à leur vécu : un nombre de victoires, un légendaire vaincu, un événement céleste vu, ou un retour sur leur lieu de capture.', 'Une fois la créature capturée, sa fiche du Lumidex indique ses conditions d\'évolution.']],
+  ['Caractère et souvenirs', ['Chaque créature a deux traits de caractère qui modifient légèrement ses combats.', 'Sa fiche garde ses souvenirs : capture, victoires, légendaires vaincus, évolutions, événements vécus.']],
+  ['Heure, jour et ciel', ['Certaines créatures sortent surtout la nuit, d\'autres le jour, et chaque famille a un jour préféré dans la semaine. Le Lumidex l\'indique.', 'La nuit, le ciel réserve des surprises : éclipses, aurores et pluies de météores. Une notification les annonce.']],
+  ['Chromatiques et variantes', ['Les chromatiques sont extrêmement rares : environ une rencontre sur 4 096.', 'Des variantes de couleur (dorée, obsidienne, cristalline…) existent aussi. Elles se transmettent parfois dans les œufs de la Pension.']],
+  ['Obstacles de terrain', ['Un arbuste te bloque ? Il faut 2 badges et une créature Plante ou Acier dans l\'équipe.', 'Un rocher fissuré ? Il faut 3 badges et une créature Roche ou Acier. Des trésors se cachent souvent derrière.']],
+  ['Légendaires', ['Certaines légendes ne restent pas en place : elles parcourent les routes et fuient au premier tour. Le Lumidex indique où elles se trouvent.', 'D\'autres attendent dans des sanctuaires, ou au bout d\'une longue enquête. Écoute les habitants et lis les fresques.']],
+  ['Pension, œufs et fusion', ['La Pension de Cité-Galet garde deux créatures et peut produire un œuf. Marche pour le faire éclore.', 'L\'autel de Dunéa fusionne deux créatures en une seule.']],
+  ['Activités après la Ligue', ['Abysses : des étages sans fin, de plus en plus difficiles.', 'Tara (Village) : expéditions de quelques heures. Lyne (Solaria) : primes du jour. Orion (Solaria) : Défi des Maîtres chaque semaine.', 'Mila (Port-Écume) : offres du jour. Un habitant par ville propose un échange.']],
+  ['Coffre éternel', ['Depuis le PC, range une créature dans le Coffre : elle te suivra dans une nouvelle partie.', 'Une seule créature à la fois, et elle repart du niveau 50 si elle était plus forte.']],
+  ['Titres', ['Tes exploits débloquent des titres. Choisis celui qui s\'affiche sur ta carte de dresseur dans Journal → Titres. Certains sont secrets…']]
+];
+async function guideMenu(){
+  while (true){
+    const c = await menu(GUIDE.map(g => ({label:g[0]})).concat([{label:'Retour'}]), {cls:'side', title:'Guide du dresseur'});
+    if (c < 0 || c >= GUIDE.length) return;
+    await say(GUIDE[c][1]);
+  }
+}
+const _journalMenuGuide = journalMenu;
+journalMenu = async function(){
+  while (true){
+    const c = await menu([{label:'Journal'}, {label:'Guide du dresseur'}, {label:'Retour'}], {cls:'side', title:'Journal'});
+    if (c === 0){ await _journalMenuGuide(); continue; }
+    if (c === 1){ await guideMenu(); continue; }
+    return;
+  }
+};
+
 // ====================== DÉCORS : fonds de combat par lieu, lampadaires, fumée, nénuphars ======================
 
 // ---------- fonds de combat selon le lieu et l'heure ----------
@@ -9248,6 +9307,12 @@ function drawLamp(c, x, y){
   c.fillStyle = '#3a3a46'; c.beginPath(); c.moveTo(x + 4.6, y - 9); c.lineTo(x + 11.4, y - 9); c.lineTo(x + 10, y - 13); c.lineTo(x + 6, y - 13); c.closePath(); c.fill();
   c.fillStyle = isNight() ? '#ffe8a0' : '#f4f0d8'; c.fillRect(x + 6, y - 12.4, 4, 3);
 }
+function drawMailbox(c, x, y){
+  c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(x + 8, y + 14, 3.5, 1.2, 0, 0, 7); c.fill();
+  c.fillStyle = '#6a4a2a'; c.fillRect(x + 7.2, y + 4, 1.6, 10.5);
+  c.fillStyle = '#3a6ad0'; c.beginPath(); c.roundRect ? c.roundRect(x + 4, y - 1, 8, 6, [3, 3, 0.5, 0.5]) : c.rect(x + 4, y - 1, 8, 6); c.fill();
+  c.fillStyle = '#2a4aa0'; c.fillRect(x + 4, y + 3.6, 8, 1.4); c.fillStyle = '#e83a3a'; c.fillRect(x + 11.4, y - 2, 1, 4); c.fillRect(x + 11.4, y - 2, 2.6, 1.6);
+}
 function drawSmoke(c, x, y){
   const t = performance.now() / 1000;
   for (let k = 0; k < 5; k++){ const p = ((t * 0.35 + k / 5) % 1), px = x + Math.sin(p * 5 + k) * 2.5 + p * 4, py = y - p * 26, rr = 2 + p * 4;
@@ -9273,6 +9338,10 @@ extraNpcs = function(m){
   // fumée des cheminées
   m.buildings.forEach(b => { if (b.k !== 'house') return; const sx = b.x * TS + b.w * TS - 9, sy = b.y * TS - 12;
     m.npcs.push({x:b.x + b.w - 1, y:b.y + b.h - 1, sx:b.x, sy:b.y, ghost:true, look:'smoke', draw:(c, px, py) => drawSmoke(c, sx - (b.x + b.w - 1) * TS + px, sy - (b.y + b.h - 1) * TS + py)}); });
+  // boîtes aux lettres devant les maisons
+  m.buildings.forEach(b => { if (b.k !== 'house') return; const x = b.doorX + 2, y = b.doorY + 1, t0 = at(x, y);
+    if (!t0 || SOLID.has(t0) || t0 === ',' || taken.has(x + ',' + y) || m.buildings.some(o => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h)) return;
+    const who = (b.npc && b.npc.name) || 'la famille'; m.npcs.push({x, y, sx:x, sy:y, dir:'d', look:'mailbox', who, draw:drawMailbox}); taken.add(x + ',' + y); });
   // lampadaires le long des rues des villes
   if (m.buildings.length >= 4){
     let n = 0;
@@ -9294,7 +9363,7 @@ extraNpcs = function(m){
     } }
 };
 const _talkHookDecor = talkHook;
-talkHook = async function(n){ if (n.look === 'lamp'){ await say(isNight() ? 'Le lampadaire éclaire doucement la rue.' : 'Un lampadaire en fer forgé.'); return true; } return _talkHookDecor(n); };
+talkHook = async function(n){ if (n.look === 'mailbox'){ await say(`La boîte aux lettres de ${n.who}. Elle déborde de prospectus.`); return true; } if (n.look === 'lamp'){ await say(isNight() ? 'Le lampadaire éclaire doucement la rue.' : 'Un lampadaire en fer forgé.'); return true; } return _talkHookDecor(n); };
 const _dayNightDecor = drawDayNight;
 drawDayNight = function(c, camX, camY){
   _dayNightDecor(c, camX, camY);
