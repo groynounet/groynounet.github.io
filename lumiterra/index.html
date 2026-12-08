@@ -4294,7 +4294,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '52 · 8 déc. 20:19';
+const GAME_VERSION = '53 · 8 déc. 20:32';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -4826,11 +4826,13 @@ function cardScreen(){
       <div class="crow"><span>Chromatiques</span><b>${Object.keys(S.shinies||{}).length}</b></div>
       <div class="crow"><span>Pas effectués</span><b>${S.steps||0}</b></div>
       <div class="crow"><span>Temps de jeu</span><b>${hh} h ${String(mm).padStart(2,'0')}</b></div>
-      <div class="crow"><span>Version du jeu</span><b>${GAME_VERSION}</b></div>
+      <div class="crow" id="verRow"><span>Version du jeu</span><b>${GAME_VERSION}</b></div>
       <div class="badges">${BADGES.map((b,i) => `<div class="badge ${i<S.badges?'on':''}" style="--bc:${b.c}"><i></i><span>${b.n.replace('Badge ','')}</span></div>`).join('')}</div>
       ${S.flags.champion ? '<div class="champ">★ Champion de Lumiterra ★</div>' : ''}</div>`, 'cardp');
     const h = k => { if (k==='A'||k==='B'||k==='start'){ popHandler(h); el.remove(); resolve(); } };
     el.addEventListener('pointerdown', () => h('B'));
+    const vr = el.querySelector('#verRow'); let vt = 0;
+    if (vr && !STORE) vr.addEventListener('pointerdown', e => { e.stopPropagation(); if (++vt >= 7){ vt = 0; ADMIN_OK = !ADMIN_OK; try { ADMIN_OK ? localStorage.setItem('lumi_admin', '1') : localStorage.removeItem('lumi_admin'); } catch(_){} toast(ADMIN_OK ? '<b>Mode Admin activé</b>' : '<b>Mode Admin désactivé</b>'); } });
     pushHandler(h);
   });
 }
@@ -8303,7 +8305,7 @@ async function backupMenu(){
 // Dans l'application (App Store / Google Play), les achats passent par RevenueCat.
 // Dans la version web familiale, tout est débloqué.
 const LUMI_CFG = window.LUMI_CFG || {rcIos:'', rcAndroid:''};
-const ADMIN_OK = (() => { try { const q = new URLSearchParams(location.search); if (q.has('admin')) localStorage.setItem('lumi_admin', '1'); if (q.has('noadmin')) localStorage.removeItem('lumi_admin'); return localStorage.getItem('lumi_admin') === '1'; } catch(e){ return false; } })();
+let ADMIN_OK = (() => { try { const q = new URLSearchParams(location.search); if (q.has('admin')) localStorage.setItem('lumi_admin', '1'); if (q.has('noadmin')) localStorage.removeItem('lumi_admin'); return localStorage.getItem('lumi_admin') === '1'; } catch(e){ return false; } })();
 const STORE = (() => { try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch(e){ return false; } })();
 const PRODUCTS = {
   complete:   {id:'lumiterra_complete',   n:'Édition complète', price:'4,99 €', d:'Débloque toute l\'aventure après le 3ᵉ badge : les arènes suivantes, la Ligue, l\'Archipel des Brumes, les Abysses, la Tour et la Réserve. Achat unique.'},
