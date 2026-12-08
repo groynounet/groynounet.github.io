@@ -3303,6 +3303,118 @@ TOWNS.push('ville5','ville6','ville7','ville8');
 // spawn sûrs : on corrige si la case n'est pas libre
 Object.keys(SPAWN).forEach(k => { const m = MAPS[k]; if (!m) return; const [x,y] = SPAWN[k]; const ch = m.rows[y] && m.rows[y][x]; if (!ch || ['T','~','#','l','C','s','_'].includes(ch)) SPAWN[k] = findFree(m.rows, x, y); });
 
+// ====================== VILLES AGRANDIES (vague 1 : Cité-Galet + Route 1) ======================
+// Générateur de grande ville : 42 × 32, avenues, place à fontaine, quartiers, parc, maisons habitées.
+function genCity(spec){
+  const W = spec.w || 42, H = spec.h || 32, g = [], r = srand(spec.seed || 7);
+  for (let y = 0; y < H; y++) g.push(new Array(W).fill('.'));
+  const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) g[y][x] = c; };
+  const get = (x, y) => (x >= 0 && y >= 0 && x < W && y < H) ? g[y][x] : 'T';
+  const edgeCh = spec.biome === 'desert' ? 'C' : 'T';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x === 0 || y === 0 || x === W - 1 || y === H - 1) g[y][x] = edgeCh;
+  // lisière irrégulière
+  for (let x = 1; x < W - 1; x++){ if (r() < 0.45) set(x, 1, edgeCh); if (r() < 0.45) set(x, H - 2, edgeCh); }
+  for (let y = 1; y < H - 1; y++){ if (r() < 0.45) set(1, y, edgeCh); if (r() < 0.45) set(W - 2, y, edgeCh); }
+  const MX = 20, HY = 12, HY2 = 22, HY3 = 29, VX1 = 10, VX2 = 31;
+  // avenues et rues
+  for (let x = 1; x < W - 1; x++){ set(x, HY, ','); set(x, HY + 1, ','); }
+  for (let x = 2; x < W - 2; x++){ set(x, HY2, ','); set(x, HY3, ','); }
+  for (let y = 1; y < H - 1; y++){ set(MX, y, ','); set(MX + 1, y, ','); }
+  for (let y = HY; y <= HY3; y++){ set(VX1, y, ','); set(VX2, y, ','); }
+  if (spec.exits.n){ set(MX, 0, ','); set(MX + 1, 0, ','); }
+  if (spec.exits.s){ for (let x = MX - 1; x <= MX + 2; x++){ set(x, H - 1, ','); set(x, H - 2, ','); } }
+  if (spec.exits.w) set(0, HY, ',');
+  if (spec.exits.e) set(W - 1, HY, ',');
+  // place centrale avec fontaine
+  for (let y = 15; y <= 20; y++) for (let x = 16; x <= 25; x++) set(x, y, ',');
+  for (let y = 17; y <= 18; y++) for (let x = 19; x <= 22; x++) set(x, y, '~');
+  // bâtiments
+  const N_SLOTS = [[2, 'n'], [9, 'n'], [24, 'n'], [33, 'n']], M_SLOTS = [[3, 'm'], [11, 'm'], [27, 'm'], [35, 'm']], S_SLOTS = [[2, 's'], [6, 's'], [23, 's'], [27, 's']];
+  const buildings = [];
+  const place = (b, [sx, band]) => {
+    const [bw, bh] = BUILD_SIZE[b.k], bottom = band === 'n' ? HY - 2 : band === 'm' ? HY2 - 2 : HY3 - 1;
+    b.x = sx; b.y = bottom - bh + 1; buildings.push(b);
+    const dx = b.x + ((b.k === 'lab' || b.k === 'center' || b.k === 'gym' || b.k === 'ligue' || b.k === 'tour') ? 2 : 1);
+    const street = band === 'n' ? HY : band === 'm' ? HY2 : HY3;
+    for (let y = bottom + 1; y <= street; y++) set(dx, y, ',');
+    for (let y = b.y - 1; y <= bottom + 1; y++) for (let x = b.x - 1; x <= b.x + bw; x++) if (get(x, y) === edgeCh && x > 0 && y > 0 && x < W - 1 && y < H - 1) set(x, y, '.');
+  };
+  const slots = N_SLOTS.concat(M_SLOTS, S_SLOTS);
+  spec.buildings.forEach((b, i) => place(b, b.slot !== undefined ? slots[b.slot] : slots[i]));
+  // parc (sud, entre les deux rues verticales)
+  for (let y = 24; y <= 27; y++) for (let x = 12; x <= 18; x++){ const h = hash(x * 7, y * 3 + (spec.seed || 1)); set(x, y, h < 0.22 ? 'T' : h < 0.55 ? 'f' : '.'); }
+  if (spec.pond) for (let y = 25; y <= 26; y++) for (let x = 13; x <= 16; x++) set(x, y, '~');
+  // quartier thématique (sud-est)
+  for (let y = 24; y <= 27; y++) for (let x = 33; x <= 39; x++){
+    const h = hash(x * 11, y * 13 + (spec.seed || 1));
+    if (spec.theme === 'roc') set(x, y, h < 0.3 ? '#' : h < 0.4 ? 'f' : '.');
+    else if (spec.theme === 'port') set(x, y, y >= 26 ? '~' : '.');
+    else set(x, y, h < 0.4 ? 'f' : h < 0.5 ? 'T' : '.');
+  }
+  // fleurs et arbres d'agrément
+  for (let i = 0; i < 70; i++){ const x = 2 + Math.floor(r() * (W - 4)), y = 2 + Math.floor(r() * (H - 4)); if (g[y][x] === '.') g[y][x] = r() < 0.8 ? 'f' : edgeCh; }
+  // ne jamais boucher une porte ou une rue
+  buildings.forEach(b => { const [bw, bh] = BUILD_SIZE[b.k]; for (let y = b.y; y < b.y + bh; y++) for (let x = b.x; x < b.x + bw; x++) if (g[y][x] === edgeCh || g[y][x] === '#') g[y][x] = '.'; });
+  // panneau
+  set(18, HY - 1, 's');
+  return {rows: g.map(row => row.join('')), buildings, W, H, MX, HY, HY2, HY3};
+}
+
+function defineCity(id, spec){
+  const old = MAPS[id], res = genCity(spec);
+  const def = Object.assign({}, old, {rows: res.rows, buildings: res.buildings, signs: [{x:18, y:res.HY - 1, text: spec.signText}], npcs: spec.npcs(res)});
+  delete def.wild;
+  MAPS[id] = def;
+  return res;
+}
+
+// ---------- Cité-Galet ----------
+(function(){
+  const old = MAPS.ville1.buildings;   // 0 centre, 1 boutique, 2 arène, 3 Pension : indices conservés
+  const H = (name, look, text, extra) => ({k:'house', npc:Object.assign({name, look, text}, extra || {})});
+  const houses = [
+    H('Tailleuse de pierre', 'girl', ['Je taille la pierre depuis que je suis petite.', 'Tiens, une Pierre Dure : fais-la tenir à une créature Roche, ses attaques seront plus fortes.'], {gift:'pierredure', giftFlag:'v1_tailleuse', giftOne:true}),
+    H('Grand-père Galet', 'old', ['Mon grand-père parlait d\'un dragon d\'or endormi sous les montagnes.', 'Il disait que des fresques racontaient son histoire, une dans chaque ville.', 'Personne ne l\'a jamais cru... Et toi ?']),
+    H('Petit collectionneur', 'boy', ['J\'ai vu une créature toute dorée une fois ! Une vraie, pas une chromatique !', 'Maman dit que ces variantes se transmettent dans les œufs de la Pension.']),
+    H('Ancien mineur', 'worker', ['La carrière au sud-est ? J\'y ai travaillé trente ans.', 'Prends ces Super Capsules, elles me servent plus à rien.'], {gift:'supercapsule', giftFlag:'v1_mineur'}),
+    H('Jeune maman', 'girl', ['Tu as l\'air épuisé ! Repose-toi un peu ici.'], {heal:true}),
+    H('Conteuse', 'mystic', ['On raconte que trois légendaires sillonnent les routes sans jamais s\'arrêter.', 'Ils fuient dès qu\'on les approche... Il faut être rapide. Très rapide.']),
+    H('Étudiant', 'boy', ['Je révise les types pour mon examen de dresseur.', 'L\'Acier résiste à presque tout, mais le Feu le fait fondre !'])
+  ];
+  // emplacements : 0-3 nord, 4-7 milieu, 8-11 sud
+  const blds = [Object.assign(old[0], {slot:0}), Object.assign(old[1], {slot:1}), Object.assign(old[2], {slot:2}), Object.assign(old[3], {slot:5})]
+    .concat(houses.map((h, i) => Object.assign(h, {slot:[3, 4, 6, 7, 8, 9, 10][i], id:'v1n' + i})));
+  const res = defineCity('ville1', {seed:31, theme:'roc', pond:true, exits:{s:1, e:1}, buildings:blds,
+    signText:['Cité-Galet', 'La ville solide comme le roc.', 'Arène : Pierrick, maître du type Roche. Carrière au sud-est.'],
+    npcs: R => [
+      {x:R.W - 2, y:R.HY, look:'worker', dir:'l', show:S => S.badges < 1, text:['Désolé, la route 2 est fermée pour travaux.', 'Reviens quand tu auras le Badge Galet de l\'arène !']},
+      {x:R.W - 2, y:R.HY - 1, look:'worker', dir:'d', show:S => S.badges >= 1, text:['La route est ouverte ! Bon voyage !']},
+      {x:17, y:16, look:'boy', dir:'d', wander:true, text:['Au Centre de soins, on soigne ton équipe gratuitement !', 'Et l\'ordinateur permet de ranger tes créatures.']},
+      {x:24, y:19, look:'old', dir:'l', wander:true, text:['Cette fontaine a été taillée dans un seul bloc de granit.', 'Il paraît qu\'on y trouve parfois des créatures... si on y pêche !']},
+      {x:36, y:23, look:'worker', dir:'d', text:['La carrière est fermée depuis des années.', 'Mais on y croise encore des créatures Roche, et quelques rochers fissurés...']},
+      {x:12, y:23, look:'girl', dir:'d', wander:true, text:['Le parc est mon endroit préféré.', 'Le soir, les créatures Ombre sortent de leur cachette.']},
+      {x:28, y:14, look:'clerk', dir:'d', wander:true, text:['Bienvenue à Cité-Galet ! La ville a doublé de taille depuis l\'ouverture de la route 2.']}
+    ]});
+  SPAWN.ville1 = [4, res.HY];
+  linkMaps('ville1', 'e', res.HY, 'route2', 12);
+})();
+
+// ---------- Route 1 agrandie ----------
+(function(){
+  const t1 = MAPS.route1.trainers.map(t => ({name:t.name, look:t.look, team:t.team, money:t.money, pre:t.pre, post:t.post}));
+  defineRoute('route1', 'Route 1', {w:44, h:58, seed:111, entries:[{side:'s', at:20, span:4}, {side:'n', at:20, span:2}],
+    trainers: t1.concat([
+      {name:'Campeuse Jade', look:'girl', team:[[sid('Feuillou'), 5], [sid('Grignot'), 6]], money:110, pre:'Je campe ici depuis trois jours ! Un combat ?', post:'Bon, je retourne à ma tente.'},
+      {name:'Gamin Hugo', look:'boy', team:[[sid('Ventillon'), 6]], money:100, pre:'Mon Ventillon vole plus vite que le tien !', post:'Il a juste glissé...'},
+      {name:'Promeneuse Alma', look:'old', team:[[sid('Plumulin'), 6], [sid('Pousselin'), 6]], money:130, pre:'Une petite promenade, et un petit combat !', post:'Quelle énergie, la jeunesse !'}
+    ]),
+    items:['potion', 'capsule', 'repousse', 'superpotion', 'capsule', 'baieverte'], branches:7, lakes:3, grass:50, sign:['Route 1', 'Nord : Cité-Galet. Sud : Bourg-Aurore.']});
+  linkMaps('bourg', 'n', 8, 'route1', 20);
+  linkMaps('route1', 'n', 20, 'ville1', 20);
+  MAPS.bourg.links.forEach(l => { if (l.to === 'route1'){ l.cond = S => S.flags.starter; l.msg = 'Le Professeur Chêneclair t\'attend dans son labo, juste à côté !'; } });
+  SPAWN.route1 = [21, 50];
+})();
+
 // ====================== LUMITERRA — TALENTS, OBJETS TENUS, IA ======================
 const ABIL = {
   brasier:{n:'Brasier', d:'Capacités Feu +50 % quand il lui reste moins d\'un tiers de ses PV.', pinch:'FEU'},
@@ -3962,7 +4074,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '40 · 8 déc. 15:54';
+const GAME_VERSION = '41 · 8 déc. 16:06';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -4035,7 +4147,7 @@ function buildMap(id){
     const tpl0 = INTERIORS[b.k]; const tpl = (tpl0.variants && id !== 'bourg@0_in') ? Object.assign({}, tpl0, {rows: tpl0.variants[[...id].reduce((h,ch)=>(h*31+ch.charCodeAt(0))>>>0,7)%tpl0.variants.length]}) : tpl0;
     def = { name: ({center:'Centre de soins', shop:'Boutique', house:'Maison', lab:'Laboratoire', gym:'Arène', ligue:'Ligue de Lumiterra', tour:'Tour de combat', autel:'Autel de fusion'})[b.k] || 'Maison', rows: tpl.rows, interior:true, parent:pm, bIndex:+bi, b };
     const npcs = [];
-    if (b.npc){ const n = b.npc || {}; npcs.push({x:tpl.npc.x, y:tpl.npc.y, look:n.look||'mom', dir:'d', text:n.text||['Bonjour !'], heal:n.heal, gift:n.gift, giftFlag:n.giftFlag, name:n.name, role:n.role}); }
+    if (b.npc){ const n = b.npc || {}; npcs.push({x:tpl.npc.x, y:tpl.npc.y, look:n.look||'mom', dir:'d', text:n.text||['Bonjour !'], heal:n.heal, gift:n.gift, giftFlag:n.giftFlag, giftOne:n.giftOne, name:n.name, role:n.role}); }
     else if (tpl.npc) npcs.push(Object.assign({dir:'d'}, tpl.npc, {shop:b.shop}));
     const trainers = [];
     if (b.k === 'gym'){
@@ -8562,6 +8674,8 @@ extraNpcs = function(m){
   if (m.id === 'route5') add({look:'stele', draw:drawStele});
   if (m.id === 'reserve' && isNight() && (S.nightV || []).length >= 7 && !S.flags.secretNuits) add({look:'apparition', draw:(c, x, y) => { c.save(); c.globalAlpha = 0.6 + Math.sin(performance.now() / 400) * 0.3; c.drawImage(monCanvas(sidx('Zénithar'), false, 96, 'astrale'), x - 4, y - 10, 24, 24); c.restore(); }});
   if (m.id === colporteurMap()) add({look:'colporteur', draw:drawColporteur});
+  // garde-fou : PNJ jamais dans un mur
+  m.npcs.forEach(n => { const t = m.rows[n.y] && m.rows[n.y][n.x]; if (!t || SOLID.has(t) || m.buildings.some(b => n.x >= b.x && n.x < b.x + b.w && n.y >= b.y && n.y < b.y + b.h)){ const [fx, fy] = freeNear(m, n.x, n.y); n.x = n.sx = fx; n.y = n.sy = fy; } });
 };
 const _talkHookVecu = talkHook;
 talkHook = async function(n){
@@ -8575,6 +8689,9 @@ talkHook = async function(n){
 };
 const _gotoMapVecu = gotoMap;
 gotoMap = function(id, x, y, dir){
+  // garde-fou : ne jamais apparaître dans un mur ou un bâtiment (cartes redessinées)
+  try { if (!id.endsWith('_in')){ const T = buildMap(id), t = T.rows[y] && T.rows[y][x], inB = T.buildings.some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h && !(b.doorX === x && b.doorY === y));
+    if (!t || SOLID.has(t) || inB){ const sp = SPAWN[id] || [x, y]; [x, y] = freeNear(T, sp[0], sp[1]); } } } catch(e){}
   if (S && id === 'reserve' && isNight()){ S.nightV = S.nightV || []; const k = localDay(); if (!S.nightV.includes(k)){ S.nightV.push(k); if (S.nightV.length > 30) S.nightV.shift(); } }
   const r = _gotoMapVecu(id, x, y, dir);
   try { skyToast(); checkTitles(); } catch(e){}
