@@ -3961,7 +3961,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '38 · 7 déc. 16:50';
+const GAME_VERSION = '39 · 8 déc. 15:37';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -4457,7 +4457,7 @@ function dexScreen(){
       cells[sel].classList.add('sel'); cells[sel].scrollIntoView({block:'nearest'});
       const sp = SPECIES[sel];
       if (!S.seen[sel]) info.innerHTML = `<b>N°${String(sel).padStart(3,'0')} — ???</b><br>Pas encore rencontrée.${sp.tradeOnly ? ' <i>Elle n\'apparaît que par échange.</i>' : ''}`;
-      else info.innerHTML = `<b>N°${String(sel).padStart(3,'0')} — ${sp.n}</b> ${monTypes(sel).map(typeTag).join(' ')} ${S.caught[sel]?'✔︎ capturé':'vu'}<br>${S.caught[sel] ? sp.d + '<br><i>' + evoText(sel) + '</i>' : 'Capture-la pour en savoir plus.'}`;
+      else info.innerHTML = `<b>N°${String(sel).padStart(3,'0')} — ${sp.n}</b> ${monTypes(sel).map(typeTag).join(' ')} ${S.caught[sel]?'✔︎ capturé':'vu'}<br>${S.caught[sel] ? sp.d : 'Capture-la pour en savoir plus.'}${dexExtra(sel)}`;
     }
     const syncChips = () => { el.querySelectorAll('.dchip[data-m]').forEach(x => x.classList.toggle('on', x.dataset.m === 'all' ? !modes.size : modes.has(x.dataset.m))); el.querySelectorAll('.tchip').forEach(x => x.classList.toggle('on', types.has(x.dataset.t))); };
     el.querySelectorAll('.dchip[data-m]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); const k = b.dataset.m;
@@ -4717,7 +4717,7 @@ async function interact(){
   let [fx, fy] = facing();
   let n = npcAt(fx, fy);
   if (!n && (tileAt(fx,fy) === 'k' || tileAt(fx,fy) === 't')){ const [dx,dy] = DIRS[P.dir]; n = npcAt(fx+dx, fy+dy); }
-  if (n){ if (n.look !== 'mon' && n.look !== 'plot' && n.look !== 'item') n.dir = OPP[P.dir]; await talkTo(n); return; }
+  if (n){ if (!n.draw && n.look !== 'mon' && n.look !== 'plot' && n.look !== 'item') n.dir = OPP[P.dir]; await talkTo(n); return; }
   if (!COMP.hide && COMP.x === fx && COMP.y === fy && await companionTalk()) return;
   const sg = M.signs.find(s => s.x===fx && s.y===fy);
   if (sg){ await say(sg.text); return; }
@@ -4982,7 +4982,7 @@ async function onStepDone(){
     if (P.noEnc > 0) { P.noEnc--; return; }
     const rate = M.cave ? (M.def.rate||0.08) : 0.13;
     if (Math.random() < rate){
-      const night = isNight(), wt = w => w[3] * (night && SPECIES[w[0]].t==='OMB' ? 3 : 1) * weatherMul(SPECIES[w[0]].t) * eventMul(SPECIES[w[0]].t);
+      const night = isNight(), wt = w => w[3] * timeMul(w[0]) * weatherMul(SPECIES[w[0]].t) * eventMul(SPECIES[w[0]].t);
       const tot = M.def.wild.reduce((a,w) => a+wt(w), 0); let r = Math.random()*tot, pick = M.def.wild[0];
       for (const w of M.def.wild){ r -= wt(w); if (r <= 0){ pick = w; break; } }
       const lvl = pick[1] + rnd(pick[2]-pick[1]+1);
@@ -5039,6 +5039,7 @@ function drawWorld(){
   }}); });
   M.buildings.forEach(b => ents.push({y:b.y+b.h-1, o:0, draw:() => { const img = buildingCanvas(b); c.drawImage(img, b.x*TS-camX, (b.y+b.h)*TS - img.height/R - camY, img.width/R, img.height/R); }}));
   M.npcs.forEach(n => { if (npcVisible(n)) ents.push({y:n.y, o:1, draw:() => {
+    if (n.draw){ n.draw(c, n.x*TS-camX, n.y*TS-camY); return; }
     if (n.legend){ const lid = n.legend===true?40:n.legend, g = Math.sin(frame/12)*1.5; c.save(); c.shadowColor=shade(TYPES[SPECIES[lid].t].c,0.4); c.shadowBlur=24; c.drawImage(monCanvas(lid,false,128), n.x*TS-8-camX, n.y*TS-18+g-camY, 32, 32); c.restore(); return; }
     if (n.look === 'mon'){ const b2 = Math.abs(Math.sin(frame/9 + n.sx))*1.2, A = n.alpha ? 1.6 : 1; c.fillStyle='rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(n.x*TS+8-camX, n.y*TS+14-camY, 5*A, 1.8*A, 0, 0, 7); c.fill();
       if (n.alpha){ c.save(); c.shadowColor = 'rgba(255,60,60,0.8)'; c.shadowBlur = 10 + Math.sin(frame/10)*4; }
@@ -5301,8 +5302,8 @@ async function fishing(){
   const ok = await timedPress(1100);
   hideDialog();
   if (!ok){ await say('Trop tard, ça a filé...'); busy = false; return; }
-  const tot = F.list.reduce((a,w) => a+w[1], 0); let r = Math.random()*tot, pick = F.list[0][0];
-  for (const [id,w] of F.list){ r -= w; if (r <= 0){ pick = id; break; } }
+  const tot = F.list.reduce((a,w) => a+w[1]*timeMul(w[0]), 0); let r = Math.random()*tot, pick = F.list[0][0];
+  for (const [id,w] of F.list){ r -= w*timeMul(id); if (r <= 0){ pick = id; break; } }
   const lvl = F.lv[0] + rnd(F.lv[1]-F.lv[0]+1);
   await say('Tu as ferré quelque chose !');
   S.fished = (S.fished||0) + 1;
@@ -5879,7 +5880,7 @@ async function throwBall(item){
   S.bag[item]--;
   await bmsg(`${S.name} lance une ${ITEMS[item].n} !`, 600);
   const f = B.fm, st = calcStats(f), sp = SPECIES[f.id];
-  let a = ((3*st.hp - 2*f.hp) * sp.cr * ITEMS[item].ball) / (3*st.hp);
+  let a = ((3*st.hp - 2*f.hp) * sp.cr * ballMult(item, f)) / (3*st.hp);
   if (f.st === 'slp') a *= 2; else if (f.st) a *= 1.5;
   const p = Math.min(1, a/255);
   const shakeP = Math.pow(p, 0.25);
@@ -7262,8 +7263,8 @@ async function surfEncounter(){
   const F = SURF_WILD[M.id] || FISH[M.id];
   let list = F && F.list.length ? F.list : SURF_DEFAULT.map(i => [i, 5]);
   const lv = (F && F.lv) || M.def.lv || [10 + (S.badges||0)*6, 14 + (S.badges||0)*6];
-  const tot = list.reduce((a,w) => a + w[1], 0); let r = Math.random()*tot, pick = list[0];
-  for (const w of list){ r -= w[1]; if (r <= 0){ pick = w; break; } }
+  const tot = list.reduce((a,w) => a + w[1]*timeMul(w[0]), 0); let r = Math.random()*tot, pick = list[0];
+  for (const w of list){ r -= w[1]*timeMul(w[0]); if (r <= 0){ pick = w; break; } }
   const lvl = Math.min(MAX_LVL, lv[0] + rnd(lv[1]-lv[0]+1));
   busy = true;
   await runBattle({wild: wildMon(pick[0], lvl)});
@@ -7968,6 +7969,272 @@ async function shopMenu(){
       const p = await partyScreen({title:'Ligne Chroma — quelle créature ?'}); if (p >= 0){ const m = S.party[p]; if (m.shiny && !m.chromaStyle){ await say(`${monName(m)} est déjà chromatique de naissance !`); continue; } m.shiny = !m.shiny; m.chromaStyle = 1; await say(m.shiny ? `${monName(m)} arbore ses couleurs chromatiques !` : `${monName(m)} retrouve ses couleurs habituelles.`); } }
     if (e === 3){ if (!STORE){ await say('Rien à restaurer : la version web inclut tout.'); continue; } await IAP.restore(); }
   }
+}
+
+// ====================== MONDE VIVANT 2 : heures, itinérants, baies, artisan, obstacles, Lumidex vivant ======================
+const JOURS = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+
+// ---------- 1. Fréquences selon l'heure et le jour (bonus, jamais exclusif) ----------
+function momentOf(id){
+  const sp = SPECIES[id]; if (!sp) return {};
+  const ts = [sp.t, sp.t2];
+  let fam = id; while (PREVO[fam]) fam = PREVO[fam];
+  let nightEvo = false; for (let i = fam, g = 0; i && g < 5; g++){ const s = SPECIES[i]; if (s.evoCond && s.evoCond.night) nightEvo = true; i = s.evo ? s.evo[1] : 0; }
+  const night = ts.includes('OMB') || ts.includes('COS') || nightEvo;
+  const day = !night && (ts.includes('FEU') || ts.includes('PLA') || ts.includes('AIR') || ts.includes('LUM'));
+  return { night, day, wd: (fam * 3 + 2) % 7 };
+}
+function timeMul(id){
+  const m = momentOf(id), n = (typeof isNight === 'function') && isNight();
+  let k = 1;
+  if (m.night && n) k *= 4; else if (m.day && !n) k *= 2.5;
+  if (new Date().getDay() === m.wd) k *= 3;
+  return k;
+}
+function momentText(id){
+  const m = momentOf(id), o = [];
+  if (m.night) o.push('la nuit'); if (m.day) o.push('le jour');
+  o.push('le ' + JOURS[m.wd]);
+  return 'Plus fréquent ' + o.join(' et ') + '.';
+}
+
+// ---------- 2. Légendaires itinérants ----------
+const ROAMERS = ['Pyrodrake','Givralis','Électryon'].map(n => SPECIES.findIndex(s => s && s.n === n));
+function roamMaps(){ return Object.keys(MAPS).filter(k => { const d = MAPS[k]; return d.wild && d.wild.length && !d.cave && !d.interior && !d.abyss && k !== 'village'; }); }
+function roamMove(){
+  if (!S || !S.roam) return; const L = roamMaps();
+  Object.keys(S.roam).forEach(id => { const r = S.roam[id]; if (r && !r.caught) r.map = L[rnd(L.length)]; });
+}
+async function roamStart(n){
+  const id = n.legend, sp = SPECIES[id];
+  await say([`${sp.n} se dresse devant toi...`, `Il pousse un cri immense et s'envole au loin !`, `${sp.n} parcourt désormais les routes de Lumiterra. Ton Lumidex indique où il se trouve.`]);
+  S.roam = S.roam || {}; S.roam[id] = {lvl: n.lvl || 45, hp: null, map: null}; S.flags['leg' + id] = 1; S.seen[id] = 1;
+  roamMove();
+}
+async function roamEncounter(){
+  if (!S.roam) return false;
+  const id = Object.keys(S.roam).find(k => S.roam[k] && !S.roam[k].caught && S.roam[k].map === M.id);
+  if (!id || Math.random() > 0.3) return false;
+  const r = S.roam[id], m = makeMon(+id, r.lvl);
+  if (r.iv) m.iv = r.iv; else r.iv = m.iv;
+  if (r.hp !== null && r.hp > 0) m.hp = Math.min(r.hp, calcStats(m).hp);
+  busy = true;
+  const res = await runBattle({wild: m, roam: +id});
+  if (res === 'caught'){ r.caught = 1; }
+  else if (res === 'win'){ r.hp = null; await say(`${SPECIES[+id].n} disparaît dans un éclair... Il reprendra des forces et reviendra.`); roamMove(); }
+  else { r.hp = m.hp; roamMove(); }
+  P.noEnc = 3; busy = false; return true;
+}
+const _turnRoam = turn;
+turn = async function(){
+  const res = await _turnRoam();
+  if (!res && B && B.cfg && B.cfg.roam && B.fm.hp > 0 && B.pm && B.pm.hp > 0){ hideDialog(); await bmsg(`${monName(B.fm)} s'enfuit !`, 1000); return 'run'; }
+  return res;
+};
+
+// ---------- 3. Baies et Capsules artisanales ----------
+const BERRIES = {
+  baierouge:{n:'Baie Rouge', c:'#e8443a', ball:'capsardente'}, baiebleue:{n:'Baie Bleue', c:'#3a7ae8', ball:'capsmaree'},
+  baieverte:{n:'Baie Verte', c:'#4ab84a', ball:'capssylve'}, baiejaune:{n:'Baie Jaune', c:'#f0c828', ball:'capsorage'},
+  baienoire:{n:'Baie Noire', c:'#3a2a50', ball:'capsnocturne'}, baieblanche:{n:'Baie Blanche', c:'#f4f4f4', ball:'capsrapide'},
+  baierose:{n:'Baie Rose', c:'#f088b8', ball:'capsniveau'}
+};
+Object.entries(BERRIES).forEach(([k, b]) => ITEMS[k] = {n:b.n, p:40, d:`Une baie à cueillir chaque jour. L'artisan Fargo en fait des Capsules.`, berry:true});
+Object.assign(ITEMS, {
+  capsardente:{n:'Capsule Ardente', p:0, ball:1, types:['FEU','ROC','ACI'], d:'Très efficace sur les créatures Feu, Roche et Acier.'},
+  capsmaree:{n:'Capsule Marée', p:0, ball:1, types:['EAU','GLA'], d:'Très efficace sur les créatures Eau et Glace. Idéale pour la pêche et le Surf.'},
+  capssylve:{n:'Capsule Sylve', p:0, ball:1, types:['PLA','NOR'], d:'Très efficace sur les créatures Plante et Normal.'},
+  capsorage:{n:'Capsule Orage', p:0, ball:1, types:['FOU','AIR','LUM'], d:'Très efficace sur les créatures Foudre, Air et Lumière.'},
+  capsnocturne:{n:'Capsule Nocturne', p:0, ball:1, types:['OMB','COS'], night:true, d:'Très efficace sur les créatures Ombre et Cosmique, et sur toutes les créatures la nuit.'},
+  capsrapide:{n:'Capsule Rapide', p:0, ball:1, quick:true, d:'Très efficace si elle est lancée dès le premier tour. Parfaite contre les créatures qui fuient.'},
+  capsniveau:{n:'Capsule Niveau', p:0, ball:1, level:true, d:'Plus ton Lumi est haut niveau par rapport à la cible, plus elle est efficace.'}
+});
+function ballMult(item, f){
+  const it = ITEMS[item], sp = SPECIES[f.id] || {}; let k = it.ball || 1;
+  if (it.types && (it.types.includes(sp.t) || it.types.includes(sp.t2))) k = Math.max(k, 3.5);
+  if (it.night && isNight()) k = Math.max(k, 3);
+  if (it.quick) k = (B && (B.turnNo || 0) <= 1) ? 5 : 1;
+  if (it.level && B && B.pm){ const r = B.pm.lvl / Math.max(1, f.lvl); k = r >= 4 ? 8 : r >= 2 ? 4 : r > 1 ? 2 : 1; }
+  if (it.ball >= 255) k = 255;
+  return k;
+}
+const _turnCount = turn;
+turn = async function(){ if (B) B.turnNo = (B.turnNo || 0) + 1; return _turnCount(); };
+
+function berryColorFor(mapId){ const ks = Object.keys(BERRIES); let h = 7; for (const ch of mapId) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return ks[h % ks.length]; }
+async function berryTalk(n){
+  S.berryDay = S.berryDay || {};
+  if (S.berryDay[n.bkey] === dayKey()){ await say('Ce buisson a déjà été cueilli. Les baies repousseront demain.'); return; }
+  const q = 1 + rnd(3); S.bag[n.berry] = (S.bag[n.berry] || 0) + q; S.berryDay[n.bkey] = dayKey();
+  await say([`Tu cueilles ${q} ${BERRIES[n.berry].n}${q > 1 ? 's' : ''} !`, 'Elles repousseront demain.']);
+}
+async function artisanTalk(){
+  S.craft = S.craft || null;
+  if (S.craft){
+    if (S.craft.day === dayKey()){ await say(['Fargo : Tes Capsules sont en cours de fabrication.', 'Reviens demain, elles seront prêtes !']); return; }
+    const {ball, q} = S.craft; S.bag[ball] = (S.bag[ball] || 0) + q; S.craft = null;
+    await say([`Fargo : Voilà ta commande !`, `Tu reçois ${q} ${ITEMS[ball].n}${q > 1 ? 's' : ''} !`]);
+  }
+  await say(['Fargo : Je suis artisan capsulier.', 'Apporte-moi des baies : j\'en fais des Capsules adaptées à chaque type de créature.', 'Une baie, une Capsule. Elles sont prêtes le lendemain.']);
+  const have = Object.keys(BERRIES).filter(k => S.bag[k] > 0);
+  if (!have.length){ await say('Fargo : Tu n\'as pas de baies. Il y a des buissons à baies sur presque toutes les routes !'); return; }
+  const opts = have.map(k => ({label:`${BERRIES[k].n} ×${S.bag[k]} → ${ITEMS[BERRIES[k].ball].n}`, sub:ITEMS[BERRIES[k].ball].d})).concat([{label:'Rien pour l\'instant'}]);
+  const c = await menu(opts, {title:'Quelles baies confier ?'});
+  if (c < 0 || c >= have.length){ await say('Fargo : Reviens quand tu veux !'); return; }
+  const k = have[c], q = S.bag[k]; S.bag[k] = 0;
+  S.craft = {ball: BERRIES[k].ball, q, day: dayKey()};
+  await say([`Fargo : ${q} ${BERRIES[k].n}${q > 1 ? 's' : ''}, parfait !`, `Reviens demain chercher tes ${ITEMS[BERRIES[k].ball].n}s.`]);
+}
+
+// ---------- 4. Obstacles de terrain (arbustes, rochers fissurés) ----------
+const OBST = {
+  bush:{n:'arbuste', types:['PLA','ACI'], badge:2, verb:'tranche', need:'une créature Plante ou Acier', after:'L\'arbuste est tranché net !'},
+  rock:{n:'rocher fissuré', types:['ROC','ACI'], badge:3, verb:'brise', need:'une créature Roche ou Acier', after:'Le rocher vole en éclats !'}
+};
+const OBST_LOOT = ['superbonbon','pierrelune','pierresoleil','pierrefoudre','pierreeau','pierrefeu','pierreplante','pierreglace','hypercapsule','totalsoin','superbonbon','charbon','aimant','pierredure'];
+async function obstacleTalk(n){
+  const o = OBST[n.obst];
+  const helper = S.party.find(m => m.hp > 0 && monTypes(m.id).some(t => o.types.includes(t)));
+  if ((S.badges || 0) < o.badge || !helper){
+    await say([`Un ${o.n} bloque le passage.`, (S.badges || 0) < o.badge ? `Il faudra le badge n°${o.badge} pour l'écarter.` : `Il te faudrait ${o.need} dans ton équipe.`]); return;
+  }
+  const c = await menu([{label:`Oui, ${monName(helper)} ${o.verb} l'obstacle`}, {label:'Non'}], {title:`Un ${o.n} bloque le passage. L'écarter ?`});
+  if (c !== 0) return;
+  await say([`${monName(helper)} ${o.verb} le ${o.n} !`, o.after]);
+  S.flags['obs_' + n.okey] = 1; M.npcs = M.npcs.filter(x => x !== n);
+}
+
+// calcul des emplacements (impasses et bords de chemin), une fois par carte
+const PLACE_CACHE = {};
+function placesFor(m){
+  if (PLACE_CACHE[m.id]) return PLACE_CACHE[m.id];
+  const W = m.w, H = m.h, key = (x, y) => y * W + x;
+  const blockedB = (x, y) => { const b = m.buildings.find(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h); return b && !(b.doorX === x && b.doorY === y); };
+  const ok = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !SOLID.has(m.rows[y][x]) && !blockedB(x, y);
+  const taken = new Set(); m.npcs.forEach(n => taken.add(key(n.x, n.y))); (m.signs || []).forEach(s => taken.add(key(s.x, s.y)));
+  Object.keys(m.doors).forEach(d => { const [x, y] = d.split(',').map(Number); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) taken.add(key(x + dx, y + dy)); });
+  const nb = (x, y) => [[1,0],[-1,0],[0,1],[0,-1]].map(([dx, dy]) => [x + dx, y + dy]).filter(([a, b]) => ok(a, b));
+  const edge = (x, y) => x <= 1 || y <= 1 || x >= W - 2 || y >= H - 2;
+  // composante principale
+  const comp = new Int32Array(W * H).fill(-1); let best = -1, bestN = 0, ci = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ if (!ok(x, y) || comp[key(x, y)] >= 0) continue;
+    const st = [[x, y]]; comp[key(x, y)] = ci; let c = 0;
+    while (st.length){ const [a, b] = st.pop(); c++; nb(a, b).forEach(([p, q]) => { if (comp[key(p, q)] < 0){ comp[key(p, q)] = ci; st.push([p, q]); } }); }
+    if (c > bestN){ bestN = c; best = ci; } ci++; }
+  const inMain = (x, y) => ok(x, y) && comp[key(x, y)] === best;
+  // impasses : cellule de degré 1 au bout d'un couloir d'au moins 2 cases
+  const pockets = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+    if (!inMain(x, y) || edge(x, y) || taken.has(key(x, y)) || nb(x, y).length !== 1) continue;
+    const path = [[x, y]]; let prev = [x, y], cur = nb(x, y)[0], bad = false;
+    while (true){ if (edge(cur[0], cur[1]) || taken.has(key(cur[0], cur[1]))){ bad = true; break; }
+      const n2 = nb(cur[0], cur[1]); if (n2.length !== 2 || path.length > 8) break;
+      path.push(cur); const nx = n2.find(([a, b]) => a !== prev[0] || b !== prev[1]); prev = cur; cur = nx; }
+    if (!bad && path.length >= 2){ const o = path[path.length - 1]; pockets.push({reward:[x, y], obst:o, len:path.length}); }
+  }
+  // bord de chemin pour un buisson à baies : retire une case sans couper la carte
+  let berry = null; const hsh = (x, y) => hash(x * 17 + 3, y * 29 + 11);
+  const cand = [];
+  for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++){
+    if (!inMain(x, y) || taken.has(key(x, y)) || m.rows[y][x] === 'h') continue;
+    const n = nb(x, y); if (n.length < 2 || n.length > 3) continue;
+    const solidN = 4 - n.length; if (!solidN) continue;
+    cand.push([x, y, hsh(x, y)]);
+  }
+  cand.sort((a, b) => a[2] - b[2]);
+  for (const [x, y] of cand.slice(0, 40)){
+    // connectivité préservée ?
+    const n = nb(x, y), seen = new Set([key(x, y), key(n[0][0], n[0][1])]), st = [n[0]];
+    while (st.length){ const [a, b] = st.pop(); nb(a, b).forEach(([p, q]) => { const k = key(p, q); if (!seen.has(k)){ seen.add(k); st.push([p, q]); } }); }
+    if (seen.size - 1 === bestN - 1){ berry = [x, y]; break; }
+  }
+  pockets.sort((a, b) => b.len - a.len || hsh(a.reward[0], a.reward[1]) - hsh(b.reward[0], b.reward[1]));
+  return PLACE_CACHE[m.id] = {pocket: pockets[0] || null, berry};
+}
+function drawBush(c, x, y){
+  c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(x + 8, y + 14, 7, 2.2, 0, 0, 7); c.fill();
+  [[8,7,6,'#2f7a32'],[4,10,4.5,'#3a8a3a'],[12,10,4.5,'#3a8a3a'],[8,10,5,'#4aa04a']].forEach(([a, b, r, col]) => { c.fillStyle = col; c.beginPath(); c.arc(x + a, y + b, r, 0, 7); c.fill(); });
+  c.strokeStyle = '#1e5020'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(x + 5, y + 6); c.lineTo(x + 11, y + 12); c.moveTo(x + 11, y + 6); c.lineTo(x + 5, y + 12); c.stroke();
+}
+function drawCrackRock(c, x, y){
+  c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(x + 8, y + 14, 7, 2.2, 0, 0, 7); c.fill();
+  const g = c.createLinearGradient(0, y + 2, 0, y + 14); g.addColorStop(0, '#b8a890'); g.addColorStop(1, '#6a5a48');
+  c.fillStyle = g; c.beginPath(); c.moveTo(x + 2, y + 13); c.lineTo(x + 3, y + 5); c.lineTo(x + 8, y + 2); c.lineTo(x + 13, y + 4); c.lineTo(x + 14, y + 13); c.closePath(); c.fill();
+  c.strokeStyle = '#3a2e22'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(x + 8, y + 3); c.lineTo(x + 7, y + 7); c.lineTo(x + 9, y + 9); c.lineTo(x + 7, y + 13); c.moveTo(x + 9, y + 9); c.lineTo(x + 12, y + 10); c.stroke();
+}
+function drawBerryBush(c, x, y, col, ripe){
+  c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(x + 8, y + 14, 6, 2, 0, 0, 7); c.fill();
+  c.fillStyle = '#6a4a2a'; c.fillRect(x + 7, y + 9, 2, 5);
+  [[8,6,5.5,'#3d8f3d'],[4.5,8.5,4,'#348534'],[11.5,8.5,4,'#348534']].forEach(([a, b, r, cl]) => { c.fillStyle = cl; c.beginPath(); c.arc(x + a, y + b, r, 0, 7); c.fill(); });
+  if (ripe) [[5,6],[10,5],[8,9],[12,9],[4,10]].forEach(([a, b]) => { c.fillStyle = col; c.beginPath(); c.arc(x + a, y + b, 1.5, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,0.7)'; c.fillRect(x + a - 0.8, y + b - 0.9, 0.7, 0.7); });
+}
+
+const _extraNpcsMonde = extraNpcs;
+extraNpcs = function(m){
+  _extraNpcsMonde(m);
+  if (m.interior || (m.def && m.def.abyss) || !S) return;
+  const pl = placesFor(m);
+  // obstacle + trésor caché
+  if (pl.pocket && m.id !== 'bourg'){
+    const okey = m.id, kind = (m.cave || ['mont','desert','volcano'].includes(m.def.biome) || m.id === 'mont') ? 'rock' : 'bush';
+    const [rx, ry] = pl.pocket.reward, [ox, oy] = pl.pocket.obst;
+    if (!S.flags['obs_' + okey]) m.npcs.push({x:ox, y:oy, sx:ox, sy:oy, dir:'d', look:'obst', obst:kind, okey, draw: kind === 'rock' ? drawCrackRock : drawBush});
+    const fl = 'obsLoot_' + okey; let h = 0; for (const ch of okey) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    if (!S.flags[fl]) m.npcs.push({x:rx, y:ry, sx:rx, sy:ry, dir:'d', look:'item', itemBall: OBST_LOOT[h % OBST_LOOT.length], flag: fl, show: S => !S.flags[fl]});
+  }
+  // buisson à baies
+  if (pl.berry && !m.cave){
+    const [bx, by] = pl.berry, berry = berryColorFor(m.id), bkey = m.id;
+    m.npcs.push({x:bx, y:by, sx:bx, sy:by, dir:'d', look:'berry', berry, bkey, draw:(c, x, y) => drawBerryBush(c, x, y, BERRIES[berry].c, !(S.berryDay && S.berryDay[bkey] === dayKey()))});
+  }
+  // l'artisan capsulier en ville 2
+  if (m.id === 'ville2' && pl.artisan !== false){
+    const spot = artisanSpot(m); if (spot) m.npcs.push({x:spot[0], y:spot[1], sx:spot[0], sy:spot[1], dir:'d', look:'old', role:'artisan', name:'Fargo'});
+  }
+};
+function artisanSpot(m){
+  const c = m.buildings.find(b => b.k === 'shop') || m.buildings.find(b => b.k === 'center'); if (!c) return null;
+  const free = (x, y) => !SOLID.has(m.rows[y] && m.rows[y][x]) && !m.npcs.some(n => n.x === x && n.y === y) && !m.buildings.some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) && m.rows[y][x] !== 'h';
+  for (const [dx, dy] of [[-1,1],[c.w,1],[-1,0],[c.w,0],[-2,1],[c.w+1,1]]){ const x = c.x + dx, y = c.y + c.h - 1 + dy - 1; if (free(x, y) && !(x === c.doorX && y === c.doorY + 1)) return [x, y]; }
+  return null;
+}
+const _talkHookMonde = talkHook;
+talkHook = async function(n){
+  if (n.look === 'obst'){ await obstacleTalk(n); return true; }
+  if (n.look === 'berry'){ await berryTalk(n); return true; }
+  if (n.role === 'artisan'){ n.dir = OPP[P.dir]; await artisanTalk(); return true; }
+  if (n.legend && ROAMERS.includes(n.legend) && !(S.roam && S.roam[n.legend])){ await roamStart(n); M.npcs = M.npcs.filter(x => x !== n); return true; }
+  return _talkHookMonde(n);
+};
+const _gotoMapMonde = gotoMap;
+gotoMap = function(id, x, y, dir){ const prev = M && M.id; const r = _gotoMapMonde(id, x, y, dir); if (prev && prev !== id && !id.endsWith('_in')) roamMove(); return r; };
+const _stepHooksMonde = stepHooks;
+stepHooks = async function(){
+  if (await _stepHooksMonde()) return true;
+  const t = tileAt(P.x, P.y);
+  if (t === 'h' && S.roam && !(S.repel > 0) && aliveCount() && Math.random() < 0.035) return await roamEncounter();
+  return false;
+};
+
+// ---------- 5. Lumidex vivant ----------
+function habitatsOf(id){
+  const out = new Set(), nm = k => (MAPS[k] && MAPS[k].name) || k;
+  Object.keys(MAPS).forEach(k => { const d = MAPS[k]; if (d.abyss) return; if ((d.wild || []).some(w => w[0] === id)) out.add(nm(k) + (d.cave ? ' (grotte)' : ' (herbes)')); });
+  Object.keys(FISH).forEach(k => { if (FISH[k].list.some(w => w[0] === id)) out.add(nm(k) + ' (pêche)'); });
+  Object.keys(SURF_WILD).forEach(k => { if (SURF_WILD[k].list.some(w => w[0] === id)) out.add(nm(k) + ' (surf)'); });
+  if (typeof ARCH_WILD1 !== 'undefined' && ARCH_WILD1.concat(ARCH_WILD2).some(w => w[0] === id)) out.add('Archipel');
+  return [...out];
+}
+function dexExtra(id){
+  const sp = SPECIES[id], o = [];
+  if (S.roam && S.roam[id] && !S.roam[id].caught){ const r = S.roam[id]; o.push(`<b>Itinérant</b> — en ce moment : ${(MAPS[r.map] && MAPS[r.map].name) || '?'}${r.hp !== null ? ' (blessé)' : ''}`); }
+  if (!sp.leg){
+    const h = habitatsOf(id);
+    o.push(h.length ? 'Où le trouver : ' + h.slice(0, 5).join(', ') + (h.length > 5 ? '…' : '') : (PREVO[id] ? 'Obtenu par évolution.' : 'Introuvable à l\'état sauvage (œufs, échanges, Abysses).'));
+    if (h.length) o.push(momentText(id));
+  }
+  if (S.caught[id]){ const e = evoText(id); if (e) o.push('<i>' + e + '</i>'); }
+  return o.length ? '<br>' + o.join('<br>') : '';
 }
 
 // ====================== LUMITERRA — LANCEMENT ======================
