@@ -3309,68 +3309,89 @@ Object.keys(SPAWN).forEach(k => { const m = MAPS[k]; if (!m) return; const [x,y]
 BUILD_SIZE.tour = BUILD_SIZE.tour || [6,4]; BUILD_SIZE.autel = BUILD_SIZE.autel || [5,3];
 // Générateur de grande ville : 48 × 32, avenues, place à fontaine, quartiers, parc, nombreuses maisons habitées.
 function genCity(spec){
-  const W = 48, H = 32, g = [], r = srand(spec.seed || 7);
-  for (let y = 0; y < H; y++) g.push(new Array(W).fill('.'));
-  const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) g[y][x] = c; };
-  const get = (x, y) => (x >= 0 && y >= 0 && x < W && y < H) ? g[y][x] : 'T';
+  const L = spec.layout || {}, W = L.w || 48, H = L.h || 32, g = [], r = srand(spec.seed || 7);
+  const occ = Array.from({length:H}, () => Array(W).fill(0));
+  for (let y = 0; y < H; y++) g.push(new Array(W).fill(L.ground || '.'));
+  const set = (x, y, c) => { if (x > 0 && y > 0 && x < W - 1 && y < H - 1) g[y][x] = c; };
+  const reserve = (x0, y0, x1, y1) => { for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) occ[y][x] = 1; };
   const edgeCh = spec.biome === 'desert' ? 'C' : 'T';
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x === 0 || y === 0 || x === W - 1 || y === H - 1) g[y][x] = edgeCh;
-  for (let x = 1; x < W - 1; x++){ if (r() < 0.45) set(x, 1, edgeCh); if (r() < 0.45) set(x, H - 2, edgeCh); }
-  for (let y = 1; y < H - 1; y++){ if (r() < 0.45) set(1, y, edgeCh); if (r() < 0.45) set(W - 2, y, edgeCh); }
-  const MX = 23, HY = 12, HY2 = 22, HY3 = 29, VX1 = 12, VX2 = 35;
-  for (let x = 1; x < W - 1; x++){ set(x, HY, ','); set(x, HY + 1, ','); }
-  for (let x = 2; x < W - 2; x++){ set(x, HY2, ','); set(x, HY3, ','); }
-  for (let y = 1; y < H - 1; y++){ set(MX, y, ','); set(MX + 1, y, ','); }
-  for (let y = HY; y <= HY3; y++){ set(VX1, y, ','); set(VX2, y, ','); }
-  if (spec.exits.n) set(MX, 0, ',');
-  if (spec.exits.s) set(MX, H - 1, ',');
-  if (spec.exits.w) set(0, HY, ',');
-  if (spec.exits.e) set(W - 1, HY, ',');
-  // place centrale avec fontaine
-  for (let y = 15; y <= 20; y++) for (let x = 18; x <= 29; x++) set(x, y, ',');
-  for (let y = 17; y <= 18; y++) for (let x = 22; x <= 25; x++) set(x, y, '~');
-  // emplacements libres par bande (x de début, x de fin)
-  const BANDS = { n:{bottom:HY - 2, street:HY, blocks:[[2, 11], [13, 22], [25, 34], [36, 45]]},
-                  m:{bottom:HY2 - 2, street:HY2, blocks:[[2, 11], [13, 17], [30, 34], [36, 45]]},
-                  s:{bottom:HY3 - 1, street:HY3, blocks:[[2, 11], [25, 34]]} };
-  Object.values(BANDS).forEach(b => b.cur = b.blocks.map(bl => bl[0]));
+  for (let x = 1; x < W - 1; x++){ if (r() < 0.45) g[1][x] = edgeCh; if (r() < 0.45) g[H - 2][x] = edgeCh; }
+  for (let y = 1; y < H - 1; y++){ if (r() < 0.45) g[y][1] = edgeCh; if (r() < 0.45) g[y][W - 2] = edgeCh; }
+  const MX = L.mx || 23, ST = L.streets || [12, 22, 29], HY = ST[0], VS = L.verticals || [], last = ST[ST.length - 1];
+  // rues
+  ST.forEach((y, k) => { for (let x = 1; x < W - 1; x++){ g[y][x] = ','; if (k === 0) g[y + 1][x] = ','; } });
+  for (let y = 1; y < H - 1; y++){ g[y][MX] = ','; g[y][MX + 1] = ','; }
+  VS.forEach(x => { for (let y = HY; y <= last; y++) g[y][x] = ','; });
+  [MX, MX + 1].forEach(x => { for (let y = 0; y < H; y++) occ[y][x] = 1; });
+  VS.forEach(x => { for (let y = HY; y <= last; y++) occ[y][x] = 1; });
+  ST.forEach((y, k) => { for (let x = 0; x < W; x++){ occ[y][x] = 1; if (k === 0) occ[y + 1][x] = 1; } });
+  // canaux (avec ponts aux croisements)
+  (L.canals || []).forEach(cn => {
+    if (cn.dir === 'v') for (let y = cn.from || 2; y <= (cn.to || H - 3); y++) for (let x = cn.at; x < cn.at + (cn.w || 2); x++){ if (g[y][x] !== ',') g[y][x] = '~'; occ[y][x] = 1; }
+    else for (let x = cn.from || 2; x <= (cn.to || W - 3); x++) for (let y = cn.at; y < cn.at + (cn.w || 2); y++){ if (g[y][x] !== ',') g[y][x] = '~'; occ[y][x] = 1; }
+  });
+  // place
+  const P = L.plaza;
+  if (P){
+    for (let y = P.cy - P.ry; y <= P.cy + P.ry; y++) for (let x = P.cx - P.rx; x <= P.cx + P.rx; x++){
+      const inside = P.shape === 'round' ? ((x - P.cx) / (P.rx + 0.5)) ** 2 + ((y - P.cy) / (P.ry + 0.5)) ** 2 <= 1 : true;
+      if (inside){ set(x, y, ','); occ[y][x] = 1; }
+    }
+    reserve(P.cx - P.rx - 1, P.cy - P.ry - 1, P.cx + P.rx + 1, P.cy + P.ry + 1);
+    const c = P.center || 'fountain';
+    if (c === 'fountain') for (let y = P.cy - 1; y <= P.cy; y++) for (let x = P.cx - 1; x <= P.cx + 1; x++) set(x, y, '~');
+    if (c === 'pond') for (let y = P.cy - P.ry + 2; y <= P.cy + P.ry - 2; y++) for (let x = P.cx - P.rx + 2; x <= P.cx + P.rx - 2; x++){ if (((x - P.cx) / (P.rx - 1.5)) ** 2 + ((y - P.cy) / (P.ry - 1.5)) ** 2 <= 1) set(x, y, '~'); }
+    if (c === 'garden') for (let y = P.cy - 1; y <= P.cy + 1; y++) for (let x = P.cx - 2; x <= P.cx + 2; x++) set(x, y, (x === P.cx && y === P.cy) ? edgeCh : 'f');
+    if (c === 'statue'){ set(P.cx, P.cy, '#'); [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dx, dy]) => set(P.cx + dx * 2, P.cy + dy * 2, 'f')); }
+  }
+  // zones spéciales : [x0,y0,x1,y1,type]
+  (L.zones || []).forEach(([x0, y0, x1, y1, kind]) => {
+    reserve(x0 - 1, y0 - 1, x1 + 1, y1 + 1);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++){
+      if (g[y][x] === ',') continue; const h = hash(x * 11 + 3, y * 13 + (spec.seed || 1));
+      const ch = kind === 'roc' ? (h < 0.3 ? '#' : h < 0.4 ? 'f' : '.') : kind === 'eau' ? '~' : kind === 'lac' ? (((x - (x0 + x1) / 2) / ((x1 - x0) / 2 + 0.5)) ** 2 + ((y - (y0 + y1) / 2) / ((y1 - y0) / 2 + 0.5)) ** 2 < 0.8 ? '~' : 'f')
+        : kind === 'parc' ? (h < 0.22 ? edgeCh : h < 0.55 ? 'f' : '.') : kind === 'foret' ? (h < 0.55 ? edgeCh : h < 0.7 ? 'f' : '.') : kind === 'dunes' ? (h < 0.2 ? 'C' : h < 0.3 ? '#' : 'd') : kind === 'quai' ? (y >= y1 - 1 ? '~' : 'd') : '.';
+      set(x, y, ch);
+    }
+  });
+  // bandes de bâtiments : au-dessus de chaque rue
+  const bands = ST.map((s, k) => ({street:s, bottom:s - 2, top:(k === 0 ? 2 : ST[k - 1] + 2)}));
   const buildings = [];
+  const fits = (x, y0, bw, bh) => { if (x < 2 || x + bw > W - 2) return false; for (let y = y0 - 1; y <= y0 + bh; y++) for (let xx = x - 1; xx <= x + bw; xx++){ if (y < 1 || y >= H - 1) return false; if (occ[y][xx] && !(y === y0 + bh)) return false; } return true; };
+  let rot = 0;
   const place = (b) => {
-    const [bw, bh] = BUILD_SIZE[b.k];
-    for (const band of (b.band ? [b.band] : ['n', 'm', 's'])){
-      const B = BANDS[band];
-      for (let i = 0; i < B.blocks.length; i++){
-        if (B.cur[i] + bw - 1 > B.blocks[i][1]) continue;
-        b.x = B.cur[i]; b.y = B.bottom - bh + 1; B.cur[i] += bw + 1; buildings.push(b);
+    const [bw, bh] = BUILD_SIZE[b.k], order = b.band === 'n' ? [0] : b.band === 's' ? [bands.length - 1] : bands.map((_, k) => (k + rot) % bands.length);
+    if (!b.band) rot++;
+    for (const k of order){
+      const B = bands[k], y0 = B.bottom - bh + 1; if (y0 < B.top) continue;
+      const xs = []; for (let x = 2; x < W - 2; x++) xs.push(x);
+      if (L.mirror) xs.reverse();
+      for (const x of xs){
+        if (!fits(x, y0, bw, bh)) continue;
+        b.x = x; b.y = y0; buildings.push(b);
         const dx = b.x + ((b.k === 'lab' || b.k === 'center' || b.k === 'gym' || b.k === 'ligue' || b.k === 'tour' || b.k === 'autel') ? 2 : 1);
-        for (let y = B.bottom + 1; y <= B.street; y++) set(dx, y, ',');
+        for (let y = y0; y < y0 + bh; y++) for (let xx = x; xx < x + bw; xx++){ occ[y][xx] = 1; if (g[y][xx] !== ',') g[y][xx] = '.'; }
+        for (let xx = x - 1; xx <= x + bw; xx++){ if (occ[y0 - 1]) occ[y0 - 1][xx] = 1; }
+        for (let y = y0 + bh; y <= B.street; y++){ g[y][dx] = ','; occ[y][dx] = 1; }
         return true;
       }
     }
+    if (b.band){ delete b.band; return place(b); }
     return false;
   };
-  spec.buildings.forEach(b => place(b));
-  // parc (sud, centre)
-  for (let y = 24; y <= 27; y++) for (let x = 14; x <= 21; x++){ const h = hash(x * 7, y * 3 + (spec.seed || 1)); set(x, y, h < 0.22 ? edgeCh : h < 0.55 ? 'f' : '.'); }
-  if (spec.pond) for (let y = 25; y <= 26; y++) for (let x = 15; x <= 18; x++) set(x, y, '~');
-  // quartier thématique (sud-est)
-  for (let y = 24; y <= 27; y++) for (let x = 37; x <= 45; x++){
-    const h = hash(x * 11, y * 13 + (spec.seed || 1));
-    if (spec.theme === 'roc') set(x, y, h < 0.3 ? '#' : h < 0.4 ? 'f' : '.');
-    else if (spec.theme === 'port') set(x, y, y >= 25 ? '~' : '.');
-    else if (spec.theme === 'desert') set(x, y, h < 0.25 ? 'C' : h < 0.35 ? '#' : 'd');
-    else if (spec.theme === 'lac') set(x, y, (y === 25 || y === 26) && x > 38 && x < 44 ? '~' : h < 0.3 ? 'f' : '.');
-    else set(x, y, h < 0.4 ? 'f' : h < 0.5 ? edgeCh : '.');
-  }
-  for (let i = 0; i < 90; i++){ const x = 2 + Math.floor(r() * (W - 4)), y = 2 + Math.floor(r() * (H - 4)); if (g[y][x] === '.') g[y][x] = r() < 0.8 ? (spec.biome === 'desert' ? 'd' : 'f') : edgeCh; }
+  spec.buildings.forEach(b => { if (!place(b)) console.warn('bâtiment non placé', b.k, b.id); });
+  // fleurs et arbres d'agrément
+  for (let i = 0; i < (L.decor || 90); i++){ const x = 2 + Math.floor(r() * (W - 4)), y = 2 + Math.floor(r() * (H - 4)); if (!occ[y][x] && (g[y][x] === '.' || g[y][x] === L.ground)) g[y][x] = r() < 0.78 ? (spec.biome === 'desert' ? 'd' : 'f') : edgeCh; }
   buildings.forEach(b => { const [bw, bh] = BUILD_SIZE[b.k]; for (let y = b.y - 1; y <= b.y + bh; y++) for (let x = b.x - 1; x <= b.x + bw; x++){ if (y <= 0 || x <= 0 || y >= H - 1 || x >= W - 1) continue; const c = g[y][x]; if (c === edgeCh || c === '#' || c === 'C') g[y][x] = '.'; } });
-  set(20, HY - 1, 's');
-  // sorties : couloir libre sur 2 cases
-  if (spec.exits.n){ set(MX, 1, ','); }
-  if (spec.exits.s){ set(MX, H - 2, ','); }
-  if (spec.exits.w){ set(1, HY, ','); }
-  if (spec.exits.e){ set(W - 2, HY, ','); }
-  return {rows: g.map(row => row.join('')), buildings, W, H, MX, HY, exitAt:{n:[MX, 1], s:[MX, H - 2], w:[1, HY], e:[W - 2, HY]}, set};
+  const ex = spec.exits;
+  if (ex.n){ g[0][MX] = ','; g[1][MX] = ','; }
+  if (ex.s){ g[H - 1][MX] = ','; g[H - 2][MX] = ','; for (let y = last; y < H - 1; y++) g[y][MX] = ','; }
+  if (ex.w){ g[HY][0] = ','; g[HY][1] = ','; }
+  if (ex.e){ g[HY][W - 1] = ','; g[HY][W - 2] = ','; }
+  // panneau
+  const sx = MX - 2, sy = HY - 1; g[sy][sx] = 's';
+  return {rows: g.map(row => row.join('')), buildings, W, H, MX, HY, streets:ST, sign:[sx, sy], exitAt:{n:[MX, 1], s:[MX, H - 2], w:[1, HY], e:[W - 2, HY]}, set};
 }
 
 const CITY_NPC_LOOKS = ['boy', 'girl', 'old', 'worker', 'clerk', 'mystic'];
@@ -3385,12 +3406,10 @@ function defineCity(id, spec){
     for (let k = 1; k < cells.length; k++){ if (cells[k] === cells[k - 1] + 1) cur.push(cells[k]); else { runs.push(cur); cur = [cells[k]]; } } runs.push(cur);
     const mids = runs.map(r => r[Math.floor((r.length - 1) / 2)]); return mids.reduce((a, b) => Math.abs(b - near) < Math.abs(a - near) ? b : a);
   };
-  // anciennes sorties → cibles
   const OPP = {n:'s', s:'n', w:'e', e:'w'};
   const oldLinks = (old.links || []).map(l => { const oPos = edgeRun(old.rows, l.side, (l.side === 'n' || l.side === 's') ? oW / 2 : oH / 2); return {side:l.side, to:l.to, target:oPos + l.d, cond:l.cond, msg:l.msg}; });
   const exits = {}; oldLinks.forEach(l => exits[l.side] = 1);
   const res = genCity(Object.assign({}, spec, {exits, biome: old.biome}));
-  // PNJ : portiers placés sur les sorties, les autres replacés à l'échelle
   const npcs = [];
   (old.npcs || []).forEach(n0 => {
     const n = Object.assign({}, n0);
@@ -3403,25 +3422,33 @@ function defineCity(id, spec){
     } else { n.x = Math.round(n.x * res.W / oW); n.y = Math.round(n.y * res.H / oH); }
     npcs.push(n);
   });
-  (spec.walkers || []).forEach((t, i) => { const spots = [[19, 16], [28, 19], [8, 14], [40, 23], [16, 23], [30, 14], [6, 21]]; const [x, y] = spots[i % spots.length]; npcs.push({x, y, look:CITY_NPC_LOOKS[(i * 3 + id.length) % CITY_NPC_LOOKS.length], dir:'d', wander:true, text:t}); });
-  const rows = res.rows.map((r, y) => r.split('').map((c, x) => c).join(''));
-  const signs = [{x:20, y:res.HY - 1, text:(old.signs && old.signs[0] && old.signs[0].text) || [old.name]}];
-  MAPS[id] = Object.assign({}, old, {rows: res.rows.slice(), buildings: res.buildings, signs, npcs});
-  // re-génère les lignes après modifications des portiers
-  MAPS[id].rows = (() => { const g = res.rows.map(r => r.split('')); npcs.forEach(n => { if (g[n.y] && ['T','C','#'].includes(g[n.y][n.x])) g[n.y][n.x] = '.'; }); return g.map(r => r.join('')); })();
+  (spec.walkers || []).forEach((t, i) => { const y = res.streets[i % res.streets.length] + (i % 2 ? 1 : -1), x = 4 + ((i * 13 + 5) % (res.W - 8)); npcs.push({x, y, look:CITY_NPC_LOOKS[(i * 3 + id.length) % CITY_NPC_LOOKS.length], dir:'d', wander:true, text:t}); });
+  const signs = [{x:res.sign[0], y:res.sign[1], text:(old.signs && old.signs[0] && old.signs[0].text) || [old.name]}];
+  MAPS[id] = Object.assign({}, old, {rows: res.rows.slice(), buildings: res.buildings, signs, npcs, mx: res.MX});
+  MAPS[id].rows = (() => { const g = res.rows.map(r => r.split('')); g.forEach((row, y) => row.forEach((c, x) => { if (c === 'h') row[x] = 'f'; })); return g.map(r => r.join('')); })();
   delete MAPS[id].wild;
-  // liaisons recalculées
   oldLinks.forEach(l => {
     const T = MAPS[l.to]; if (!T || !T.rows) return;
     const tPos = edgeRun(T.rows, OPP[l.side], l.target), myPos = (l.side === 'n' || l.side === 's') ? res.MX : res.HY;
     linkMaps(id, l.side, myPos, l.to, tPos, l.cond, l.msg);
   });
-  const c0 = res.buildings[0]; SPAWN[id] = [c0.x + 2, res.HY];
+  const c0 = res.buildings[0]; SPAWN[id] = [c0.x + 2, c0.y + BUILD_SIZE[c0.k][1]];
   return res;
 }
 
 // maisons : [nom, apparence, répliques, option]  option : {gift, giftOne} | {heal:true}
 const mkHouses = (town, list) => list.map(([name, look, text, opt], i) => ({k:'house', id:town + 'h' + i, npc:Object.assign({name, look, text}, opt && opt.gift ? {gift:opt.gift, giftFlag:town + '_g' + i, giftOne:!!opt.one} : {}, opt && opt.heal ? {heal:true} : {})}));
+const LAYOUTS = {
+ ville1:{w:54, h:34, mx:26, streets:[12,22,30], verticals:[13,40], plaza:{cx:26, cy:17, rx:5, ry:2, shape:'square', center:'fountain'}, zones:[[15,25,22,28,'parc'],[43,25,51,28,'roc']]},
+ ville2:{w:52, h:34, mx:30, streets:[10,19,27], verticals:[14,43], mirror:1, plaza:{cx:22, cy:15, rx:4, ry:2, shape:'round', center:'statue'}, zones:[[2,29,27,31,'quai'],[33,29,49,31,'quai'],[45,21,49,25,'eau']]},
+ ville3:{w:46, h:34, mx:15, streets:[9,18,27], verticals:[30,38], plaza:{cx:34, cy:13, rx:3, ry:2, shape:'square', center:'garden'}, zones:[[3,29,12,31,'parc'],[18,29,30,31,'roc']], decor:60},
+ ville4:{w:50, h:34, mx:25, streets:[12,22,30], verticals:[10,40], mirror:1, plaza:{cx:25, cy:17, rx:6, ry:3, shape:'round', center:'pond'}, zones:[[2,2,8,8,'foret'],[42,2,47,8,'foret'],[2,24,7,28,'foret'],[43,24,47,28,'parc']], decor:130},
+ ville5:{w:46, h:36, mx:22, streets:[10,20,30], verticals:[8,36], ground:'d', plaza:{cx:22, cy:15, rx:7, ry:3, shape:'round', center:'pond'}, zones:[[2,32,20,33,'dunes'],[26,32,43,33,'dunes'],[38,22,43,28,'dunes']], decor:40},
+ ville6:{w:48, h:34, mx:12, streets:[11,21,29], verticals:[26,36], plaza:{cx:31, cy:16, rx:3, ry:2, shape:'square', center:'statue'}, zones:[[2,23,9,27,'lac'],[38,23,41,27,'foret']], decor:70},
+ ville7:{w:50, h:36, mx:24, streets:[11,22,31], verticals:[], mirror:1, canals:[{dir:'v', at:38, w:2, from:12, to:33},{dir:'h', at:17, w:2, from:2, to:20}], plaza:{cx:30, cy:27, rx:3, ry:2, shape:'round', center:'fountain'}, zones:[[42,25,47,29,'lac']], decor:70},
+ ville8:{w:54, h:36, mx:26, streets:[12,24,32], verticals:[11,41], plaza:{cx:26, cy:18, rx:6, ry:3, shape:'round', center:'fountain'}, zones:[[44,27,51,29,'parc']], decor:80},
+ archipel:{w:46, h:32, mx:18, streets:[11,21,28], verticals:[34], mirror:1, plaza:{cx:27, cy:16, rx:3, ry:2, shape:'round', center:'fountain'}, zones:[[37,13,43,27,'quai'],[2,30,15,30,'quai']]}
+};
 const CITIES = {
  ville1:{theme:'roc', pond:true, seed:31, houses:[
   ['Tailleuse de pierre','girl',['Je taille la pierre depuis que je suis petite.','Tiens, une Pierre Dure : fais-la tenir à une créature Roche, ses attaques seront plus fortes.'],{gift:'pierredure', one:1}],
@@ -3513,7 +3540,7 @@ Object.entries(CITIES).forEach(([id, c]) => {
   if (id === 'ville8' && !keep.some(b => b.k === 'tour')) keep.push({k:'tour', band:'s'});
   keep.forEach(b => { if (b.k === 'gym' || b.k === 'shop') b.band = 'n'; });
   const houses = mkHouses(id, c.houses).map((h, i) => Object.assign(h, {band: i < 2 ? 'n' : undefined}));
-  defineCity(id, {theme:c.theme, pond:c.pond, seed:c.seed, buildings: keep.concat(houses), walkers:c.walkers});
+  defineCity(id, {layout:LAYOUTS[id], seed:c.seed, buildings: keep.concat(houses), walkers:c.walkers});
 });
 
 // ---------- Route 1 agrandie ----------
@@ -3527,7 +3554,7 @@ Object.entries(CITIES).forEach(([id, c]) => {
     ]),
     items:['potion', 'capsule', 'repousse', 'superpotion', 'capsule', 'baieverte'], branches:7, lakes:3, grass:42, sign:['Route 1', 'Nord : Cité-Galet. Sud : Bourg-Aurore.']});
   linkMaps('bourg', 'n', 8, 'route1', 20);
-  linkMaps('route1', 'n', 20, 'ville1', 23);
+  linkMaps('route1', 'n', 20, 'ville1', MAPS.ville1.mx || 23);
   MAPS.bourg.links.forEach(l => { if (l.to === 'route1'){ l.cond = S => S.flags.starter; l.msg = 'Le Professeur Chêneclair t\'attend dans son labo, juste à côté !'; } });
   SPAWN.route1 = [21, 50];
 })();
@@ -4201,7 +4228,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '43 · 8 déc. 16:29';
+const GAME_VERSION = '44 · 8 déc. 16:36';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -5737,6 +5764,7 @@ async function runBattle(cfg){
   inBattle = true; busy = true; FX.length = 0;
   const trainer = cfg.trainer;
   const foeTeam = trainer ? (trainer.mons ? trainer.mons : trainer.team.map(([id,l,it]) => { const m = makeMon(id,l); if (it) m.item = it; return m; })) : [cfg.wild];
+  if (trainer && !cfg.challenge && !(M.def && M.def.abyss && typeof ABYSS_GOD !== 'undefined' && M.def.abyss.floor >= ABYSS_GOD)) foeTeam.forEach(m => { m.shiny = Math.random() < 1/4096; delete m.variant; });
   B = { cfg, trainer, foeTeam, fi:0, pm:null, fm:foeTeam[0], stages:{p:{atk:0,def:0,vit:0}, f:{atk:0,def:0,vit:0}},
         disp:{p:0, f:0}, show:{p:false, f:true}, off:{p:0, f:0}, blink:{p:false, f:false}, flash:{p:0,f:0}, faint:{p:0,f:0}, shake:0, last:performance.now(), ball:null, part:new Set(), runs:0,
         bg: M.cave ? 'cave' : M.interior ? 'gym' : 'grass', intro:1, potions: trainer ? (trainer.potions||0) : 0, smart: !!(trainer && (cfg.gym || cfg.champion || cfg.boss || cfg.tower || cfg.challenge || trainer.smart)), swCD:0, torche:{p:0,f:0}, survived:{} };
@@ -7566,7 +7594,7 @@ const SURF_WILD = {};
   SURF_WILD.mer = {lv:[40,46], list:[['Poissonor',10],['Méduroi',8],['Murénor',5],['Récifor',6],['Manchoroi',6],['Dragocarpe',2],['Loutrin',6]].map(([n,w]) => [sid(n), w]).filter(w => w[0] > 0)};
   FISH.mer = {lv:[42,48], list:[['Poissonor',8],['Dragocarpe',4],['Méduroi',5],['Murénor',5]].map(([n,w]) => [sid(n), w]).filter(w => w[0] > 0)};
   // passage au sud de Port-Écume
-  { const V = MAPS.ville2, Wv = V.rows[0].length, cx = Wv >= 40 ? 23 : 10;
+  { const V = MAPS.ville2, Wv = V.rows[0].length, cx = V.mx || (Wv >= 40 ? 23 : 10);
     V.rows = V.rows.map((row, y) => y >= V.rows.length - (Wv >= 40 ? 2 : 1) ? row.slice(0, cx - 1) + '~~~' + row.slice(cx + 2) : row);
     linkMaps('ville2', 's', cx, 'mer', 10); }
   SPAWN.mer = [21, 20];
@@ -7772,7 +7800,7 @@ async function adminDeep(){
   trainers.forEach(t => { R2[t.y][t.x] = '~'; delete CUR[t.x + ',' + t.y]; });
   MAPS.mer = Object.assign({}, old, {rows: R2.map(r => r.join('')), npcs, trainers, signs:[{x:sx, y:sy, text:['Mer d\'Écume — Île du Phare', 'Nord : Port-Écume. Attention aux courants !']}], currents: CUR});
   MAPS.mer.rows = MAPS.mer.rows.map((row, y) => y === sy ? row.slice(0, sx) + 's' + row.slice(sx + 1) : row);
-  linkMaps('ville2', 's', 23, 'mer', 40);
+  linkMaps('ville2', 's', MAPS.ville2.mx || 23, 'mer', 40);
   SPAWN.mer = free(40, 32);
 })();
 
@@ -7867,7 +7895,7 @@ talkHook = async function(n){
     ['Tisserand de voiles','worker',['Les voiles de Port-Corail sont tissées avec du fil de soie de Tisseuse. Très solide !']],
     ['Mousse curieux','boy',['Tu as vu l\'épave de la Mer d\'Écume ? On dit qu\'elle transportait une fresque !']]
   ]);
-  defineCity('archipel', {theme:'port', pond:true, seed:39, buildings: keep.concat(houses), walkers:[['Port-Corail, le port caché de l\'Archipel des Brumes.'],['Le Dojo des Marées est réservé aux plus grands dresseurs.'],['La brume ne se lève presque jamais ici.']]});
+  defineCity('archipel', {layout:LAYOUTS.archipel, seed:39, buildings: keep.concat(houses), walkers:[['Port-Corail, le port caché de l\'Archipel des Brumes.'],['Le Dojo des Marées est réservé aux plus grands dresseurs.'],['La brume ne se lève presque jamais ici.']]});
 })();
 
 // ====================== LUMITERRA — FIN DE JEU (2) ======================
