@@ -4294,7 +4294,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '51 · 8 déc. 19:07';
+const GAME_VERSION = '52 · 8 déc. 20:19';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -4956,7 +4956,7 @@ function pcScreen(){
       try {
         const sel = () => [...picked];
         const opts = [[`Tout sélectionner (${LIST.length} affichées)`,'all'], ['Sélectionner les doublons (garder le meilleur de chaque)','dups']];
-        if (picked.size && typeof STORE !== 'undefined' && !STORE) opts.push(['Admin : Alpha / chromatique / potentiel','adm']);
+        if (picked.size && typeof STORE !== 'undefined' && !STORE && ADMIN_OK) opts.push(['Admin : Alpha / chromatique / potentiel','adm']);
         if (picked.size) opts.push([`Mettre au Coffre éternel (${picked.size})`,'vault']);
         if (picked.size) opts.push([`Prendre dans l'équipe (${Math.min(picked.size, 6 - S.party.length)} place${6 - S.party.length > 1 ? 's' : ''})`,'take'], ['Retirer les objets tenus','items'], [`Relâcher (${picked.size})`,'rel'], ['Vider la sélection','clear']);
         opts.push(['Annuler','x']);
@@ -5500,7 +5500,7 @@ async function startMenu(){
     const items = [['Équipe','party'],['Sac','bag'],['Lumidex','dex'],['Carte du monde','map']];
     if (canFly) items.push(['Vol','fly']);
     if (S.ride) items.push([S.ride==='voiture' ? 'Sortir de la voiture' : 'Descendre du vélo','dismount']);
-    items.push(['Journal','journal'],['Boutique','shop'],['Échanges','trade'],['Dresseur','card'],['Sauvegarder','save'],['Fermer','close']); if (!STORE) items.push(['Admin','admin']);
+    items.push(['Journal','journal'],['Boutique','shop'],['Échanges','trade'],['Dresseur','card'],['Sauvegarder','save'],['Fermer','close']); if (!STORE && ADMIN_OK) items.push(['Admin','admin']);
     const i = await menu(items.map(([l,k]) => k==='admin' ? {label:l, color:'#e04848'} : l), {cls:'side start'});
     const k = i < 0 ? 'close' : items[i][1];
     if (k === 'close') break;
@@ -8303,6 +8303,7 @@ async function backupMenu(){
 // Dans l'application (App Store / Google Play), les achats passent par RevenueCat.
 // Dans la version web familiale, tout est débloqué.
 const LUMI_CFG = window.LUMI_CFG || {rcIos:'', rcAndroid:''};
+const ADMIN_OK = (() => { try { const q = new URLSearchParams(location.search); if (q.has('admin')) localStorage.setItem('lumi_admin', '1'); if (q.has('noadmin')) localStorage.removeItem('lumi_admin'); return localStorage.getItem('lumi_admin') === '1'; } catch(e){ return false; } })();
 const STORE = (() => { try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch(e){ return false; } })();
 const PRODUCTS = {
   complete:   {id:'lumiterra_complete',   n:'Édition complète', price:'4,99 €', d:'Débloque toute l\'aventure après le 3ᵉ badge : les arènes suivantes, la Ligue, l\'Archipel des Brumes, les Abysses, la Tour et la Réserve. Achat unique.'},
