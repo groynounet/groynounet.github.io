@@ -4309,7 +4309,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '65 · 9 déc. 01:25';
+const GAME_VERSION = '66 · 9 déc. 01:38';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -5187,6 +5187,8 @@ async function leaderTalk(gi){
   const g = GYMS[gi];
   if (S.badges > gi){ await say(`${g.leader} : Tu as gagné le ${BADGES[gi].n}. Continue ton chemin, champion en devenir !`); return; }
   if (S.badges < gi){ await say(`${g.leader} : Reviens quand tu auras les badges précédents.`); return; }
+  const left = (g.trainers || []).filter((t, i) => !S.defeated['g' + gi + 't' + i]).length;
+  if (left){ await say([`${g.leader} : Pas si vite ! Pour me défier, tu dois d'abord battre tous les dresseurs de mon arène.`, `Il t'en reste encore ${left} à affronter.`]); return; }
   await say(g.pre.map(l => `${g.leader} : ${l}`));
   const res = await runBattle({trainer:{name:`${['Pierrick','Ampère','Borée','Sylvain'].includes(g.leader) ? 'Champion' : 'Championne'} d'arène ${g.leader}`, look:g.look, team:g.team.map((t,i,arr) => i === arr.length-1 ? [t[0], t[1], gi < 2 ? 'baiesoin' : ['restes','baiesoin','bandeau','ceinture','orbevie','restes'][gi%6]] : t), money:g.money, potions: gi < 2 ? 1 : 2}, gym:true});
   if (res === 'win'){
