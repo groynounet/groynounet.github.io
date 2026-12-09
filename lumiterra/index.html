@@ -4309,7 +4309,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '64 · 9 déc. 01:22';
+const GAME_VERSION = '65 · 9 déc. 01:25';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -9446,6 +9446,23 @@ drawDayNight = function(c, camX, camY){
     const g = c.createRadialGradient(x, y, 1, x, y, 30); g.addColorStop(0, 'rgba(255,214,130,0.55)'); g.addColorStop(1, 'rgba(255,190,90,0)'); c.fillStyle = g; c.fillRect(x - 30, y - 30, 60, 60); });
   c.restore();
 };
+
+// ---------- pêche et surf : uniquement des créatures aquatiques ----------
+(function(){
+  const S2 = n => sid(n) > 0 ? sid(n) : 0;
+  const L = arr => arr.map(([n, w]) => [S2(n), w]).filter(e => e[0] > 0);
+  const early = L([['Néréa',12],['Pingliss',6]]);
+  const pools = {
+    bourg: early, ville1: early, route2: early,
+    ville2: L([['Néréa',10],['Pingliss',8],['Hydrélia',3]]),
+    mer: L([['Hydrélia',8],['Manchégel',8],['Néréa',4],['Pingliss',4],['Océdrake',2],['Abyssalys',1]]),
+    archipel: L([['Hydrélia',8],['Manchégel',8],['Océdrake',3],['Néréa',3]]),
+    ile1: L([['Manchégel',8],['Hydrélia',6],['Océdrake',4]]),
+    ile2: L([['Hydrélia',6],['Océdrake',5],['Manchégel',5],['Abyssalys',2]])
+  };
+  Object.keys(FISH).forEach(k => { FISH[k].list = (pools[k] || pools.mer).map(e => e.slice()); });
+  if (SURF_WILD.mer) SURF_WILD.mer.list = L([['Hydrélia',8],['Manchégel',8],['Pingliss',5],['Néréa',5],['Aéralis',3],['Glaçailes',3],['Océdrake',2]]);
+})();
 
 // ====================== LUMITERRA — LANCEMENT ======================
 function layout(){
