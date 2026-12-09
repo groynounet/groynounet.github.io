@@ -1,5 +1,5 @@
 // Lumiterra : le jeu reste jouable hors ligne.
-const VERSION = "lumiterra-v63";
+const VERSION = "lumiterra-v64";
 const SHELL = ["./", "index.html", "icon.png", "manifest.webmanifest"];
 
 self.addEventListener("install", e => {

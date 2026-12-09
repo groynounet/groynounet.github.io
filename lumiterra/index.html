@@ -4309,7 +4309,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '63 · 9 déc. 01:06';
+const GAME_VERSION = '64 · 9 déc. 01:22';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -4547,6 +4547,7 @@ function hideDialog(){ dlg.classList.remove('show'); }
 
 // ---------------- UI : menus ----------------
 // items: [{label, right, sub, disabled, color}] ; opts: {cls, cols, cancel, title, onFocus, start}
+const MENU_MEM = new Map();
 function menu(items, opts){
   opts = opts || {};
   items = items.map(it => typeof it === 'string' ? {label: it} : it);
@@ -4555,7 +4556,9 @@ function menu(items, opts){
     el.className = 'menu ' + (opts.cls || 'side');
     if (opts.cols) el.style.gridTemplateColumns = `repeat(${opts.cols}, 1fr)`;
     if (opts.title){ const t = document.createElement('div'); t.className='mtitle'; t.textContent = opts.title; el.appendChild(t); }
-    let sel = opts.start || 0;
+    const memKey = (opts.start === undefined && !opts.noMemory) ? (opts.cls || 'side') + '|' + (opts.title || '') + '|' + items.map(it => (it.label || it.html || '').replace(/<[^>]*>/g, '').replace(/[0-9]+/g, '')).join('¦').slice(0, 400) : null;
+    let sel = opts.start !== undefined ? opts.start : (memKey && MENU_MEM.has(memKey) ? MENU_MEM.get(memKey) : 0);
+    if (!(sel >= 0 && sel < items.length) || (items[sel] && items[sel].disabled && !opts.allowDisabled)) sel = 0;
     const nodes = items.map((it, i) => {
       const n = document.createElement('div'); n.className = 'mi' + (it.disabled ? ' dis' : '');
       if (it.html) n.innerHTML = it.html; else {
@@ -4568,7 +4571,7 @@ function menu(items, opts){
     (opts.parent || $('#screen')).appendChild(el);
     const render = () => { nodes.forEach((n,i) => n.classList.toggle('sel', i===sel)); const n = nodes[sel]; if (n && n.scrollIntoView) n.scrollIntoView({block:'nearest'}); if (opts.onFocus) opts.onFocus(sel); };
     const close = () => { popHandler(h); el.remove(); };
-    const choose = i => { close(); resolve(i); };
+    const choose = i => { close(); if (memKey && i >= 0) MENU_MEM.set(memKey, i); resolve(i); };
     const cols = opts.cols || 1;
     if (opts.ctl) opts.ctl.cancel = () => { if (el.isConnected) choose(-1); };
     const h = k => {
@@ -4584,7 +4587,7 @@ function menu(items, opts){
     pushHandler(h); render();
   });
 }
-async function ask(q, choices){ await say(q, {keep:true, noWait:true}); const r = await menu(choices || ['Oui','Non'], {cls:'side small', cancel:true}); hideDialog(); return r; }
+async function ask(q, choices){ await say(q, {keep:true, noWait:true}); const r = await menu(choices || ['Oui','Non'], {cls:'side small', cancel:true, noMemory:true}); hideDialog(); return r; }
 
 // ---------------- panneaux plein écran ----------------
 function panel(html, cls){
@@ -4641,8 +4644,20 @@ async function partyMenu(){
     const i = await partyScreen({title:'Équipe — choisis une créature'});
     if (i < 0) return;
     const m = S.party[i];
-    const c = await menu(['Résumé','Changer de place','Objet', ...(i > 0 ? ['Mettre en tête'] : []), 'Retour'], {cls:'side small'});
-    if (c === 3 && i > 0){ S.party.splice(i,1); S.party.unshift(m); continue; }
+    const acts = ['sum','swap','item', ...(i > 0 ? ['head'] : []), 'free', 'back'];
+    const LBL = {sum:'Résumé', swap:'Changer de place', item:'Objet', head:'Mettre en tête', free:'Relâcher', back:'Retour'};
+    const c0 = await menu(acts.map(a => LBL[a]), {cls:'side small'}); const a = acts[c0];
+    if (a === 'head'){ S.party.splice(i,1); S.party.unshift(m); continue; }
+    if (a === 'free'){
+      if (S.party.length <= 1){ await say('Tu dois garder au moins une créature avec toi !'); continue; }
+      if (await ask(`Relâcher ${monName(m)} (Nv.${m.lvl}) ? Il retournera à la nature pour toujours.`) === 0){
+        S.party.splice(i, 1); if (m.item) S.bag[m.item] = (S.bag[m.item]||0) + 1;
+        await say(`Au revoir, ${monName(m)} !${m.item ? ' Son objet est rangé dans ton sac.' : ''}`); saveGame();
+      }
+      continue;
+    }
+    const c = a === 'sum' ? 0 : a === 'swap' ? 1 : a === 'item' ? 2 : -1;
+    if (c < 0) continue;
     if (c === 0) await summaryScreen(m);
     if (c === 2) await heldMenu(m);
     if (c === 1){
@@ -5026,7 +5041,7 @@ function pcScreen(){
         if (k === 'rel'){
           let list = sel(); const rare = list.filter(m => m.shiny || m.alpha || SPECIES[m.id].leg);
           if (rare.length){
-            const r = await menu([`Relâcher sans les ${rare.length} rares`, `Tout relâcher (${list.length}, rares compris)`, 'Annuler'], {cls:'side', title:`Attention : ${rare.length} chromatique${rare.length>1?'s':''}, Alpha${rare.length>1?'s':''} ou légendaire${rare.length>1?'s':''} dans la sélection`});
+            const r = await menu([`Relâcher sans les ${rare.length} rares`, `Tout relâcher (${list.length}, rares compris)`, 'Annuler'], {cls:'side', noMemory:true, title:`Attention : ${rare.length} chromatique${rare.length>1?'s':''}, Alpha${rare.length>1?'s':''} ou légendaire${rare.length>1?'s':''} dans la sélection`});
             if (r < 0 || r === 2) list = []; else if (r === 0) list = list.filter(m => !rare.includes(m));
           }
           if (list.length && await ask(`Relâcher ${list.length} créature${list.length>1?'s':''} ? C'est définitif.`) === 0){
