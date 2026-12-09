@@ -1525,6 +1525,7 @@ function buildingCanvas(b){
 // ======================================================================
 const LOOKS = {
   player:{hair:'#3a2618',shirt:'#d83a3a',pants:'#2e3e6e',cap:'#d83a3a',skin:'#f2c8a0',pack:'#e8b820'},
+  player_f:{hair:'#5a2e1a',shirt:'#d83a3a',pants:'#2e3e6e',cap:'#d83a3a',skin:'#f2c8a0',pack:'#e8b820',long:true,dress:true},
   granny:{hair:'#d8d4dc',shirt:'#9a7ab8',pants:'#9a7ab8',long:true,skin:'#ecc4a0',dress:true,bun:true,shawl:'#d8c0a0'},
   rival:{hair:'#b8692a',shirt:'#3a5ac0',pants:'#24242e',skin:'#f0c49a'},
   mom:{hair:'#6a2e20',shirt:'#e88aa0',pants:'#e88aa0',long:true,skin:'#f4cca8',dress:true},
@@ -4317,7 +4318,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '68 · 9 déc. 01:55';
+const GAME_VERSION = '69 · 9 déc. 11:51';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -5511,10 +5512,11 @@ async function titleScreen(){
   el.remove();
   const name = await nameEntry();
   S = normalizeState(newState(name));
+  S.gender = (await menu(['Garçon', 'Fille'], {cls:'side', title:'Tu es…', noMemory:true, cancel:false})) === 1 ? 'f' : 'm';
   gotoMap('bourg@0_in', 6, 4, 'l');
   S.lastHeal = {map:'bourg@0_in', x:6, y:4};
   busy = true;
-  await say(['Bienvenue à Lumiterra, {name} !', 'Maman : Bonjour mon grand ! Le Professeur Chêneclair te cherchait.', 'Maman : Son laboratoire est juste à côté de la maison. File vite !']);
+  await say(['Bienvenue à Lumiterra, {name} !', `Maman : Bonjour ${S.gender === 'f' ? 'ma grande' : 'mon grand'} ! Le Professeur Chêneclair te cherchait.`, 'Maman : Son laboratoire est juste à côté de la maison. File vite !']);
   busy = false;
 }
 function nameEntry(){
@@ -5585,7 +5587,11 @@ async function startMenu(){
     if (k === 'map') await worldMapScreen();
     if (k === 'fly'){ if (await flyMenu()) break; }
     if (k === 'dismount'){ S.ride = null; break; }
-    if (k === 'card') await cardScreen();
+    if (k === 'card'){
+      const d = await menu(['Carte de dresseur', `Personnage : ${S.gender === 'f' ? 'Fille' : 'Garçon'}`, 'Retour'], {cls:'side', title:'Dresseur'});
+      if (d === 0) await cardScreen();
+      if (d === 1){ const g = await menu(['Garçon', 'Fille'], {cls:'side', title:'Ton personnage', noMemory:true, start:S.gender === 'f' ? 1 : 0}); if (g >= 0){ S.gender = g === 1 ? 'f' : 'm'; saveGame(); await say(g === 1 ? 'Tu joues maintenant une dresseuse !' : 'Tu joues maintenant un dresseur !'); } }
+    }
     if (k === 'journal') await journalMenu();
     if (k === 'shop') await shopMenu();
     if (k === 'trade'){ if (await exchangeMenu() === 'close') break; }
@@ -8498,6 +8504,7 @@ const THEMES = [['','Améthyste (par défaut)'],['corail','Corail'],['ocean','Oc
 const FRAMES = [['','Classique'],['bois','Bois'],['or','Or'],['glace','Glace'],['flammes','Flammes'],['cosmos','Cosmos']];
 function playerLook(){
   let base = (S && S.outfit && LOOKS[S.outfit] && (!outfitNeed(S.outfit) || IAP.has(outfitNeed(S.outfit)))) ? S.outfit : 'player';
+  if (S && S.gender === 'f'){ if (base === 'player') base = 'player_f'; else { const k = '__f_' + base; if (!LOOKS[k]) LOOKS[k] = Object.assign({}, LOOKS[base], {long:true}); base = k; } }
   if (S && S.packC && IAP.has('sacs')){ const k = '__pk_' + base + S.packC; if (!LOOKS[k]) LOOKS[k] = Object.assign({}, LOOKS[base], {pack:S.packC}); return k; }
   return base;
 }
@@ -9029,17 +9036,19 @@ const TITLES = [
   ['lune','Enfant de la lune','???', () => S.flags.secretLune, true],
   ['colporteur','Ami du colporteur','???', () => S.flags.secretColp, true]
 ];
+const TITLE_F = {'Dresseur de Lumiterra':'Dresseuse de Lumiterra','Maître de Lumiterra':'Maîtresse de Lumiterra','Maître des éléments':'Maîtresse des éléments','Père des lignées':'Mère des lignées','Chasseur de tempêtes':'Chasseuse de tempêtes','Collectionneur de l\'impossible':'Collectionneuse de l\'impossible','Gardien des origines':'Gardienne des origines','Veilleur de nuit':'Veilleuse de nuit','Ami du colporteur':'Amie du colporteur'};
+const tName = t => (S && S.gender === 'f' && TITLE_F[t[1]]) || t[1];
 const titleOk = t => { try { return !!t[3](); } catch(e){ return false; } };
-function titleName(){ const t = TITLES.find(x => x[0] === S.title) || TITLES[0]; return titleOk(t) ? t[1] : TITLES[0][1]; }
+function titleName(){ const t = TITLES.find(x => x[0] === S.title) || TITLES[0]; return titleOk(t) ? tName(t) : tName(TITLES[0]); }
 let TITLES_KNOWN = null;
 function checkTitles(){
   if (!S) return; S.titlesGot = S.titlesGot || {};
-  TITLES.forEach(t => { if (!S.titlesGot[t[0]] && titleOk(t)){ S.titlesGot[t[0]] = 1; if (t[0] !== 'debutant') toast(`🏅 Nouveau titre : <b>${t[1]}</b>`); } });
+  TITLES.forEach(t => { if (!S.titlesGot[t[0]] && titleOk(t)){ S.titlesGot[t[0]] = 1; if (t[0] !== 'debutant') toast(`🏅 Nouveau titre : <b>${tName(t)}</b>`); } });
 }
 async function titlesMenu(){
   checkTitles();
   const got = TITLES.filter(titleOk), n = TITLES.length;
-  const items = TITLES.map(t => titleOk(t) ? {label:t[1] + (S.title === t[0] || (!S.title && t[0] === 'debutant') ? ' ✓' : ''), sub:t[4] ? 'Titre secret' : t[2]} : {label: t[4] ? '???' : t[1], sub: t[4] ? 'Titre secret' : t[2], disabled:true});
+  const items = TITLES.map(t => titleOk(t) ? {label:tName(t) + (S.title === t[0] || (!S.title && t[0] === 'debutant') ? ' ✓' : ''), sub:t[4] ? 'Titre secret' : t[2]} : {label: t[4] ? "???" : tName(t), sub: t[4] ? 'Titre secret' : t[2], disabled:true});
   const c = await menu(items, {title:`Titres — ${got.length} / ${n}`});
   if (c >= 0 && titleOk(TITLES[c])){ S.title = TITLES[c][0]; await say(`Ton titre est désormais : ${TITLES[c][1]}.`); }
 }
