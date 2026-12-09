@@ -300,11 +300,11 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
 
 .dexfull .dfimg{width:min(46vh,90%);height:auto}.dfstats{width:100%}.dfstats td:nth-child(2){width:55%}.dfbar{height:8px;border-radius:4px;background:rgba(80,60,140,.15);overflow:hidden}.dfbar i{display:block;height:100%;background:linear-gradient(90deg,#8a60e8,#e04898)}.dfdesc{margin-top:8px;text-align:left}.dexfull .sr .xp{text-align:left}.dexfullbtn{margin-top:6px}
 
-body[data-theme=corail]{background:#2a1418}body[data-theme=corail] #controls{background:linear-gradient(180deg,#3a1a22,#1e0e12)}body[data-theme=corail] #joy,body[data-theme=corail] #btnStart,body[data-theme=corail] .help{filter:hue-rotate(-95deg) saturate(1.2)}
-body[data-theme=ocean]{background:#0f1a2e}body[data-theme=ocean] #controls{background:linear-gradient(180deg,#16284a,#0a1220)}body[data-theme=ocean] #joy,body[data-theme=ocean] #btnStart,body[data-theme=ocean] .help{filter:hue-rotate(-45deg) saturate(1.3)}
-body[data-theme=foret]{background:#12201a}body[data-theme=foret] #controls{background:linear-gradient(180deg,#1a3324,#0c1610)}body[data-theme=foret] #joy,body[data-theme=foret] #btnStart,body[data-theme=foret] .help{filter:hue-rotate(-135deg) saturate(.9)}
-body[data-theme=minuit]{background:#0a0a12}body[data-theme=minuit] #controls{background:linear-gradient(180deg,#16161e,#08080c)}body[data-theme=minuit] #joy,body[data-theme=minuit] #btnStart,body[data-theme=minuit] .help{filter:grayscale(.75) brightness(.8)}
-body[data-theme=or]{background:#241c10}body[data-theme=or] #controls{background:linear-gradient(180deg,#3a2c14,#1a1208)}body[data-theme=or] #joy,body[data-theme=or] #btnStart,body[data-theme=or] .help{filter:hue-rotate(160deg) saturate(1.4) brightness(1.05)}
+body[data-theme=corail]{background:#2a1418}body[data-theme=corail] #controls{background:linear-gradient(180deg,#3a1a22,#1e0e12)}body[data-theme=corail] #joy,body[data-theme=corail] #btnStart,body[data-theme=corail] #btnSelect,body[data-theme=corail] .help{filter:hue-rotate(-95deg) saturate(1.2)}
+body[data-theme=ocean]{background:#0f1a2e}body[data-theme=ocean] #controls{background:linear-gradient(180deg,#16284a,#0a1220)}body[data-theme=ocean] #joy,body[data-theme=ocean] #btnStart,body[data-theme=ocean] #btnSelect,body[data-theme=ocean] .help{filter:hue-rotate(-45deg) saturate(1.3)}
+body[data-theme=foret]{background:#12201a}body[data-theme=foret] #controls{background:linear-gradient(180deg,#1a3324,#0c1610)}body[data-theme=foret] #joy,body[data-theme=foret] #btnStart,body[data-theme=foret] #btnSelect,body[data-theme=foret] .help{filter:hue-rotate(-135deg) saturate(.9)}
+body[data-theme=minuit]{background:#0a0a12}body[data-theme=minuit] #controls{background:linear-gradient(180deg,#16161e,#08080c)}body[data-theme=minuit] #joy,body[data-theme=minuit] #btnStart,body[data-theme=minuit] #btnSelect,body[data-theme=minuit] .help{filter:grayscale(.75) brightness(.8)}
+body[data-theme=or]{background:#241c10}body[data-theme=or] #controls{background:linear-gradient(180deg,#3a2c14,#1a1208)}body[data-theme=or] #joy,body[data-theme=or] #btnStart,body[data-theme=or] #btnSelect,body[data-theme=or] .help{filter:hue-rotate(160deg) saturate(1.4) brightness(1.05)}
 body[data-frame=bois] .card{border:6px solid #8a5a2e;box-shadow:inset 0 0 0 2px #c89a5a,0 0 0 2px #4a2e14}
 body[data-frame=or] .card{border:6px solid #e8b830;box-shadow:inset 0 0 0 2px #fff1a8,0 0 18px rgba(232,184,48,.7)}
 body[data-frame=glace] .card{border:6px solid #9ad8f8;box-shadow:inset 0 0 0 2px #fff,0 0 18px rgba(140,210,255,.8);background-image:linear-gradient(160deg,rgba(200,240,255,.35),transparent 60%)}
@@ -322,6 +322,10 @@ body[data-frame=cosmos] .card{border:6px solid #5a3ab8;box-shadow:inset 0 0 0 2p
 .pclose{position:absolute;top:calc(var(--u)*4);right:calc(var(--u)*5);z-index:3;border:0;border-radius:999px;background:#3a3350;color:#fff;font:inherit;font-weight:800;font-size:.8em;padding:calc(var(--u)*2) calc(var(--u)*5)}
 #screen{font-size:calc(var(--u)*8.9)}
 
+#mid .pills{display:flex;gap:8px;align-items:center}
+#btnSelect{font-size:.78em;opacity:.9}
+@media (orientation:portrait){ #mid .pills{flex-direction:column;gap:6px} #mid .pills .pill{min-width:0;padding:6px 12px;font-size:11px} }
+
 .memo{font-size:.85em;margin-top:3px;line-height:1.25}.memo em{opacity:.6;font-style:normal;margin-right:4px}.varmark{margin-left:3px;font-size:.9em}
 </style>
 </head>
@@ -337,7 +341,7 @@ body[data-frame=cosmos] .card{border:6px solid #5a3ab8;box-shadow:inset 0 0 0 2p
   </div>
   <div id="controls">
     <div id="joyzone"><div id="joy"><div class="jbase"><i class="cu"></i><i class="cd"></i><i class="cl"></i><i class="cr"></i></div><div class="jknob"></div></div></div>
-    <div id="mid"><div id="btnStart" class="pill">MENU</div><div class="help">B maintenu : courir</div></div>
+    <div id="mid"><div class="pills"><div id="btnSelect" class="pill sel">SELECT</div><div id="btnStart" class="pill">MENU</div></div><div class="help">B maintenu : courir</div></div>
     <div id="ab"><div id="btnB" class="rb">B</div><div id="btnA" class="rb">A</div></div>
   </div>
 </div>
@@ -4321,7 +4325,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '72 · 9 déc. 13:30';
+const GAME_VERSION = '73 · 9 déc. 13:35';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -4483,7 +4487,7 @@ function emit(k){
   worldKey(k);
 }
 const KEYMAP = {ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r',z:'u',q:'l',
-  Enter:'A', ' ':'A', x:'B', Escape:'B', Backspace:'B', m:'start', Shift:'start'};
+  Enter:'A', ' ':'A', x:'B', Escape:'B', Backspace:'B', m:'start', Shift:'start', v:'select', Tab:'select'};
 const KEYMAP2 = {KeyX:'B', KeyC:'A', KeyK:'A', KeyJ:'B'};
 document.addEventListener('keydown', e => {
   let k = KEYMAP2[e.code] || KEYMAP[e.key]; if (e.key==='z' && handlers.length) k='u';
@@ -4524,7 +4528,7 @@ function bindPad(){
     el.addEventListener('pointerdown', e => { e.preventDefault(); el.classList.add('on'); if (k==='B') held.b = true; emit(k); });
     const off = () => { el.classList.remove('on'); if (k==='B') held.b = false; };
     el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off); };
-  btn('#btnA','A'); btn('#btnB','B'); btn('#btnStart','start');
+  btn('#btnA','A'); btn('#btnB','B'); btn('#btnStart','start'); btn('#btnSelect','select');
 }
 
 // ---------------- UI : dialogues ----------------
@@ -5347,6 +5351,7 @@ function worldKey(k){
   if ('udlr'.includes(k) && k.length===1 && !P.moving){ tryMove(k); return; }
   if (k === 'A' && !P.moving){ busy = true; interact().catch(e => console.error(e)).then(() => busy = false); }
   if (k === 'start' && !P.moving) startMenu();
+  if (k === 'select' && !P.moving){ busy = true; runShortcut().catch(e => console.error(e)).then(() => busy = false); }
 }
 function tryMove(dir){
   P.dir = dir;
@@ -5608,7 +5613,8 @@ async function startMenu(){
     if (k === 'fly'){ if (await flyMenu()) break; }
     if (k === 'dismount'){ S.ride = null; break; }
     if (k === 'card'){
-      const d = await menu(['Carte de dresseur', `Personnage : ${S.gender === 'f' ? 'Fille' : 'Garçon'}`, 'Retour'], {cls:'side', title:'Dresseur'});
+      const d = await menu(['Carte de dresseur', `Personnage : ${S.gender === 'f' ? 'Fille' : 'Garçon'}`, `Bouton SELECT : ${shortcutName()}`, 'Retour'], {cls:'side', title:'Dresseur'});
+      if (d === 2){ const o = await menu(SHORTCUTS.map(([k, n]) => n + ((S.shortcut || 'velo') === k ? ' ✔︎' : '')), {cls:'side', title:'Raccourci du bouton SELECT', noMemory:true}); if (o >= 0){ S.shortcut = SHORTCUTS[o][0]; saveGame(); await say(`Le bouton SELECT lance maintenant : ${SHORTCUTS[o][1]}.`); } }
       if (d === 0) await cardScreen();
       if (d === 1){ const g = await menu(['Garçon', 'Fille'], {cls:'side', title:'Ton personnage', noMemory:true, start:S.gender === 'f' ? 1 : 0}); if (g >= 0){ S.gender = g === 1 ? 'f' : 'm'; saveGame(); await say(g === 1 ? 'Tu joues maintenant une dresseuse !' : 'Tu joues maintenant un dresseur !'); } }
     }
@@ -5744,6 +5750,19 @@ async function fishing(){
   busy = false;
 }
 
+// ---------------- bouton SELECT : raccourci au choix ----------------
+const SHORTCUTS = [['velo','Vélo'],['voiture','Voiture'],['canne','Pêcher'],['bag','Sac'],['party','Équipe'],['dex','Lumidex'],['map','Carte du monde']];
+const shortcutName = () => (SHORTCUTS.find(x => x[0] === (S.shortcut || 'velo')) || SHORTCUTS[0])[1];
+async function runShortcut(){
+  const k = S.shortcut || 'velo';
+  if (k === 'velo' || k === 'voiture'){ if (!S.bag[k]){ await say(k === 'velo' ? 'Tu n\'as pas encore de vélo. (Bouton SELECT : change le raccourci dans Menu > Dresseur.)' : 'Tu n\'as pas encore de voiture.'); return; } await useKeyItem(k); S._closeMenu = false; return; }
+  if (k === 'canne'){ const [dx, dy] = {u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]}[P.dir]; if (tileAt(P.x + dx, P.y + dy) === '~' && !S.surfing || S.surfing) await fishing(); else await say('Place-toi face à l\'eau pour pêcher.'); return; }
+  if (k === 'bag'){ await bagMenu(false); S._closeMenu = false; return; }
+  if (k === 'party'){ if (S.party.length) await partyMenu(); return; }
+  if (k === 'dex'){ if (!S.flags.dex) await say('Tu n\'as pas encore de Lumidex.'); else await dexScreen(); return; }
+  if (k === 'map') await worldMapScreen();
+}
+
 // ---------------- objets clés ----------------
 async function useKeyItem(k){
   const it = ITEMS[k];
@@ -5788,21 +5807,52 @@ function carCanvas(dir){
   c.fillStyle='rgba(255,255,255,0.35)'; if (horiz) c.fillRect(4, 2.5, w-9, 1); else c.fillRect(2.5, 4, 1, h-9);
   RIDE_CACHE[key]=cv; return cv;
 }
+// vélo : le dresseur est assis et pédale (vue de côté, de face, de dos)
+function drawBikeRider(c, x, y){
+  const L = LOOKS[playerLook()] || LOOKS.player, d = P.dir, t = performance.now() / 110, moving = P.moving;
+  const ph = moving ? t : 0, frameC = '#d8402a', tyre = '#1e1e26';
+  const im = charCanvas(playerLook(), d === 'l' ? 'r' : d, 0), sw = im.width, sh = im.height, cut = 0.6;
+  const upper = (dx, dy) => c.drawImage(im, 0, 0, sw, sh * cut, dx, dy, 16, 22 * cut);
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(x + 8, y + 18.6, d === 'l' || d === 'r' ? 8 : 4.5, 1.8, 0, 0, 7); c.fill();
+  if (d === 'l' || d === 'r'){
+    c.translate(x + 8, 0); if (d === 'l') c.scale(-1, 1); c.translate(-(x + 8), 0);
+    const wheel = (wx) => { c.strokeStyle = tyre; c.lineWidth = 1.5; c.beginPath(); c.arc(x + wx, y + 15, 3.4, 0, 7); c.stroke();
+      c.strokeStyle = '#9aa0ae'; c.lineWidth = 0.5; for (let k = 0; k < 3; k++){ const a = ph + k * Math.PI / 3; c.beginPath(); c.moveTo(x + wx + Math.cos(a) * 3, y + 15 + Math.sin(a) * 3); c.lineTo(x + wx - Math.cos(a) * 3, y + 15 - Math.sin(a) * 3); c.stroke(); } };
+    wheel(2.8); wheel(13.2);
+    const pd = [x + 8 + Math.cos(ph) * 1.8, y + 14.6 + Math.sin(ph) * 1.8], pd2 = [x + 8 - Math.cos(ph) * 1.8, y + 14.6 - Math.sin(ph) * 1.8];
+    const leg = (p, col) => { c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); c.moveTo(x + 6.6, y + 9.6); c.lineTo((x + 6.6 + p[0]) / 2 + 1.6, (y + 9.6 + p[1]) / 2 - 0.6); c.lineTo(p[0], p[1]); c.stroke(); };
+    leg(pd2, shade(L.pants || '#2e3e6e', -25));
+    c.strokeStyle = frameC; c.lineWidth = 1.3; c.beginPath();
+    c.moveTo(x + 2.8, y + 15); c.lineTo(x + 8, y + 14.6); c.lineTo(x + 11.2, y + 9.4); c.lineTo(x + 6.4, y + 9.8); c.lineTo(x + 2.8, y + 15);
+    c.moveTo(x + 6.4, y + 9.8); c.lineTo(x + 8, y + 14.6); c.moveTo(x + 11.2, y + 9.4); c.lineTo(x + 13.2, y + 15); c.stroke();
+    c.strokeStyle = '#2a2a32'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(x + 11.2, y + 9.4); c.lineTo(x + 11.8, y + 7.4); c.lineTo(x + 13.2, y + 7.2); c.stroke();
+    c.fillStyle = '#2a2a32'; c.fillRect(x + 5.2, y + 9, 2.6, 1);
+    upper(x - 1.2, y - 4.4);
+    leg(pd, L.pants || '#2e3e6e');
+    c.strokeStyle = L.shirt || '#d83a3a'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x + 8.4, y + 3.6); c.lineTo(x + 12.6, y + 7.2); c.stroke();
+    c.fillStyle = L.skin || '#f2c8a0'; c.beginPath(); c.arc(x + 12.8, y + 7.3, 0.8, 0, 7); c.fill();
+  } else {
+    const up = d === 'u', bob = moving ? Math.sin(ph) * 0.5 : 0;
+    c.fillStyle = tyre; c.beginPath(); c.roundRect ? c.roundRect(x + 6.8, y + 11.5, 2.4, 7.5, 1.2) : c.fillRect(x + 6.8, y + 11.5, 2.4, 7.5); c.fill();
+    c.strokeStyle = frameC; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x + 8, y + 9); c.lineTo(x + 8, y + 13); c.stroke();
+    const lp = [y + 13.5 + Math.sin(ph) * 1.4, y + 13.5 - Math.sin(ph) * 1.4];
+    c.strokeStyle = L.pants || '#2e3e6e'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(x + 6, y + 9.4); c.lineTo(x + 5.4, lp[0]); c.moveTo(x + 10, y + 9.4); c.lineTo(x + 10.6, lp[1]); c.stroke();
+    c.fillStyle = '#2a2a32'; c.fillRect(x + 4.6, lp[0], 1.8, 0.9); c.fillRect(x + 9.6, lp[1], 1.8, 0.9);
+    if (up){ upper(x, y - 4 + bob); c.strokeStyle = '#2a2a32'; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 2.6, y + 6.6); c.lineTo(x + 13.4, y + 6.6); c.stroke(); }
+    else { upper(x, y - 4 + bob); c.strokeStyle = '#2a2a32'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(x + 2.4, y + 8.2); c.lineTo(x + 13.6, y + 8.2); c.stroke();
+      c.fillStyle = L.skin || '#f2c8a0'; c.beginPath(); c.arc(x + 3, y + 8.2, 0.9, 0, 7); c.arc(x + 13, y + 8.2, 0.9, 0, 7); c.fill();
+      c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(x + 8, y + 9.6, 0.9, 0, 7); c.fill(); }
+  }
+  c.restore();
+}
 function drawPlayerRide(c, x, y, st){
   if (S.surfing){ drawSurfRide(c, x, y); return; }
   if (S.ride === 'voiture'){
     const img = carCanvas(P.dir), w = img.width/R, h = img.height/R;
     c.drawImage(img, x + 8 - w/2, y + 9 - h/2, w, h); return;
   }
-  if (S.ride === 'velo'){
-    const horiz = P.dir==='l' || P.dir==='r', rot = (performance.now()/80) % (Math.PI*2);
-    c.save(); c.strokeStyle='#22222a'; c.lineWidth=1.1;
-    if (horiz){ [3.5,12.5].forEach(wx => { c.beginPath(); c.arc(x+wx, y+15, 3.4, 0, 7); c.stroke(); c.beginPath(); c.moveTo(x+wx+Math.cos(rot)*3, y+15+Math.sin(rot)*3); c.lineTo(x+wx-Math.cos(rot)*3, y+15-Math.sin(rot)*3); c.stroke(); });
-      c.strokeStyle='#2a7ad8'; c.lineWidth=1.2; c.beginPath(); c.moveTo(x+3.5,y+15); c.lineTo(x+7,y+10.5); c.lineTo(x+12.5,y+15); c.moveTo(x+7,y+10.5); c.lineTo(x+11,y+10); c.stroke(); }
-    else { c.fillStyle='#22222a'; c.fillRect(x+7, y+(P.dir==='u'?8:14), 2, 6); c.strokeStyle='#2a7ad8'; c.lineWidth=1.2; c.beginPath(); c.moveTo(x+4,y+11); c.lineTo(x+12,y+11); c.stroke(); }
-    c.restore();
-    c.drawImage(charCanvas(playerLook(), P.dir, 0), x, y-9, 16, 22); return;
-  }
+  if (S.ride === 'velo'){ drawBikeRider(c, x, y); return; }
   c.drawImage(charCanvas(playerLook(), P.dir, st), x, y-7, 16, 22);
 }
 
