@@ -4309,7 +4309,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '62 · 9 déc. 00:58';
+const GAME_VERSION = '63 · 9 déc. 01:06';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -6229,14 +6229,15 @@ async function giveXp(){
   const baseXp = Math.floor(sp.b.reduce((a,b)=>a+b,0) / 3.2);
   let total = Math.floor(baseXp * f.lvl / 6 * (B.trainer ? 1.5 : 1) * xpEventMul());
   const parts = [...B.part].filter(i => S.party[i] && S.party[i].hp > 0);
-  if (!parts.length) return;
-  const each = Math.max(1, Math.floor(total / parts.length));
-  for (const i of parts){
-    const m = S.party[i];
-    if (m.lvl >= MAX_LVL) continue;
-    const gain = Math.round(each * ((m.amitie||0) >= 150 ? 1.2 : 1) * (m.item === 'oeufchance' ? 1.5 : 1));
-    m.xp += gain;
-    await bmsg(`${monName(m)} gagne ${gain} points d'expérience !`, 800);
+  const others = S.party.map((m, i) => i).filter(i => !parts.includes(i) && S.party[i].hp > 0 && S.party[i].lvl < MAX_LVL);
+  const each = Math.max(1, Math.floor(total / Math.max(1, parts.length))), share = Math.max(1, Math.floor(total / 2));
+  const boost = m => ((m.amitie||0) >= 150 ? 1.2 : 1) * (m.item === 'oeufchance' ? 1.5 : 1);
+  const gains = [];
+  for (const i of parts){ const m = S.party[i]; if (m.lvl >= MAX_LVL) continue; const g = Math.round(each * boost(m)); m.xp += g; gains.push(m);
+    await bmsg(`${monName(m)} gagne ${g} points d'expérience !`, 800); }
+  if (others.length){ others.forEach(i => { const m = S.party[i]; m.xp += Math.round(share * boost(m)); gains.push(m); });
+    await bmsg(others.length === 1 ? `${monName(S.party[others[0]])} gagne aussi ${share} points d'expérience.` : `Le reste de l'équipe gagne ${share} points d'expérience.`, 900); }
+  for (const m of gains){
     while (m.lvl < MAX_LVL && m.xp >= xpFor(m.lvl+1)){
       const before = calcStats(m);
       m.lvl++;
