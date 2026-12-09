@@ -4348,7 +4348,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '80 · 9 déc. 21:57';
+const GAME_VERSION = '81 · 9 déc. 22:00';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -9747,16 +9747,16 @@ setInterval(() => { if (!S || !SND.ctx) return; const want = SND.on() ? trackFor
 const LOGIN_GIFTS = [
   ['5 Capsules', [['capsule', 5]]], ['3 Super Potions', [['superpotion', 3]]], ['1 500 Éclats', [['eclats', 1500]]], ['5 Super Capsules', [['supercapsule', 5]]],
   ['8 Baies', [['baierouge', 2], ['baiebleue', 2], ['baieverte', 2], ['baiejaune', 2]]], ['2 Hyper Potions', [['hyperpotion', 2]]],
-  ['Lueur', [['mon', 'Lueur', {}]], 'Une créature Lumière rare'],
+  ['MON7'],
   ['3 Rappels', [['rappel', 3]]], ['2 000 Éclats', [['eclats', 2000]]], ['5 Super Capsules', [['supercapsule', 5]]], ['3 Repousses', [['repousse', 3]]],
   ['3 Hyper Capsules', [['hypercapsule', 3]]], ['2 Totalsoins', [['totalsoin', 2]]],
   ['Pierre Chroma', [['pierrechroma', 1], ['ultracapsule', 1]], 'Pierre Chroma et Ultra Capsule'],
   ['5 Capsules', [['capsule', 5]]], ['3 000 Éclats', [['eclats', 3000]]], ['1 Super Bonbon', [['superbonbon', 1]]], ['3 Hyper Potions', [['hyperpotion', 3]]],
   ['8 Baies', [['baierouge', 2], ['baiebleue', 2], ['baieverte', 2], ['baiejaune', 2]]], ['5 Hyper Capsules', [['hypercapsule', 5]]],
-  ['Astrosom astral', [['mon', 'Astrosom', {variant:'astrale'}]], 'Astrosom, variante astrale'],
+  ['MON21'],
   ['4 000 Éclats', [['eclats', 4000]]], ['3 Rappels', [['rappel', 3]]], ['2 Super Bonbons', [['superbonbon', 2]]], ['3 Totalsoins', [['totalsoin', 3]]],
   ['1 PP Plus', [['ppplus', 1]]], ['5 000 Éclats', [['eclats', 5000]]],
-  ['Orbélite chromatique', [['mon', 'Orbélite', {shiny:true}], ['superbonbon', 3]], 'Orbélite chromatique et 3 Super Bonbons']
+  ['MON28']
 ];
 const loginDayKey = d => { const x = d || new Date(); return x.getFullYear() + '-' + (x.getMonth() + 1) + '-' + x.getDate(); };
 function giveGiftMon(name, o){
@@ -9769,25 +9769,39 @@ function giveGiftMon(name, o){
   if (S.party.length < 6) S.party.push(m); else S.box.push(m);
   return m;
 }
+// les créatures des jours 7, 21 et 28 changent chaque mois (3 différentes par mois)
+const GIFT_MONS = ['Lueur','Ombrelle','Cristalyn','Luminette','Noctipy','Ferillon','Gélurion','Astrosom','Orbélite','Minetron','Néréa','Plumulin'];
+const GIFT_VARS = ['astrale','doree','obsidienne','cristalline','albinos','prismatique'];
+function monthGifts(){
+  const d = new Date(), k = d.getFullYear() * 12 + d.getMonth(), N = GIFT_MONS.length;
+  const m7 = GIFT_MONS[k % N], m21 = GIFT_MONS[(k + 4) % N], m28 = GIFT_MONS[(k + 8) % N], v = GIFT_VARS[k % GIFT_VARS.length];
+  const vn = (typeof VARIANTS !== 'undefined' && VARIANTS[v]) ? VARIANTS[v].n.toLowerCase() : v;
+  return LOGIN_GIFTS.map(g => g[0] === 'MON7' ? [m7, [['mon', m7, {}]], `${m7}, une créature rare`]
+    : g[0] === 'MON21' ? [`${m21} ${vn}`, [['mon', m21, {variant:v}]], `${m21}, variante ${vn}`]
+    : g[0] === 'MON28' ? [`${m28} chromatique`, [['mon', m28, {shiny:true}], ['superbonbon', 3]], `${m28} chromatique et 3 Super Bonbons`] : g);
+}
+// un jour de connexion = une case ; un jour manqué ne fait rien perdre d'autre que ce jour ;
+// 28 cases maximum par mois, nouveau calendrier (et nouvelles créatures) le 1er du mois
 async function loginCalendar(){
   if (!S || !S.flags || !S.flags.starter || !S.party || !S.party.length) return;
-  S.login = S.login || {last:null, streak:0};
-  const today = loginDayKey(); if (S.login.last === today) return;
-  const y = new Date(); y.setDate(y.getDate() - 1);
-  S.login.streak = (S.login.last === loginDayKey(y)) ? (S.login.streak % 28) + 1 : 1;
-  S.login.last = today;
-  const day = S.login.streak, G = LOGIN_GIFTS[day - 1], big = day % 7 === 0;
+  const today = loginDayKey(), mon = (d => d.getFullYear() + '-' + (d.getMonth() + 1))(new Date());
+  S.login = S.login || {};
+  if (S.login.month !== mon){ S.login = {month:mon, count:0, last:S.login.last || null}; }
+  if (S.login.last === today || S.login.count >= 28){ S.login.last = today; return; }
+  S.login.last = today; S.login.count++;
+  const GL = monthGifts(), day = S.login.count, G = GL[day - 1], big = day % 7 === 0;
   let monMsg = '';
   G[1].forEach(g => {
     if (g[0] === 'eclats') S.money += g[1];
-    else if (g[0] === 'mon'){ const m = giveGiftMon(g[1], g[2]); if (m) monMsg = S.party.includes(m) ? `${m.n || SPECIES[m.id].n} rejoint ton équipe !` : `${SPECIES[m.id].n} est rangé dans la boîte du PC.`; }
+    else if (g[0] === 'mon'){ const m = giveGiftMon(g[1], g[2]); if (m) monMsg = S.party.includes(m) ? `${SPECIES[m.id].n} rejoint ton équipe !` : `${SPECIES[m.id].n} est rangé dans la boîte du PC.`; }
     else S.bag[g[0]] = (S.bag[g[0]] || 0) + g[1];
   });
   saveGame();
+  const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
   await new Promise(resolve => {
-    const cells = LOGIN_GIFTS.map((g, i) => { const n = i + 1; return `<div class="calday${n < day ? ' done' : n === day ? ' today' : ''}${n % 7 === 0 ? ' big' : ''}"><b>${n % 7 === 0 ? '★ ' : ''}${n}</b><span>${g[0]}</span></div>`; }).join('');
-    const el = panel(`<div class="ptitle">Cadeau du jour · ${day}/28</div><div class="cal">${cells}</div>
-      <div class="calmsg">${big ? '<b>Grand cadeau !</b> ' : ''}Tu reçois <b>${G[2] || G[0]}</b>.${monMsg ? '<br>' + monMsg : ''}<br><small>Reviens chaque jour : les jours 7, 14, 21 et 28 cachent une surprise. Un jour manqué, et la série recommence.</small></div><div class="hint">A / B : continuer</div>`, 'calp');
+    const cells = GL.map((g, i) => { const n = i + 1; return `<div class="calday${n < day ? ' done' : n === day ? ' today' : ''}${n % 7 === 0 ? ' big' : ''}"><b>${n % 7 === 0 ? '★ ' : ''}${n}</b><span>${g[0]}</span></div>`; }).join('');
+    const el = panel(`<div class="ptitle">Calendrier de ${MOIS[new Date().getMonth()]} · ${day}/28</div><div class="cal">${cells}</div>
+      <div class="calmsg">${big ? '<b>Grand cadeau !</b> ' : ''}Tu reçois <b>${G[2] || G[0]}</b>.${monMsg ? '<br>' + monMsg : ''}<br><small>Chaque jour de connexion ouvre une case. ${day === 28 ? 'Calendrier terminé ! Un nouveau, avec de nouvelles créatures, arrive le 1er du mois.' : 'Un nouveau calendrier, avec de nouvelles créatures, commence le 1er de chaque mois.'}</small></div><div class="hint">A / B : continuer</div>`, 'calp');
     sfx(big ? 'shiny' : 'gift'); if (big) setTimeout(() => sfx('gift'), 350);
     const h = k => { if (k === 'A' || k === 'B' || k === 'start'){ popHandler(h); el.remove(); resolve(); } };
     el.addEventListener('pointerdown', () => h('A')); pushHandler(h);
