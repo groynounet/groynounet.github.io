@@ -4309,7 +4309,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '66 · 9 déc. 01:38';
+const GAME_VERSION = '67 · 9 déc. 01:42';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -4876,6 +4876,7 @@ function cardScreen(){
   return new Promise(resolve => {
     const t = Math.floor(S.time/60), hh = Math.floor(t/60), mm = t%60;
     const el = panel(`<div class="card"><div class="ptitle">Carte de dresseur</div>
+      <div class="badges">${BADGES.map((b,i) => `<div class="badge ${i<S.badges?'on':''}" style="--bc:${b.c}"><i></i><span>${b.n.replace('Badge ','')}</span></div>`).join('')}</div>
       <div class="crow"><span>Nom</span><b>${S.name}</b></div>
       <div class="crow"><span>Titre</span><b>${titleName()}</b></div>
       <div class="crow"><span>Éclats</span><b>${S.money}</b></div>
@@ -4888,11 +4889,11 @@ function cardScreen(){
       <div class="crow"><span>Pas effectués</span><b>${S.steps||0}</b></div>
       <div class="crow"><span>Temps de jeu</span><b>${hh} h ${String(mm).padStart(2,'0')}</b></div>
       <div class="crow" id="verRow"><span>Version du jeu</span><b>${GAME_VERSION}</b></div>
-      <div class="badges">${BADGES.map((b,i) => `<div class="badge ${i<S.badges?'on':''}" style="--bc:${b.c}"><i></i><span>${b.n.replace('Badge ','')}</span></div>`).join('')}</div>
       ${S.flags.champion ? '<div class="champ">★ Champion de Lumiterra ★</div>' : ''}</div>`, 'cardp');
     let vrHit = 0;
     const h = k => { if (Date.now() - vrHit < 700) return; if (k==='A'||k==='B'||k==='start'){ popHandler(h); el.remove(); resolve(); } };
-    el.addEventListener('pointerdown', () => h('B'));
+    let py = null; el.addEventListener('pointerdown', e => { py = e.clientY; });
+    el.addEventListener('pointerup', e => { if (py !== null && Math.abs(e.clientY - py) < 12) h('B'); py = null; });
     const vr = el.querySelector('#verRow'); let vt = 0;
     if (vr && !STORE){ ['touchstart','touchend','click','mousedown','pointerup'].forEach(t => vr.addEventListener(t, e => { vrHit = Date.now(); e.stopPropagation(); })); } if (vr && !STORE) vr.addEventListener('pointerdown', e => { vrHit = Date.now(); e.stopPropagation(); if (++vt >= 7){ vt = 0; ADMIN_OK = !ADMIN_OK; try { ADMIN_OK ? localStorage.setItem('lumi_admin', '1') : localStorage.removeItem('lumi_admin'); } catch(_){} toast(ADMIN_OK ? '<b>Mode Admin activé</b>' : '<b>Mode Admin désactivé</b>'); } });
     pushHandler(h);
@@ -6217,6 +6218,18 @@ async function checkFaints(){
       if (B.fi < B.foeTeam.length){
         B.fm = B.foeTeam[B.fi]; B.stages.f = {atk:0,def:0,vit:0}; B.disp.f = B.fm.hp; S.seen[B.fm.id] = 1;
         B.part = new Set([B.pi]);
+        if (B.pm && B.pm.hp > 0 && S.party.some((m, i) => i !== B.pi && m.hp > 0)){
+          await bmsg(`${B.trainer.name} s'apprête à envoyer ${monName(B.fm)}.`, 700);
+          if (await ask('Veux-tu changer de créature ?') === 0){
+            const ni = await partyScreen({title:`Qui envoyer contre ${monName(B.fm)} ?`, filter:m => m.hp > 0});
+            if (ni >= 0 && ni !== B.pi){
+              await bmsg(`Reviens, ${monName(B.pm)} !`, 600); B.show.p = false;
+              B.pi = ni; B.pm = S.party[B.pi]; B.stages.p = {atk:0,def:0,vit:0}; B.disp.p = B.pm.hp; B.part = new Set([B.pi]); B.torche.p = 0;
+              await wait(200); B.faint.p = 0; B.show.p = true; burstFx('p'); if (B.pm.shiny) sparkleFx('p'); await bmsg(`Vas-y, ${monName(B.pm)} !`, 700);
+              await onEntry('p');
+            }
+          }
+        }
         await bmsg(`${B.trainer.name} envoie ${monName(B.fm)} !`, 900);
         B.faint.f = 0; B.show.f = true; burstFx('f'); if (B.fm.shiny) sparkleFx('f'); B.torche.f = 0;
         await onEntry('f');
