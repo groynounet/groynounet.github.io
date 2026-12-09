@@ -311,6 +311,14 @@ body[data-frame=glace] .card{border:6px solid #9ad8f8;box-shadow:inset 0 0 0 2px
 body[data-frame=flammes] .card{border:6px solid #e8502a;box-shadow:inset 0 0 0 2px #ffc44a,0 0 22px rgba(255,110,40,.8)}
 body[data-frame=cosmos] .card{border:6px solid #5a3ab8;box-shadow:inset 0 0 0 2px #c8a8ff,0 0 22px rgba(140,90,255,.8);background-image:radial-gradient(circle at 80% 20%,rgba(160,120,255,.25),transparent 50%)}
 
+.card{touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sum .sl,.sum .sr,.dexinfo{touch-action:pan-y;overscroll-behavior:contain}
+@media (orientation:landscape){
+  .card{display:grid;grid-template-columns:1fr 1fr;column-gap:calc(var(--u)*10);align-content:start}
+  .card .ptitle,.card .badges,.card .champ,.card .crow.ev{grid-column:1/-1}
+  .card .crow{font-size:.92em}
+}
+
 .memo{font-size:.85em;margin-top:3px;line-height:1.25}.memo em{opacity:.6;font-style:normal;margin-right:4px}.varmark{margin-left:3px;font-size:.9em}
 </style>
 </head>
@@ -4309,7 +4317,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '67 · 9 déc. 01:42';
+const GAME_VERSION = '68 · 9 déc. 01:55';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -5464,7 +5472,7 @@ function drawWorld(){
   if (M.cave){
     const g = c.createRadialGradient(ppx+8-camX, ppy+8-camY, 26, ppx+8-camX, ppy+8-camY, 130);
     g.addColorStop(0,'rgba(255,190,110,0.06)'); g.addColorStop(0.4,'rgba(10,5,0,0.25)'); g.addColorStop(1,'rgba(8,4,0,0.82)'); c.fillStyle = g; c.fillRect(0,0,VW,VH);
-  } else { drawDayNight(c, camX, camY); if (!M.interior) drawWeather(c, camX, camY, wdt); c.drawImage(vignette(VW*2,VH*2), 0, 0, VW, VH); }
+  } else { if (!M.interior) drawDayNight(c, camX, camY); if (!M.interior) drawWeather(c, camX, camY, wdt); c.drawImage(vignette(VW*2,VH*2), 0, 0, VW, VH); }
   c.restore();
 }
 
@@ -9512,7 +9520,7 @@ function layout(){
 }
 window.addEventListener('resize', layout); layout();
 ['gesturestart','dblclick'].forEach(e => document.addEventListener(e, ev => ev.preventDefault(), {passive:false}));
-document.addEventListener('touchmove', e => { if (!e.target.closest('.dexgrid, .menu')) e.preventDefault(); }, {passive:false});
+document.addEventListener('touchmove', e => { if (!e.target.closest('.dexgrid, .menu, .card, .sum .sl, .sum .sr, .dexinfo, .bdesc')) e.preventDefault(); }, {passive:false});
 // ---------- icône / miniature du jeu ----------
 function drawGameIcon(S0, opts){
   opts = opts || {}; const W = opts.w || S0, H = opts.h || S0, ic = mkCanvas(W, H), c = ic.getContext('2d'), u = Math.min(W, H) / 512;
