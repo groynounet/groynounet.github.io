@@ -319,6 +319,9 @@ body[data-frame=cosmos] .card{border:6px solid #5a3ab8;box-shadow:inset 0 0 0 2p
   .card .crow{font-size:.92em}
 }
 
+.pclose{position:absolute;top:calc(var(--u)*4);right:calc(var(--u)*5);z-index:3;border:0;border-radius:999px;background:#3a3350;color:#fff;font:inherit;font-weight:800;font-size:.8em;padding:calc(var(--u)*2) calc(var(--u)*5)}
+#screen{font-size:calc(var(--u)*8.9)}
+
 .memo{font-size:.85em;margin-top:3px;line-height:1.25}.memo em{opacity:.6;font-style:normal;margin-right:4px}.varmark{margin-left:3px;font-size:.9em}
 </style>
 </head>
@@ -4318,7 +4321,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '69 · 9 déc. 11:51';
+const GAME_VERSION = '70 · 9 déc. 11:57';
 // ====================== LUMITERRA — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -4715,10 +4718,11 @@ async function bagMenu(inBattleCtx){
     let keys = all.filter(k => BAGV.tab === 'all' || bagCat(k) === BAGV.tab);
     if (BAGV.sort === 1) keys = keys.slice().sort((x, y) => ITEMS[x].n.localeCompare(ITEMS[y].n, 'fr'));
     else if (BAGV.sort === 2) keys = keys.slice().sort((x, y) => S.bag[y] - S.bag[x] || ITEMS[x].n.localeCompare(ITEMS[y].n, 'fr'));
-    const el = panel(`<div class="ptitle">Sac</div><div class="bagtabs">${tabs.map(t => `<button class="dchip${t[0]===BAGV.tab?' on':''}" data-bt="${t[0]}">${t[1]}${t[0]==='all' ? '' : ' ' + all.filter(k => bagCat(k) === t[0]).length}</button>`).join('')}<button class="dchip bagsort">⇅ ${BAG_SORTS[BAGV.sort]}</button></div><div class="bdesc"></div>`, 'bag');
+    const el = panel(`<button class="pclose">✕ Retour</button><div class="ptitle">Sac</div><div class="bagtabs">${tabs.map(t => `<button class="dchip${t[0]===BAGV.tab?' on':''}" data-bt="${t[0]}">${t[1]}${t[0]==='all' ? '' : ' ' + all.filter(k => bagCat(k) === t[0]).length}</button>`).join('')}<button class="dchip bagsort">⇅ ${BAG_SORTS[BAGV.sort]}</button></div><div class="bdesc"></div>`, 'bag');
     const desc = el.querySelector('.bdesc');
     let redraw = false; const ctl = {};
     el.querySelectorAll('[data-bt]').forEach(bt => bt.addEventListener('pointerdown', e => { e.preventDefault(); BAGV.tab = bt.dataset.bt; redraw = true; ctl.cancel(); }));
+    el.querySelector('.pclose').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ctl.cancel(); });
     el.querySelector('.bagsort').addEventListener('pointerdown', e => { e.preventDefault(); BAGV.sort = (BAGV.sort + 1) % BAG_SORTS.length; redraw = true; ctl.cancel(); });
     const items = keys.map(k => ({label: ITEMS[k].n, right:'×'+S.bag[k]}));
     const i = await menu(items, {cls:'blist', parent:el, ctl, start:Math.max(0, keys.indexOf(BAGV.last)), onFocus: s => desc.textContent = ITEMS[keys[s]] ? ITEMS[keys[s]].d : '',
@@ -5485,7 +5489,7 @@ function loop(now){
   if (S && !inBattle){
     S.time += dt/1000;
     if (P.moving){
-      P.t += dt / ((held.b && !S.ride ? 95 : 165) / ((S.admin && S.admin.fast ? 2.2 : 1) * (S.ride === 'voiture' ? 3.2 : S.ride === 'velo' ? 2.2 : S.surfing ? 1.6 : 1)));
+      P.t += dt / ((held.b && !S.ride ? 115 : 210) / ((S.admin && S.admin.fast ? 2.2 : 1) * (S.ride === 'voiture' ? 3.2 : S.ride === 'velo' ? 2.2 : S.surfing ? 1.6 : 1)));
       if (P.t >= 1){ P.moving = false; P.t = 0; STEPPING = true; onStepDone().catch(e => { console.error(e); busy = false; }).then(() => { STEPPING = false; if (!busy && !handlers.length) continueWalk(); }); }
     } else if (!busy && !STEPPING && !handlers.length) continueWalk();
     updateNPCs();
@@ -5919,6 +5923,7 @@ async function runBattle(cfg){
   B.pm = S.party.find(m => m.hp > 0); B.pi = S.party.indexOf(B.pm);
   B.disp.p = B.pm.hp; B.disp.f = B.fm.hp; B.part.add(B.pi);
   const pad = $('#controls');
+  if (trainer){ B.show.f = false; B.trainerVis = true; }
   for (let i=0;i<=10;i++){ B.intro = 1 - i/10; await wait(30); }
   B.intro = 0;
   if (trainer){ B.show.f = false; B.trainerVis = true;
