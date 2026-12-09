@@ -336,13 +336,14 @@ body[data-frame=cosmos] .card{border:6px solid #5a3ab8;box-shadow:inset 0 0 0 2p
 
 .title .emblem{width:calc(var(--u)*30);height:calc(var(--u)*30);border-radius:22%;display:block;margin:0 auto calc(var(--u)*2);box-shadow:0 4px 14px rgba(40,10,90,.35)}
 
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:calc(var(--u)*2);margin:calc(var(--u)*3) 0}
-.calday{position:relative;background:#f4f0ff;border:calc(var(--u)*.8) solid #d0c4f0;border-radius:calc(var(--u)*3);padding:calc(var(--u)*2);text-align:center;font-size:.62em;min-height:calc(var(--u)*30)}
-.calday b{display:block;font-size:1.1em;color:#4a3a8a;margin-bottom:calc(var(--u)*1)}
-.calday.done{opacity:.55}.calday.done i{position:absolute;top:2px;right:4px;font-style:normal;color:#2a9a4a;font-weight:900}
-.calday.today{background:#fff4c8;border-color:#f0b020;box-shadow:0 0 0 calc(var(--u)*1) #ffd84a;transform:scale(1.05)}
-.calmsg{text-align:center;font-size:.85em;margin-top:calc(var(--u)*3)}.calmsg small{color:#6a6080}
-@media (orientation:portrait){ .cal{grid-template-columns:repeat(4,1fr)} }
+.calp{overflow-y:auto}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:calc(var(--u)*1.2);margin:calc(var(--u)*2) 0}
+.calday{background:#f4f0ff;border:calc(var(--u)*.6) solid #d0c4f0;border-radius:calc(var(--u)*2);padding:calc(var(--u)*1);text-align:center;font-size:.5em;line-height:1.15;min-height:calc(var(--u)*15)}
+.calday b{display:block;font-size:1.25em;color:#4a3a8a}
+.calday.big{background:#ffe9f6;border-color:#d880c0}.calday.big b{color:#b03a90}
+.calday.done{opacity:.4;background:#e2f4e6;border-color:#9ad0a8}
+.calday.today{background:#fff4c8;border-color:#f0b020;box-shadow:0 0 0 calc(var(--u)*.8) #ffd84a}
+.calmsg{text-align:center;font-size:.8em;margin-top:calc(var(--u)*2)}.calmsg small{color:#6a6080}
 
 .memo{font-size:.85em;margin-top:3px;line-height:1.25}.memo em{opacity:.6;font-style:normal;margin-right:4px}.varmark{margin-left:3px;font-size:.9em}
 </style>
@@ -4347,7 +4348,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '79 · 9 déc. 21:53';
+const GAME_VERSION = '80 · 9 déc. 21:57';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -9741,31 +9742,53 @@ setInterval(() => { if (!S || !SND.ctx) return; const want = SND.on() ? trackFor
 })();
 
 // ---------- calendrier de connexion (7 jours) ----------
+// 28 jours ; tous les 7 jours, un grand cadeau (créature rare ou objet spécial)
+// [libellé court, récompenses] ; récompense = [objet, qté] | ['eclats', n] | ['mon', nom, {shiny, variant}]
 const LOGIN_GIFTS = [
-  ['Jour 1', [['capsule', 5]]],
-  ['Jour 2', [['superpotion', 3]]],
-  ['Jour 3', [['eclats', 1500]]],
-  ['Jour 4', [['supercapsule', 5]]],
-  ['Jour 5', [['baierouge', 2], ['baiebleue', 2], ['baieverte', 2], ['baiejaune', 2]], '8 Baies (4 sortes)'],
-  ['Jour 6', [['eclats', 3000], ['hyperpotion', 2]]],
-  ['Jour 7', [['hypercapsule', 3], ['superbonbon', 1]]]
+  ['5 Capsules', [['capsule', 5]]], ['3 Super Potions', [['superpotion', 3]]], ['1 500 Éclats', [['eclats', 1500]]], ['5 Super Capsules', [['supercapsule', 5]]],
+  ['8 Baies', [['baierouge', 2], ['baiebleue', 2], ['baieverte', 2], ['baiejaune', 2]]], ['2 Hyper Potions', [['hyperpotion', 2]]],
+  ['Lueur', [['mon', 'Lueur', {}]], 'Une créature Lumière rare'],
+  ['3 Rappels', [['rappel', 3]]], ['2 000 Éclats', [['eclats', 2000]]], ['5 Super Capsules', [['supercapsule', 5]]], ['3 Repousses', [['repousse', 3]]],
+  ['3 Hyper Capsules', [['hypercapsule', 3]]], ['2 Totalsoins', [['totalsoin', 2]]],
+  ['Pierre Chroma', [['pierrechroma', 1], ['ultracapsule', 1]], 'Pierre Chroma et Ultra Capsule'],
+  ['5 Capsules', [['capsule', 5]]], ['3 000 Éclats', [['eclats', 3000]]], ['1 Super Bonbon', [['superbonbon', 1]]], ['3 Hyper Potions', [['hyperpotion', 3]]],
+  ['8 Baies', [['baierouge', 2], ['baiebleue', 2], ['baieverte', 2], ['baiejaune', 2]]], ['5 Hyper Capsules', [['hypercapsule', 5]]],
+  ['Astrosom astral', [['mon', 'Astrosom', {variant:'astrale'}]], 'Astrosom, variante astrale'],
+  ['4 000 Éclats', [['eclats', 4000]]], ['3 Rappels', [['rappel', 3]]], ['2 Super Bonbons', [['superbonbon', 2]]], ['3 Totalsoins', [['totalsoin', 3]]],
+  ['1 PP Plus', [['ppplus', 1]]], ['5 000 Éclats', [['eclats', 5000]]],
+  ['Orbélite chromatique', [['mon', 'Orbélite', {shiny:true}], ['superbonbon', 3]], 'Orbélite chromatique et 3 Super Bonbons']
 ];
-const giftLabel = ([k, n]) => k === 'eclats' ? `${n} Éclats` : `${ITEMS[k] ? ITEMS[k].n : k} ×${n}`;
 const loginDayKey = d => { const x = d || new Date(); return x.getFullYear() + '-' + (x.getMonth() + 1) + '-' + x.getDate(); };
+function giveGiftMon(name, o){
+  const id = SPECIES.findIndex(sp => sp && sp.n === name); if (id < 0) return null;
+  const avg = S.party.reduce((a, m) => a + m.lvl, 0) / S.party.length;
+  const m = makeMon(id, Math.max(5, Math.round(avg * 0.8)));
+  if (o.shiny){ m.shiny = true; S.shinies = S.shinies || {}; S.shinies[id] = 1; }
+  if (o.variant){ m.variant = o.variant; S.variantsSeen = S.variantsSeen || {}; S.variantsSeen[o.variant] = 1; }
+  addCaught(id);
+  if (S.party.length < 6) S.party.push(m); else S.box.push(m);
+  return m;
+}
 async function loginCalendar(){
   if (!S || !S.flags || !S.flags.starter || !S.party || !S.party.length) return;
   S.login = S.login || {last:null, streak:0};
   const today = loginDayKey(); if (S.login.last === today) return;
   const y = new Date(); y.setDate(y.getDate() - 1);
-  S.login.streak = (S.login.last === loginDayKey(y)) ? (S.login.streak % 7) + 1 : 1;
+  S.login.streak = (S.login.last === loginDayKey(y)) ? (S.login.streak % 28) + 1 : 1;
   S.login.last = today;
-  const day = S.login.streak, [, gifts] = LOGIN_GIFTS[day - 1];
-  gifts.forEach(([k, n]) => { if (k === 'eclats') S.money += n; else S.bag[k] = (S.bag[k] || 0) + n; });
+  const day = S.login.streak, G = LOGIN_GIFTS[day - 1], big = day % 7 === 0;
+  let monMsg = '';
+  G[1].forEach(g => {
+    if (g[0] === 'eclats') S.money += g[1];
+    else if (g[0] === 'mon'){ const m = giveGiftMon(g[1], g[2]); if (m) monMsg = S.party.includes(m) ? `${m.n || SPECIES[m.id].n} rejoint ton équipe !` : `${SPECIES[m.id].n} est rangé dans la boîte du PC.`; }
+    else S.bag[g[0]] = (S.bag[g[0]] || 0) + g[1];
+  });
   saveGame();
   await new Promise(resolve => {
-    const el = panel(`<div class="ptitle">Cadeau du jour</div><div class="cal">${LOGIN_GIFTS.map(([lbl, g], i) => `<div class="calday${i + 1 < day ? ' done' : i + 1 === day ? ' today' : ''}"><b>${lbl}</b><span>${LOGIN_GIFTS[i][2] || g.map(giftLabel).join('<br>')}</span>${i + 1 < day ? '<i>✔︎</i>' : ''}</div>`).join('')}</div>
-      <div class="calmsg">Jour ${day} : tu reçois <b>${LOGIN_GIFTS[day - 1][2] || gifts.map(giftLabel).join(' et ')}</b> !<br><small>Reviens chaque jour : le 7ᵉ jour cache le plus beau cadeau. Si tu manques un jour, la série recommence.</small></div><div class="hint">A / B : continuer</div>`, 'calp');
-    sfx('gift');
+    const cells = LOGIN_GIFTS.map((g, i) => { const n = i + 1; return `<div class="calday${n < day ? ' done' : n === day ? ' today' : ''}${n % 7 === 0 ? ' big' : ''}"><b>${n % 7 === 0 ? '★ ' : ''}${n}</b><span>${g[0]}</span></div>`; }).join('');
+    const el = panel(`<div class="ptitle">Cadeau du jour · ${day}/28</div><div class="cal">${cells}</div>
+      <div class="calmsg">${big ? '<b>Grand cadeau !</b> ' : ''}Tu reçois <b>${G[2] || G[0]}</b>.${monMsg ? '<br>' + monMsg : ''}<br><small>Reviens chaque jour : les jours 7, 14, 21 et 28 cachent une surprise. Un jour manqué, et la série recommence.</small></div><div class="hint">A / B : continuer</div>`, 'calp');
+    sfx(big ? 'shiny' : 'gift'); if (big) setTimeout(() => sfx('gift'), 350);
     const h = k => { if (k === 'A' || k === 'B' || k === 'start'){ popHandler(h); el.remove(); resolve(); } };
     el.addEventListener('pointerdown', () => h('A')); pushHandler(h);
   });
