@@ -4352,7 +4352,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '87 · 10 déc. 00:52';
+const GAME_VERSION = '88 · 10 déc. 00:55';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -6871,7 +6871,7 @@ function extraShinyMul(){ let r = 1; if (S && S.bag && S.bag.charmechroma) r *= 
 function toast(html){ html = gtx(html, true);
   let box = document.getElementById('toasts'); if (!box){ box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
   const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = html; box.appendChild(t);
-  requestAnimationFrame(() => t.classList.add('in'));
+  requestAnimationFrame(() => t.classList.add('in')); t.addEventListener('pointerdown', e => { e.stopPropagation(); t.remove(); });
   setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 500); }, 3600);
 }
 function infoPanel(title, html){
@@ -7020,7 +7020,7 @@ const TROPHIES = [
   ['capture1','Premier compagnon','Capturer un Lumi sauvage.', ()=>caughtCount()>=2],
   ['dex25','Collectionneur','Capturer 25 espèces.', ()=>caughtCount()>=25],
   ['dex75','Chercheur','Capturer 75 espèces.', ()=>caughtCount()>=75],
-  ['dex154','Prismodex complet','Capturer les 154 espèces.', ()=>caughtCount()>=DEX_N],
+  ['dex154','Prismodex complet','Capturer toutes les espèces.', ()=>caughtCount()>=DEX_N],
   ['badge1','Premier badge','Gagner un badge d\'arène.', ()=>S.badges>=1],
   ['badge8','Huit badges','Gagner les huit badges.', ()=>S.badges>=8],
   ['champion','Champion de Prismonde','Battre le Champion de la Ligue.', ()=>!!S.flags.champion],
@@ -8585,7 +8585,7 @@ function isLocked(id){ if (IAP.has('complete')) return false; const base = id.sp
 async function paywall(){
   const el = panel(`<div class="paywall"><div class="ptitle">Édition complète</div>
     <p>Bravo, tu as terminé la première partie de l'aventure !</p>
-    <ul><li>5 arènes de plus, la Ligue et le titre de Champion</li><li>L'Ordre de l'Éclipse, les légendaires et Éclipsia</li><li>L'Archipel des Brumes, les Abysses, la Tour de combat et la Réserve</li><li>Plus de 160 créatures à capturer</li></ul>
+    <ul><li>6 arènes de plus, la Ligue et le titre de Champion</li><li>L'Ordre de l'Éclipse, les légendaires et Éclipsia</li><li>L'Archipel des Brumes, les Abysses, la Tour de combat et la Réserve</li><li>Les ${DEX_N} créatures du Prismodex à capturer</li></ul>
     <p class="pwprice">${IAP.price('complete')} — achat unique, sans abonnement</p></div>`, 'paywallp');
   const c = await menu(['Débloquer l\'aventure', 'Restaurer mes achats', 'Plus tard'], {cls:'side', parent: el});
   el.remove();
