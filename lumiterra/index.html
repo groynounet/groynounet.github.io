@@ -4351,7 +4351,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '84 · 9 déc. 22:39';
+const GAME_VERSION = '85 · 9 déc. 23:56';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -5455,7 +5455,7 @@ async function onStepDone(){
   }
 }
 function updateNPCs(){
-  if (busy) return;
+  if (busy || !M) return;
   M.npcs.forEach(n => {
     if (!n.wander || !npcVisible(n)) return;
     if (Math.random() < 0.006){
@@ -8504,6 +8504,7 @@ async function backupMenu(){
 const LUMI_CFG = window.LUMI_CFG || {rcIos:'', rcAndroid:''};
 let ADMIN_OK = (() => { try { const q = new URLSearchParams(location.search); if (q.has('admin')) localStorage.setItem('lumi_admin', '1'); if (q.has('noadmin')) localStorage.removeItem('lumi_admin'); return localStorage.getItem('lumi_admin') === '1'; } catch(e){ return false; } })();
 const STORE = (() => { try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch(e){ return false; } })();
+if (STORE) ADMIN_OK = false;
 const PRODUCTS = {
   complete:   {id:'prismonde_complete',   n:'Édition complète', price:'4,99 €', d:'Débloque toute l\'aventure après le 3ᵉ badge : les arènes suivantes, la Ligue, l\'Archipel des Brumes, les Abysses, la Tour et la Réserve. Achat unique.'},
   tenues:     {id:'prismonde_tenues',     n:'Garde-robe du dresseur', price:'1,99 €', d:'6 tenues pour ton personnage et 6 couleurs pour ta voiture.'},
