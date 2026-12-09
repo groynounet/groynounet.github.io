@@ -346,6 +346,7 @@ body[data-frame=cosmos] .card{border:6px solid #5a3ab8;box-shadow:inset 0 0 0 2p
 .calmsg{text-align:center;font-size:.8em;margin-top:calc(var(--u)*2)}.calmsg small{color:#6a6080}
 .calday.missed{opacity:.35;background:#eee;border-color:#ccc;text-decoration:line-through}
 .calday.done{opacity:.75}.calday.done b::after{content:' ✔';color:#2a9a4a}
+.cal.xmas .calday{background:#f2fbf4;border-color:#9ccfa8}.cal.xmas .calday b{color:#1f7a3a}.cal.xmas .calday.big{background:#fdeaea;border-color:#d94a4a}.cal.xmas .calday.big b{color:#c02828}.cal.xmas .calday.today{background:#fff4c8;border-color:#f0b020}
 
 .memo{font-size:.85em;margin-top:3px;line-height:1.25}.memo em{opacity:.6;font-style:normal;margin-right:4px}.varmark{margin-left:3px;font-size:.9em}
 </style>
@@ -4350,7 +4351,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '82 · 9 déc. 22:19';
+const GAME_VERSION = '83 · 9 déc. 22:23';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -9774,24 +9775,34 @@ function giveGiftMon(name, o){
 // les créatures des jours 7, 21 et 28 changent chaque mois (3 différentes par mois)
 const GIFT_MONS = ['Lueur','Ombrelle','Cristalyn','Luminette','Noctipy','Ferillon','Gélurion','Astrosom','Orbélite','Minetron','Néréa','Plumulin'];
 const GIFT_VARS = ['astrale','doree','obsidienne','cristalline','albinos','prismatique'];
+// décembre : calendrier des fêtes (quantités doublées, créatures d'hiver, gros cadeau final)
+const XMAS = {
+  7:  ['Pingliss des neiges', [['mon', 'Pingliss', {variant:'albinos'}], ['hypercapsule', 3]], 'Pingliss des neiges (variante albinos) et 3 Hyper Capsules'],
+  14: ['Pierre Chroma + Ultra', [['pierrechroma', 1], ['ultracapsule', 2], ['eclats', 5000]], 'Pierre Chroma, 2 Ultra Capsules et 5 000 Éclats'],
+  21: ['Cristalyn cristallin', [['mon', 'Cristalyn', {variant:'cristalline'}], ['superbonbon', 3]], 'Cristalyn, variante cristalline, et 3 Super Bonbons'],
+  28: ['Yétigivre chromatique', [['mon', 'Yétigivre', {shiny:true}], ['ultracapsule', 3], ['superbonbon', 5]], 'Yétigivre chromatique, 3 Ultra Capsules et 5 Super Bonbons']
+};
+const isXmas = () => new Date().getMonth() === 11;
 function monthGifts(){
   const d = new Date(), k = d.getFullYear() * 12 + d.getMonth(), N = GIFT_MONS.length;
   const m7 = GIFT_MONS[k % N], m21 = GIFT_MONS[(k + 4) % N], m28 = GIFT_MONS[(k + 8) % N], v = GIFT_VARS[k % GIFT_VARS.length];
   const vn = (typeof VARIANTS !== 'undefined' && VARIANTS[v]) ? VARIANTS[v].n.toLowerCase() : v;
+  if (isXmas()) return LOGIN_GIFTS.map((g, i) => XMAS[i + 1] || [g[0].replace(/^(\d[\d ]*)/, n => { const v = parseInt(n.replace(/ /g, '')) * 2; return v.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ') + ' '; }).replace(/  +/g, ' ').replace(/Bonbon$/, 'Bonbons'), g[1].map(([k, q]) => [k, q * 2])]);
   return LOGIN_GIFTS.map(g => g[0] === 'MON7' ? [m7, [['mon', m7, {}]], `${m7}, une créature rare`]
     : g[0] === 'MON21' ? [`${m21} ${vn}`, [['mon', m21, {variant:v}]], `${m21}, variante ${vn}`]
     : g[0] === 'MON28' ? [`${m28} chromatique`, [['mon', m28, {shiny:true}], ['superbonbon', 3]], `${m28} chromatique et 3 Super Bonbons`] : g);
 }
-// une case = une date du mois (1 à 28) ; une case non ouverte le jour même est perdue ;
-// du 29 au 31, pas de cadeau ; nouveau calendrier (et nouvelles créatures) le 1er du mois
+// chaque jour de connexion ouvre la case suivante (un jour manqué ne fait rien perdre) ;
+// 28 cases par mois : les jours 29 à 31 servent à rattraper ; nouveau calendrier le 1er du mois
 async function loginCalendar(){
   if (!S || !S.flags || !S.flags.starter || !S.party || !S.party.length) return;
-  const now = new Date(), today = loginDayKey(), mon = now.getFullYear() + '-' + (now.getMonth() + 1), day = now.getDate();
+  const now = new Date(), today = loginDayKey(), mon = now.getFullYear() + '-' + (now.getMonth() + 1);
   S.login = S.login || {};
-  if (S.login.month !== mon || !Array.isArray(S.login.got)) S.login = {month:mon, got:[], last:S.login.last || null};
+  if (Array.isArray(S.login.got)) S.login = {month:S.login.month, count:S.login.got.length, last:S.login.last};
+  if (S.login.month !== mon || typeof S.login.count !== 'number') S.login = {month:mon, count:0, last:S.login.last || null};
   const first = S.login.last !== today; S.login.last = today;
-  if (!first || day > 28 || S.login.got.includes(day)) return;
-  S.login.got.push(day);
+  if (!first || S.login.count >= 28) return;
+  const day = ++S.login.count;
   const GL = monthGifts(), G = GL[day - 1], big = day % 7 === 0;
   let monMsg = '';
   G[1].forEach(g => {
@@ -9802,10 +9813,10 @@ async function loginCalendar(){
   saveGame();
   const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
   await new Promise(resolve => {
-    const got = S.login.got, nGot = got.length;
-    const cells = GL.map((g, i) => { const n = i + 1; return `<div class="calday${n === day ? ' today' : got.includes(n) ? ' done' : n < day ? ' missed' : ''}${n % 7 === 0 ? ' big' : ''}"><b>${n % 7 === 0 ? '★ ' : ''}${n}</b><span>${g[0]}</span></div>`; }).join('');
-    const el = panel(`<div class="ptitle">Calendrier de ${MOIS[new Date().getMonth()]} · ${nGot} case${nGot > 1 ? 's' : ''} ouverte${nGot > 1 ? 's' : ''}</div><div class="cal">${cells}</div>
-      <div class="calmsg">${big ? '<b>Grand cadeau !</b> ' : ''}Tu reçois <b>${G[2] || G[0]}</b>.${monMsg ? '<br>' + monMsg : ''}<br><small>Chaque case s'ouvre uniquement le jour de sa date : connecte-toi chaque jour pour ne rien rater. ${day === 28 ? 'Dernière case du mois ! ' : ''}Un nouveau calendrier, avec de nouvelles créatures, commence le 1er de chaque mois.</small></div><div class="hint">A / B : continuer</div>`, 'calp');
+    const left = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate(), X = isXmas();
+    const cells = GL.map((g, i) => { const n = i + 1; return `<div class="calday${n === day ? ' today' : n < day ? ' done' : ''}${n % 7 === 0 ? ' big' : ''}"><b>${n % 7 === 0 ? '★ ' : ''}${n}</b><span>${g[0]}</span></div>`; }).join('');
+    const el = panel(`<div class="ptitle">${X ? '❄ Calendrier des fêtes ❄' : 'Calendrier de ' + MOIS[now.getMonth()]} · ${day}/28</div><div class="cal${X ? ' xmas' : ''}">${cells}</div>
+      <div class="calmsg">${big ? '<b>Grand cadeau !</b> ' : ''}Tu reçois <b>${G[2] || G[0]}</b>.${monMsg ? '<br>' + monMsg : ''}<br><small>${day === 28 ? 'Calendrier terminé, bravo ! Le prochain commence le 1er du mois, avec de nouvelles créatures.' : `Chaque jour de connexion ouvre la case suivante : un jour manqué ne fait rien perdre. Il reste ${28 - day} case${28 - day > 1 ? 's' : ''} et ${left} jour${left > 1 ? 's' : ''} ce mois-ci.`}</small></div><div class="hint">A / B : continuer</div>`, 'calp');
     sfx(big ? 'shiny' : 'gift'); if (big) setTimeout(() => sfx('gift'), 350);
     const h = k => { if (k === 'A' || k === 'B' || k === 'start'){ popHandler(h); el.remove(); resolve(); } };
     el.addEventListener('pointerdown', () => h('A')); pushHandler(h);
