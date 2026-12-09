@@ -1642,7 +1642,7 @@ function charCanvas(look, dir, step, mult){
     else if (side){ c.beginPath(); c.ellipse(12.4, 3.8, 2.8, 0.9, 0, 0, 7); c.fill(); }
     c.fillStyle='rgba(255,255,255,0.8)'; if(dir!=='u'){ c.beginPath(); c.arc(side?9:8, 2, 0.8, 0, 7); c.fill(); } }
   if (L.bun){ c.fillStyle = hg; c.beginPath(); c.arc(dir==='u' ? 8 : side ? 4.6 : 8, dir==='u' ? 2.6 : 1.2, 1.9, 0, 7); c.fill(); }
-  if (L.hood){ const hc = L.cape || L.shirt; c.fillStyle = G(3,0,13,9,hc,0.2,-0.3);
+  if (L.hood){ const hc = L.hoodc || L.cape || L.shirt; c.fillStyle = G(3,0,13,9,hc,0.2,-0.3);
     if (dir === 'u'){ c.beginPath(); c.ellipse(8, 5, 5.1, 5.2, 0, 0, 7); c.fill(); }
     else if (side){ c.beginPath(); c.moveTo(3.2,8.6); c.quadraticCurveTo(2.4,0.2,8.6,0.4); c.quadraticCurveTo(12.6,0.6,12.8,3.6); c.lineTo(9.4,3.2); c.lineTo(7.2,8.6); c.closePath(); c.fill(); }
     else { c.beginPath(); c.moveTo(3,9); c.quadraticCurveTo(2.4,0.2,8,0.2); c.quadraticCurveTo(13.6,0.2,13,9); c.lineTo(11.8,9); c.quadraticCurveTo(12.2,3.6,8,3.4); c.quadraticCurveTo(3.8,3.6,4.2,9); c.closePath(); c.fill(); } }
@@ -1650,7 +1650,11 @@ function charCanvas(look, dir, step, mult){
     if (L.hat === 'safari'){ c.fillStyle = shade(hc,-0.15); c.beginPath(); c.ellipse(8, 3.4, side ? 6 : 6.8, 1.5, 0, 0, 7); c.fill(); c.fillStyle = hgr; c.beginPath(); c.ellipse(8, 3, 3.9, 2.9, 0, Math.PI, 0); c.fill(); c.fillStyle = shade(hc,-0.45); c.fillRect(4.1, 2.4, 7.8, 0.8); }
     if (L.hat === 'crown'){ c.fillStyle = hgr; c.beginPath(); c.moveTo(4.6,2.6); c.lineTo(4.6,-0.4); c.lineTo(6.2,1.2); c.lineTo(8,-1); c.lineTo(9.8,1.2); c.lineTo(11.4,-0.4); c.lineTo(11.4,2.6); c.closePath(); c.fill();
       c.fillStyle = '#e8304a'; if (dir !== 'u'){ c.beginPath(); c.arc(8, 1.6, 0.6, 0, 7); c.fill(); } }
-    if (L.hat === 'beanie'){ c.fillStyle = hgr; c.beginPath(); c.ellipse(8, 3.6, 4.9, 3.8, 0, Math.PI, 0); c.fill(); c.fillStyle = shade(hc,-0.2); c.fillRect(3.1, 2.9, 9.8, 1.3); c.fillStyle = L.scarf || '#e84a6a'; c.beginPath(); c.arc(8, -0.4, 1.3, 0, 7); c.fill(); }
+    if (L.hat === 'beanie'){ const cuff = L.cuff || shade(hc,-0.18);
+      c.fillStyle = hgr; c.beginPath(); c.ellipse(8, 2.9, 4.5, 3.1, 0, Math.PI, 0); c.fill();
+      c.strokeStyle = shade(hc,-0.28); c.lineWidth = 0.35; for (let k = 4.6; k <= 11.4; k += 1.1){ c.beginPath(); c.moveTo(k, 0.6 + Math.abs(k-8)*0.25); c.lineTo(k, 2.6); c.stroke(); }
+      c.fillStyle = cuff; c.beginPath(); c.roundRect ? c.roundRect(3.5, 2.3, 9, 1.3, 0.6) : c.fillRect(3.5, 2.3, 9, 1.3); c.fill();
+      c.fillStyle = L.pom || L.scarf || '#e84a6a'; c.beginPath(); c.arc(8, -0.5, 1.2, 0, 7); c.fill(); }
     if (L.hat === 'band'){ c.fillStyle = hc; c.fillRect(3.4, 3.2, 9.2, 1.1); } }
   // visage
   if (dir==='d'){
@@ -4333,7 +4337,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '76 · 9 déc. 21:10';
+const GAME_VERSION = '77 · 9 déc. 21:17';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -8572,11 +8576,11 @@ const OUTFITS = [
   ['out_nuit','Nuit étoilée', {hair:'#1a1424',shirt:'#2a1e4a',pants:'#14101e',cape:'#3a2a7a',capeStars:true,hood:true,boots:'#1a1424',skin:'#f2c8a0',pack:'#5a3a9a'}],
   ['out_sport','Sportif', {hair:'#3a2618',shirt:'#2a7ad8',pants:'#1e5ab8',shorts:true,stripes:'#ffffff',hat:'band',hatc:'#ffffff',boots:'#f4f4f8',skin:'#f2c8a0',pack:'#f4f4f8'}],
   ['out_royal','Royal', {hair:'#e8c860',shirt:'#f4ecd8',pants:'#2a2a6a',hat:'crown',hatc:'#e8c040',cape:'#b82a3a',capeTrim:'#e8c040',emblem:true,boots:'#2a2a6a',skin:'#f2c8a0',pack:'#8a2a3a'}],
-  ['out_givre','Givre', {hair:'#d8e8f8',shirt:'#8ac8f0',pants:'#2a4a7a',hat:'beanie',hatc:'#ffffff',scarf:'#e84a6a',puffy:true,boots:'#ffffff',skin:'#f2c8a0',pack:'#4a7ab8'}],
+  ['out_givre','Givre', {hair:'#6a4a32',shirt:'#8ac8f0',pants:'#2a4a7a',hat:'beanie',hatc:'#eaf4fc',cuff:'#4a7ab8',pom:'#ffffff',scarf:'#e84a6a',puffy:true,boots:'#ffffff',skin:'#f2c8a0',pack:'#4a7ab8'}],
   ['out_printemps','Printemps fleuri', {hair:'#7a4a2a',shirt:'#f4a8c8',pants:'#7ab85a',hat:'safari',hatc:'#f8e8a0',scarf:'#ff7ab0',boots:'#f4f4f8',skin:'#f2c8a0',pack:'#8ad06a'}, 'saisons'],
   ['out_ete','Été à la plage', {hair:'#c8902a',shirt:'#ffd84a',pants:'#3ab8c8',shorts:true,stripes:'#ffffff',hat:'band',hatc:'#ff6a4a',boots:'#f4e0b0',skin:'#e8b088',pack:'#3ab8c8'}, 'saisons'],
-  ['out_halloween','Nuit d\'Halloween', {hair:'#1a1424',shirt:'#2a1a3a',pants:'#1a1424',cape:'#e87a20',hood:true,boots:'#1a1424',skin:'#f2c8a0',pack:'#e87a20'}, 'saisons'],
-  ['out_fetes','Fêtes d\'hiver', {hair:'#5a3a22',shirt:'#c8202a',pants:'#c8202a',puffy:true,hat:'beanie',hatc:'#ffffff',scarf:'#2a8a4a',boots:'#1a1a1e',skin:'#f2c8a0',pack:'#2a8a4a'}, 'saisons'],
+  ['out_halloween','Nuit d\'Halloween', {hair:'#1a1424',shirt:'#2a1a3a',pants:'#1a1424',cape:'#e87a20',hood:true,hoodc:'#3a2050',boots:'#1a1424',skin:'#f2c8a0',pack:'#e87a20'}, 'saisons'],
+  ['out_fetes','Fêtes d\'hiver', {hair:'#5a3a22',shirt:'#c8202a',pants:'#c8202a',puffy:true,hat:'beanie',hatc:'#c8202a',cuff:'#ffffff',pom:'#ffffff',scarf:'#2a8a4a',boots:'#1a1a1e',skin:'#f2c8a0',pack:'#2a8a4a'}, 'saisons'],
   ['out_volcan','Volcan', {hair:'#1a1210',shirt:'#24202a',pants:'#1a1a1e',flames:true,boots:'#c8302a',skin:'#f2c8a0',pack:'#c8302a'}]
 ];
 OUTFITS.forEach(([k,,L]) => { if (L) LOOKS[k] = L; });
