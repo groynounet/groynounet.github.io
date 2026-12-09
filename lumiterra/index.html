@@ -4351,7 +4351,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '83 · 9 déc. 22:23';
+const GAME_VERSION = '84 · 9 déc. 22:39';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -9802,21 +9802,27 @@ async function loginCalendar(){
   if (S.login.month !== mon || typeof S.login.count !== 'number') S.login = {month:mon, count:0, last:S.login.last || null};
   const first = S.login.last !== today; S.login.last = today;
   if (!first || S.login.count >= 28) return;
-  const day = ++S.login.count;
-  const GL = monthGifts(), G = GL[day - 1], big = day % 7 === 0;
-  let monMsg = '';
-  G[1].forEach(g => {
+  const left = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
+  let target = S.login.count + 1, launch = false;
+  // lancement (décembre 2026) : une seule fois, on ouvre d'un coup ce qu'il faut pour pouvoir finir le calendrier des fêtes
+  if (mon === '2026-12' && !S.login.launch){ S.login.launch = 1; if (28 - left > target){ target = 28 - left; launch = true; } }
+  const from = S.login.count + 1, day = S.login.count = target;
+  const GL = monthGifts(), opened = GL.slice(from - 1, day), big = opened.some((g, i) => (from + i) % 7 === 0);
+  let monMsg = [];
+  opened.forEach(G => G[1].forEach(g => {
     if (g[0] === 'eclats') S.money += g[1];
-    else if (g[0] === 'mon'){ const m = giveGiftMon(g[1], g[2]); if (m) monMsg = S.party.includes(m) ? `${SPECIES[m.id].n} rejoint ton équipe !` : `${SPECIES[m.id].n} est rangé dans la boîte du PC.`; }
+    else if (g[0] === 'mon'){ const m = giveGiftMon(g[1], g[2]); if (m) monMsg.push(S.party.includes(m) ? `${SPECIES[m.id].n} rejoint ton équipe !` : `${SPECIES[m.id].n} est rangé dans la boîte du PC.`); }
     else S.bag[g[0]] = (S.bag[g[0]] || 0) + g[1];
-  });
+  }));
+  monMsg = monMsg.join('<br>');
+  const G = opened.length === 1 ? opened[0] : [null, null, launch ? `les cases ${from} à ${day} d'un coup, pour fêter le lancement de Prismonde` : `les cases ${from} à ${day}`];
   saveGame();
   const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
   await new Promise(resolve => {
-    const left = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate(), X = isXmas();
-    const cells = GL.map((g, i) => { const n = i + 1; return `<div class="calday${n === day ? ' today' : n < day ? ' done' : ''}${n % 7 === 0 ? ' big' : ''}"><b>${n % 7 === 0 ? '★ ' : ''}${n}</b><span>${g[0]}</span></div>`; }).join('');
+    const X = isXmas();
+    const cells = GL.map((g, i) => { const n = i + 1; return `<div class="calday${n >= from && n <= day ? ' today' : n < from ? ' done' : ''}${n % 7 === 0 ? ' big' : ''}"><b>${n % 7 === 0 ? '★ ' : ''}${n}</b><span>${g[0]}</span></div>`; }).join('');
     const el = panel(`<div class="ptitle">${X ? '❄ Calendrier des fêtes ❄' : 'Calendrier de ' + MOIS[now.getMonth()]} · ${day}/28</div><div class="cal${X ? ' xmas' : ''}">${cells}</div>
-      <div class="calmsg">${big ? '<b>Grand cadeau !</b> ' : ''}Tu reçois <b>${G[2] || G[0]}</b>.${monMsg ? '<br>' + monMsg : ''}<br><small>${day === 28 ? 'Calendrier terminé, bravo ! Le prochain commence le 1er du mois, avec de nouvelles créatures.' : `Chaque jour de connexion ouvre la case suivante : un jour manqué ne fait rien perdre. Il reste ${28 - day} case${28 - day > 1 ? 's' : ''} et ${left} jour${left > 1 ? 's' : ''} ce mois-ci.`}</small></div><div class="hint">A / B : continuer</div>`, 'calp');
+      <div class="calmsg">${launch ? '<b>Cadeau de lancement !</b> ' : big ? '<b>Grand cadeau !</b> ' : ''}Tu reçois <b>${G[2] || G[0]}</b>.${monMsg ? '<br>' + monMsg : ''}<br><small>${day === 28 ? 'Calendrier terminé, bravo ! Le prochain commence le 1er du mois, avec de nouvelles créatures.' : `Chaque jour de connexion ouvre la case suivante : un jour manqué ne fait rien perdre. Il reste ${28 - day} case${28 - day > 1 ? 's' : ''} et ${left} jour${left > 1 ? 's' : ''} ce mois-ci.`}</small></div><div class="hint">A / B : continuer</div>`, 'calp');
     sfx(big ? 'shiny' : 'gift'); if (big) setTimeout(() => sfx('gift'), 350);
     const h = k => { if (k === 'A' || k === 'B' || k === 'start'){ popHandler(h); el.remove(); resolve(); } };
     el.addEventListener('pointerdown', () => h('A')); pushHandler(h);
