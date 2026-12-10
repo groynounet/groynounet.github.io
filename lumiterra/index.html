@@ -1722,7 +1722,41 @@ function hueRotatePixels(c, W, deg){
     d[i] = r*m[0] + g*m[1] + b*m[2]; d[i+1] = r*m[3] + g*m[4] + b*m[5]; d[i+2] = r*m[6] + g*m[7] + b*m[8]; }
   c.putImageData(img, 0, 0);
 }
+// fusion : le corps (illustration) de la première créature, aux couleurs de la seconde
+const FUSION_RAMP = {};
+function fusionRamp(fb){
+  if (FUSION_RAMP[fb]) return FUSION_RAMP[fb];
+  const im = artImg(fb + '_f'); if (!im) return null;
+  const W = 96, cv = mkCanvas(W, W), c = cv.getContext('2d'); c.drawImage(im, 0, 0, W, W);
+  const d = c.getImageData(0, 0, W, W).data, N = 16, acc = Array.from({length:N}, () => [0,0,0,0]);
+  for (let i = 0; i < d.length; i += 4){ if (d[i+3] < 200) continue; const r = d[i], g = d[i+1], b = d[i+2], mx = Math.max(r,g,b), mn = Math.min(r,g,b);
+    const L = (0.299*r + 0.587*g + 0.114*b) / 256, w = 0.25 + (mx - mn) / 255; const k = Math.min(N-1, Math.floor(L*N)); acc[k][0] += r*w; acc[k][1] += g*w; acc[k][2] += b*w; acc[k][3] += w; }
+  // couleur moyenne par tranche de luminosité, trous comblés par les voisines
+  let ramp = acc.map(a => a[3] ? [a[0]/a[3], a[1]/a[3], a[2]/a[3]] : null);
+  for (let pass = 0; pass < N; pass++) ramp = ramp.map((v, k) => v || ramp[k-1] || ramp[k+1] || null);
+  ramp = ramp.map(v => v || [128,128,128]);
+  return (FUSION_RAMP[fb] = ramp);
+}
+function fusionArt(sp, back, size, shiny){
+  const im = artImg(sp.fa + (back ? '_b' : '_f')), ramp = fusionRamp(sp.fb); if (!im || !ramp) return null;
+  const cv = mkCanvas(size, size), c = cv.getContext('2d');
+  const h = size * 0.94, w = h * im.naturalWidth / im.naturalHeight;
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(im, (size - w)/2, size*0.97 - h, w, h);
+  const img = c.getImageData(0, 0, size, size), d = img.data, N = ramp.length;
+  for (let i = 0; i < d.length; i += 4){ if (!d[i+3]) continue; const r = d[i], g = d[i+1], b = d[i+2];
+    const L = (0.299*r + 0.587*g + 0.114*b) / 256, f = L*N - 0.5, k = Math.max(0, Math.min(N-2, Math.floor(f))), t = Math.max(0, Math.min(1, f - k));
+    const R = ramp[k], R2 = ramp[k+1], tr = R[0] + (R2[0]-R[0])*t, tg = R[1] + (R2[1]-R[1])*t, tb = R[2] + (R2[2]-R[2])*t;
+    // garde le relief d'origine : on transfère la teinte, on conserve la luminosité du pixel
+    const Lt = (0.299*tr + 0.587*tg + 0.114*tb) / 256 || 0.01, gain = Math.min(1.6, L / Lt), keep = L > 0.92 ? 0.6 : L < 0.08 ? 0.5 : 0.18;
+    d[i] = Math.min(255, (tr*gain)*(1-keep) + r*keep); d[i+1] = Math.min(255, (tg*gain)*(1-keep) + g*keep); d[i+2] = Math.min(255, (tb*gain)*(1-keep) + b*keep); }
+  c.putImageData(img, 0, 0);
+  if (shiny === true) hueRotatePixels(c, size, 120 + ((sp.fa*7 + sp.fb*13) % 120));
+  else if (typeof shiny === 'string' && shiny[0] === '+'){ hueRotatePixels(c, size, 120 + ((sp.fa*7 + sp.fb*13) % 120)); applyVariant(c, size, shiny.slice(1), sp.fa, 0.55); }
+  else if (typeof shiny === 'string') applyVariant(c, size, shiny, sp.fa);
+  return cv;
+}
 function artCanvas(id, back, size, shiny){
+  if (SPECIES[id] && SPECIES[id].fusion) return fusionArt(SPECIES[id], back, size, shiny);
   const sp = SPECIES[id]; let im = artImg(id + (back ? '_b' : '_f')), flip = false;
   if (!im && back) return null;            // pas de dos peint : on garde le dos dessiné
   if (!im) return null;
@@ -4353,7 +4387,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '90 · 10 déc. 01:20';
+const GAME_VERSION = '91 · 10 déc. 01:45';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
