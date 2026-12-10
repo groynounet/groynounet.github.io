@@ -365,6 +365,14 @@ body[data-theme=or]{background:#241c10}body[data-theme=or] #controls{background:
  .pvp .pvit{width:calc(var(--u)*38)}.pvp .pvit img{height:calc(var(--u)*38)}
 }
 
+.pvfloat{position:absolute;left:4%;top:12%;width:46%;z-index:30;background:rgba(255,253,244,.96);border:calc(var(--u)*1) solid #3a3350;border-radius:calc(var(--u)*4);padding:calc(var(--u)*4);text-align:center;box-shadow:0 calc(var(--u)*2) calc(var(--u)*8) rgba(0,0,0,.3);pointer-events:none}
+.pvfloat .pvrow{display:flex;justify-content:center;gap:calc(var(--u)*2)}
+.pvfloat .pvrow img{height:calc(var(--u)*44);max-width:33%;object-fit:contain;image-rendering:pixelated}
+.pvfloat > b{display:block;margin-top:calc(var(--u)*2);font-size:.85em}
+.pvframe.big{height:calc(var(--u)*40)}
+@media (orientation:portrait){ .pvfloat{left:4%;width:42%;top:22%} .pvfloat .pvrow{flex-direction:column;align-items:center} .pvfloat .pvrow img{max-width:100%;height:calc(var(--u)*34)} }
+.pvfloat .pvhelp{display:block;margin-top:calc(var(--u)*2);font-size:.55em;color:#7a7090}
+
 .memo{font-size:.85em;margin-top:3px;line-height:1.25}.memo em{opacity:.6;font-style:normal;margin-right:4px}.varmark{margin-left:3px;font-size:.9em}
 </style>
 </head>
@@ -4402,7 +4410,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '93 · 10 déc. 10:17';
+const GAME_VERSION = '94 · 10 déc. 11:50';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -4674,7 +4682,7 @@ function menu(items, opts){
         n.innerHTML = `<span class="l">${it.label}</span>` + (it.right!==undefined ? `<span class="r">${it.right}</span>` : '') + (it.sub ? `<span class="s">${it.sub}</span>` : '');
       }
       if (it.color) n.style.setProperty('--tc', it.color);
-      n.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); if (it.disabled && !opts.allowDisabled) return; sel = i; render(); choose(i); });
+      n.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); if (it.disabled && !opts.allowDisabled) return; if (opts.tapPreview && sel !== i){ sel = i; render(); return; } sel = i; render(); choose(i); });
       el.appendChild(n); return n;
     });
     (opts.parent || $('#screen')).appendChild(el);
@@ -8696,6 +8704,11 @@ function drawAccessory(c, sz, sh){
   c.restore();
 }
 
+// aperçu flottant à gauche pendant le choix (tenue, voiture, sac, cadre)
+function pvFloat(){ let el = document.querySelector('.pvfloat'); if (!el){ el = document.createElement('div'); el.className = 'pvfloat'; $('#screen').appendChild(el); } return el; }
+const pvClose = () => { const el = document.querySelector('.pvfloat'); if (el) el.remove(); };
+const pvShow = html => { pvFloat().innerHTML = html + '<small class="pvhelp">Touche une fois pour voir, deux fois pour choisir</small>'; };
+const pvChar = (look, label) => pvShow(`<div class="pvrow"><img src="${charCanvas(look, 'd', 0, 3).toDataURL()}"><img src="${charCanvas(look, 'r', 0, 3).toDataURL()}"><img src="${charCanvas(look, 'u', 0, 3).toDataURL()}"></div><b>${label}</b>`);
 async function customizeMenu(){
   while (true){
     const lock = k => IAP.has(k) ? '' : ' 🔒';
@@ -8705,11 +8718,11 @@ async function customizeMenu(){
     if (c === 0 && !IAP.has('tenues') && !IAP.has('saisons')){ const w = await menu(['Garde-robe du dresseur','Tenues des saisons','Retour'], {cls:'side small', title:'Tenues'}); if (w === 0 || w === 1) await buyProduct(w ? 'saisons' : 'tenues'); continue; }
     if (c !== 0 && !IAP.has(need)){ await buyProduct(need); continue; }
     const outs = OUTFITS.filter(o => !outfitNeed(o[0]) || IAP.has(outfitNeed(o[0])));
-      if (c === 0){ const o = await menu(outs.map(([k,n]) => ({label:n + ((S.outfit||'player')===k ? ' ✔︎' : '')})), {cls:'side', title:'Tenue'}); if (o >= 0){ S.outfit = outs[o][0]; await say(`Tu portes la tenue « ${outs[o][1]} ».`); } }
-      if (c === 1){ const o = await menu(CAR_COLORS.map(([c,n]) => ({html:`<span class="l"><i class="swatch" style="background:${c}"></i>${n}</span>`})), {cls:'side', title:'Couleur de la voiture'}); if (o >= 0){ S.carColor = CAR_COLORS[o][0]; Object.keys(RIDE_CACHE).forEach(k => delete RIDE_CACHE[k]); await say(`Ta voiture est maintenant ${CAR_COLORS[o][1].toLowerCase()}.`); } }
-    if (c === 2){ const o = await menu(PACK_COLORS.map(([col,n]) => ({html:`<span class="l">${col ? `<i class="swatch" style="background:${col}"></i>` : ''}${n}${(S.packC||'') === col ? ' ✔︎' : ''}</span>`})), {cls:'side', title:'Sac à dos'}); if (o >= 0){ S.packC = PACK_COLORS[o][0]; await say(o ? `Ton sac est maintenant ${PACK_COLORS[o][1].toLowerCase()}.` : 'Ton sac reprend la couleur de ta tenue.'); } }
-    if (c === 3){ const o = await menu(THEMES.map(([k,n]) => ({label:n + ((S.theme||'') === k ? ' ✔︎' : '')})), {cls:'side', title:'Thème de manette', onFocus: s => { document.body.dataset.theme = THEMES[s] ? THEMES[s][0] : ''; }}); if (o >= 0){ S.theme = THEMES[o][0]; } applyCosmetics(); if (o >= 0) await say(`Thème « ${THEMES[o][1]} » appliqué.`); }
-    if (c === 4){ const o = await menu(FRAMES.map(([k,n]) => ({label:n + ((S.frame||'') === k ? ' ✔︎' : '')})), {cls:'side', title:'Cadre de carte'}); if (o >= 0){ S.frame = FRAMES[o][0]; applyCosmetics(); await say(`Cadre « ${FRAMES[o][1]} » choisi. Va voir ta carte de dresseur !`); } }
+      if (c === 0){ const o = await menu(outs.map(([k,n]) => ({label:n + ((S.outfit||'player')===k ? ' ✔︎' : '')})), {cls:'side', title:'Tenue', tapPreview:true, onFocus: i => outs[i] && pvChar(pvLook(outs[i][0], S.packC || ''), outs[i][1])}); pvClose(); if (o >= 0){ S.outfit = outs[o][0]; await say(`Tu portes la tenue « ${outs[o][1]} ».`); } }
+      if (c === 1){ const o = await menu(CAR_COLORS.map(([c,n]) => ({html:`<span class="l"><i class="swatch" style="background:${c}"></i>${n}</span>`})), {cls:'side', title:'Couleur de la voiture', tapPreview:true, onFocus: i => CAR_COLORS[i] && pvShow(`<div class="pvrow"><img src="${carCanvas('r', CAR_COLORS[i][0]).toDataURL()}"><img src="${carCanvas('d', CAR_COLORS[i][0]).toDataURL()}"></div><b>${CAR_COLORS[i][1]}</b>`)}); pvClose(); if (o >= 0){ S.carColor = CAR_COLORS[o][0]; Object.keys(RIDE_CACHE).forEach(k => delete RIDE_CACHE[k]); await say(`Ta voiture est maintenant ${CAR_COLORS[o][1].toLowerCase()}.`); } }
+    if (c === 2){ const o = await menu(PACK_COLORS.map(([col,n]) => ({html:`<span class="l">${col ? `<i class="swatch" style="background:${col}"></i>` : ''}${n}${(S.packC||'') === col ? ' ✔︎' : ''}</span>`})), {cls:'side', title:'Sac à dos', tapPreview:true, onFocus: i => PACK_COLORS[i] && pvChar(pvLook(S.outfit && LOOKS[S.outfit] ? S.outfit : 'player', PACK_COLORS[i][0]), PACK_COLORS[i][1])}); pvClose(); if (o >= 0){ S.packC = PACK_COLORS[o][0]; await say(o ? `Ton sac est maintenant ${PACK_COLORS[o][1].toLowerCase()}.` : 'Ton sac reprend la couleur de ta tenue.'); } }
+    if (c === 3){ const o = await menu(THEMES.map(([k,n]) => ({label:n + ((S.theme||'') === k ? ' ✔︎' : '')})), {cls:'side', title:'Thème de manette', tapPreview:true, onFocus: s => { document.body.dataset.theme = THEMES[s] ? THEMES[s][0] : ''; }}); if (o >= 0){ S.theme = THEMES[o][0]; } applyCosmetics(); if (o >= 0) await say(`Thème « ${THEMES[o][1]} » appliqué.`); }
+    if (c === 4){ const o = await menu(FRAMES.map(([k,n]) => ({label:n + ((S.frame||'') === k ? ' ✔︎' : '')})), {cls:'side', title:'Cadre de carte', tapPreview:true, onFocus: i => FRAMES[i] && pvShow(`<div class="pvframe big" data-f="${FRAMES[i][0]}"><b>${S.name}</b><small>Carte de dresseur</small></div><b>${FRAMES[i][1]}</b>`)}); pvClose(); if (o >= 0){ S.frame = FRAMES[o][0]; applyCosmetics(); await say(`Cadre « ${FRAMES[o][1]} » choisi. Va voir ta carte de dresseur !`); } }
     if (c === 5){
       const p = await partyScreen({title:'Ligne Chroma — quelle créature ?'}); if (p >= 0){ const m = S.party[p]; if (m.shiny && !m.chromaStyle){ await say(`${monName(m)} est déjà chromatique de naissance !`); return; } m.shiny = !m.shiny; m.chromaStyle = 1; await say(m.shiny ? `${monName(m)} arbore ses couleurs chromatiques !` : `${monName(m)} retrouve ses couleurs habituelles.`); }
     }
