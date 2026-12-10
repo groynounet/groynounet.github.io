@@ -4353,7 +4353,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '89 · 10 déc. 01:10';
+const GAME_VERSION = '90 · 10 déc. 01:20';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -5304,8 +5304,8 @@ async function legendEvent(n){
 }
 async function evolveOutside(m, to){
   const wasB = B, wasIn = inBattle;
-  await evolveScene(m, to);
-  B = wasB; inBattle = wasIn;
+  const ok = await evolveScene(m, to);
+  B = wasB; inBattle = wasIn; return ok;
 }
 async function levelUpOutside(m, n){
   for (let i=0;i<n && m.lvl<MAX_LVL;i++){
@@ -5313,8 +5313,15 @@ async function levelUpOutside(m, n){
     await say(`${monName(m)} monte au niveau ${m.lvl} !`);
     for (const [lv, mid] of learnset(m.id)) if (lv === m.lvl) await learnMove(m, mid);
   }
-  const ev = SPECIES[m.id].evo; if (evoReady(m)) await evolveOutside(m, ev[1]);
+  const ev = SPECIES[m.id].evo; if (evoReady(m)){ const ok = await evolveOutside(m, ev[1]); if (!ok) m.evoNo = m.lvl; }
 }
+// filet de sécurité : une créature de l'équipe qui a atteint son niveau d'évolution autrement qu'en combat
+// (pension, village, objets, cadeaux...) évolue dès le retour sur la carte
+setInterval(() => {
+  if (!S || !M || busy || inBattle || handlers.length || document.querySelector('.panel') || !S.party) return;
+  const m = S.party.find(x => evoReady(x) && x.evoNo !== x.lvl && !x.tfFrom); if (!m) return;
+  busy = true; evolveOutside(m, SPECIES[m.id].evo[1]).then(ok => { if (!ok) m.evoNo = m.lvl; saveGame(); }).catch(e => console.error(e)).then(() => busy = false);
+}, 2000);
 function evoText(id){
   const sp = SPECIES[id], out = [];
   if (sp.evo) out.push(`Évolue en ${SPECIES[sp.evo[1]].n} au niveau ${sp.evo[0]}${evoCondText(sp)}.`);
@@ -6052,10 +6059,10 @@ async function runBattle(cfg){
     else { inBattle = false; B = null; await blackout(); busy = false; return 'lose'; }
   }
   // évolutions
+  // toute créature de l'équipe qui remplit la condition évolue (sauf si le joueur l'a annulée à ce niveau : nouvel essai au niveau suivant)
   if (!cfg.noEvo) for (const m of S.party){
-    const ev = SPECIES[m.id].evo;
-    if ((m.evoPending || SPECIES[m.id].evoCond) && evoReady(m) && m.hp >= 0){ await evolveScene(m, ev[1]); }
     delete m.evoPending;
+    if (evoReady(m) && m.evoNo !== m.lvl && !m.tfFrom){ const ok = await evolveScene(m, SPECIES[m.id].evo[1]); if (!ok) m.evoNo = m.lvl; }
   }
   S.party.concat(S.box).forEach(m => { if (m.tfFrom){ m.id = m.tfFrom.id; m.moves = m.tfFrom.moves; delete m.tfFrom; m.hp = Math.min(m.hp, calcStats(m).hp); } });
   inBattle = false; B = null; busy = false;
@@ -6466,10 +6473,10 @@ async function evolveScene(m, toId){
   B = B || {}; const oldId = m.id;
   B.evo = {from:oldId, to:toId, t:0, done:false};
   await say(`Quoi ? ${SPECIES[oldId].n} évolue !`);
-  let cancel = false; const h = k => { if (k==='B') cancel = true; }; pushHandler(h);
+  let cancel = false; const t0 = performance.now(); const h = k => { if (k==='B' && performance.now() - t0 > 900) cancel = true; }; pushHandler(h);
   for (let i=0;i<60 && !cancel;i++){ B.evo.t = i; await wait(45); }
   popHandler(h);
-  if (cancel){ B.evo = null; await say([`Hein ? ${SPECIES[oldId].n} a cessé d'évoluer !`]); return false; }
+  if (cancel){ B.evo = null; await say([`Hein ? ${SPECIES[oldId].n} a cessé d'évoluer !`, 'Il réessaiera au prochain niveau.']); return false; }
   m.id = toId;
   const before = calcStats({id:oldId, lvl:m.lvl, iv:m.iv}), after = calcStats(m);
   m.hp += after.hp - before.hp;
