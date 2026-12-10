@@ -4402,7 +4402,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '92 · 10 déc. 10:05';
+const GAME_VERSION = '93 · 10 déc. 10:17';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -8741,7 +8741,8 @@ function previewHTML(k){
 async function previewProduct(k){
   const P = PRODUCTS[k], live = k === 'manettes';
   const el = panel(`<div class="ptitle">Aperçu : ${P.n}</div><div class="pvgrid">${previewHTML(k)}</div>${live ? '<div class="pvsub">Choisis un thème pour l\'essayer : la manette change de couleur.</div>' : ''}<div class="bdesc">${P.d}</div>`, live ? 'bag pvp live' : 'bag pvp');
-  const buy = `Acheter — ${IAP.price(k)}`;
+  const owned = !P.consumable && IAP.has(k);
+  const buy = owned ? 'Personnaliser' : `Acheter — ${IAP.price(k)}`;
   let ok = false;
   try {
     while (true){
@@ -8755,8 +8756,9 @@ async function previewProduct(k){
   return ok;
 }
 async function buyProduct(k){
-  if (!PRODUCTS[k].consumable && IAP.has(k)){ await say(STORE ? 'Tu possèdes déjà cet achat.' : 'Inclus dans la version web.'); return false; }
-  if (k !== 'complete' && !(await previewProduct(k))) return false;
+  const owned = !PRODUCTS[k].consumable && IAP.has(k);
+  if (k !== 'complete'){ const go = await previewProduct(k); if (!go) return false; if (owned){ await customizeMenu(); return false; } }
+  if (owned){ await say(STORE ? 'Tu possèdes déjà cet achat.' : 'Inclus dans la version web.'); return false; }
   if (!STORE){ await say('Ce contenu est disponible dans l\'application Prismonde (App Store et Google Play).'); return false; }
   if (await parentalGate() && await IAP.buy(k)){ await say(k === 'soutien' ? 'Merci infiniment pour ton soutien ! Une étoile dorée brille sur ta carte de dresseur.' : `Merci ! « ${PRODUCTS[k].n} » est débloqué.`); return true; }
   return false;
@@ -9717,7 +9719,15 @@ const SND = {
     } catch(e){ this.ctx = null; return false; }
     return true;
   },
-  unlock(){ if (!this.init()) return; if (this.ctx.state === 'suspended') this.ctx.resume().catch(()=>{}); if (this.pending){ const p = this.pending; this.pending = null; this.play(p); } }
+  // iOS : le son ne se débloque que sur un geste « terminé » (touchend, click) ; on joue alors un son vide pour réveiller la sortie audio
+  unlock(){
+    if (!this.init()) return;
+    const c = this.ctx;
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch(e){}
+    try { const b = c.createBuffer(1, 1, 22050), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0); } catch(e){}
+    if (c.state !== 'running') c.resume().then(() => { if (this.pending){ const p = this.pending; this.pending = null; this.track = null; this.play(p); } }).catch(()=>{});
+    else if (this.pending){ const p = this.pending; this.pending = null; this.play(p); }
+  }
 };
 const NOTE = n => 440 * Math.pow(2, (n - 69) / 12);
 
@@ -9827,7 +9837,7 @@ function sfx(name){
 }
 
 // ---------- branchements dans le jeu ----------
-['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => SND.unlock(), {passive:true}));
+['touchend', 'click', 'pointerup', 'keydown', 'pointerdown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => SND.unlock(), {passive:true, capture:true}));
 document.addEventListener('visibilitychange', () => { if (!SND.ctx) return; if (document.hidden) SND.ctx.suspend().catch(()=>{}); else SND.ctx.resume().catch(()=>{}); });
 // musique selon le lieu ou le combat
 setInterval(() => { if (!S || !SND.ctx) return; const want = SND.on() ? trackFor() : null; if (SND.track === 'victoire' && SND.timer) return; if (want !== SND.track) SND.play(want); }, 500);
