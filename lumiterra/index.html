@@ -188,7 +188,7 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
 .held{font-size:.72em;background:#f4e6b8;color:#6a4a10;border-radius:6px;padding:1px 5px;margin-left:4px;white-space:nowrap}
 
 #toasts{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);z-index:999;display:flex;flex-direction:column;gap:6px;pointer-events:none;width:min(88vw,340px)}
-.toast{background:rgba(24,18,40,.92);color:#fff;border:2px solid #ffd84a;border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.3;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;transform:translateY(-12px);transition:all .35s}
+.toast{pointer-events:auto;background:rgba(24,18,40,.92);color:#fff;border:2px solid #ffd84a;border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.3;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;transform:translateY(-12px);transition:all .35s}
 .toast.in{opacity:1;transform:none}
 .toast b{color:#ffd84a}
 .journalp .journal{overflow-y:auto;max-height:62vh;display:flex;flex-direction:column;gap:6px;padding:4px 2px}
@@ -343,7 +343,6 @@ body[data-theme=or]{background:#241c10}body[data-theme=or] #controls{background:
 .calday{background:#f4f0ff;border:calc(var(--u)*.6) solid #d0c4f0;border-radius:calc(var(--u)*2);padding:calc(var(--u)*1);text-align:center;font-size:.5em;line-height:1.15;min-height:calc(var(--u)*15)}
 .calday b{display:block;font-size:1.25em;color:#4a3a8a}
 .calday.big{background:#ffe9f6;border-color:#d880c0}.calday.big b{color:#b03a90}
-.calday.done{opacity:.4;background:#e2f4e6;border-color:#9ad0a8}
 .calday.today{background:#fff4c8;border-color:#f0b020;box-shadow:0 0 0 calc(var(--u)*.8) #ffd84a}
 .calmsg{text-align:center;font-size:.8em;margin-top:calc(var(--u)*2)}.calmsg small{color:#6a6080}
 .calday.missed{opacity:.35;background:#eee;border-color:#ccc;text-decoration:line-through}
@@ -372,6 +371,9 @@ body[data-theme=or]{background:#241c10}body[data-theme=or] #controls{background:
 .pvframe.big{height:calc(var(--u)*40)}
 @media (orientation:portrait){ .pvfloat{left:4%;width:42%;top:22%} .pvfloat .pvrow{flex-direction:column;align-items:center} .pvfloat .pvrow img{max-width:100%;height:calc(var(--u)*34)} }
 .pvfloat .pvhelp{display:block;margin-top:calc(var(--u)*2);font-size:.55em;color:#7a7090}
+.namee button.sec{background:#e8e2f6;color:#4a3a8a;margin-top:calc(var(--u)*3);padding:calc(var(--u)*2.5) calc(var(--u)*10)}
+.pgate input{letter-spacing:.1em}
+.pgq{text-align:center;font-size:1em;margin:calc(var(--u)*4) 0}.pgq b{font-size:1.2em;color:#4a3a8a}
 
 .memo{font-size:.85em;margin-top:3px;line-height:1.25}.memo em{opacity:.6;font-style:normal;margin-right:4px}.varmark{margin-left:3px;font-size:.9em}
 </style>
@@ -1809,7 +1811,7 @@ function monCanvas(id, back, size, shiny, closed){
   if (back && ['blob','biped','owl','bat','dragon','seahorse','golem','treant'].includes(sty.sh)) rearClean(c, size, sty);
   finishMon(c, size, sty, id, em);
   if (sp.leg){ const tc = TYPES[sp.t].c; c.save(); c.globalCompositeOperation='destination-over'; c.scale(size/100,size/100); const g = c.createRadialGradient(50,58,4,50,58,48); g.addColorStop(0, rgba(shade(tc,0.5),0.55)); g.addColorStop(0.6, rgba(tc,0.22)); g.addColorStop(1, rgba(tc,0)); c.fillStyle=g; c.beginPath(); c.arc(50,58,48,0,7); c.fill(); c.restore(); }
-  MON_CACHE[key]=cv; return cv;
+  if (!(sp && sp.fusion)) MON_CACHE[key]=cv; return cv;   // fusion : dessin provisoire non mémorisé, l'illustration le remplacera
 }
 // vue de dos des formes de face : le ventre et le poitrail (couleur secondaire) prennent la couleur du dos
 function rearClean(c, W, s){
@@ -3909,9 +3911,9 @@ async function fusionTalk(){
 }
 
 // ---------------- ÉCHANGES PAR CODE ----------------
-function encodeCode(obj){ const json = JSON.stringify(obj); let h = 0; for (const ch of json) h = (h*31 + ch.charCodeAt(0)) >>> 0; const b = btoa(unescape(encodeURIComponent(json))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); return 'LUMI-' + (h % 9973).toString(36) + '-' + b; }
+function encodeCode(obj){ const json = JSON.stringify(obj); let h = 0; for (const ch of json) h = (h*31 + ch.charCodeAt(0)) >>> 0; const b = btoa(unescape(encodeURIComponent(json))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); return 'PRIS-' + (h % 9973).toString(36) + '-' + b; }
 function decodeCode(code){
-  try { code = (code||'').trim().replace(/\s+/g,''); const m = code.match(/^LUMI-([0-9a-z]+)-(.+)$/); if (!m) return null;
+  try { code = (code||'').trim().replace(/\s+/g,''); const m = code.match(/^(?:LUMI|PRIS)-([0-9a-z]+)-(.+)$/); if (!m) return null;
     let b = m[2].replace(/-/g,'+').replace(/_/g,'/'); while (b.length % 4) b += '=';
     const json = decodeURIComponent(escape(atob(b))); let h = 0; for (const ch of json) h = (h*31 + ch.charCodeAt(0)) >>> 0;
     if ((h % 9973).toString(36) !== m[1]) return null; return JSON.parse(json); } catch(e){ return null; }
@@ -3940,7 +3942,7 @@ function codePanel(title, code, note){
 }
 function pastePanel(title, note){
   return new Promise(resolve => {
-    const el = panel(`<div class="codep"><div class="ptitle">${title}</div><textarea placeholder="Colle ici le code LUMI-…"></textarea><div class="cnote">${note}</div><div class="nbtns"><button class="no">Annuler</button><button class="ok">Valider</button></div></div>`, 'codewrap');
+    const el = panel(`<div class="codep"><div class="ptitle">${title}</div><textarea placeholder="Colle ici le code PRIS-…"></textarea><div class="cnote">${note}</div><div class="nbtns"><button class="no">Annuler</button><button class="ok">Valider</button></div></div>`, 'codewrap');
     const ta = el.querySelector('textarea');
     ta.addEventListener('keydown', e => e.stopPropagation());
     const done = v => { popHandler(h); el.remove(); resolve(v); };
@@ -4410,7 +4412,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '95 · 10 déc. 11:53';
+const GAME_VERSION = '96 · 10 déc. 17:01';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -5374,10 +5376,12 @@ async function levelUpOutside(m, n){
 }
 // filet de sécurité : une créature de l'équipe qui a atteint son niveau d'évolution autrement qu'en combat
 // (pension, village, objets, cadeaux...) évolue dès le retour sur la carte
+// le jeu est-il vraiment au repos (aucun pas en cours, aucun dialogue, combat, fondu ou panneau) ?
+function gameIdle(){ return !!(S && M && S.party && !busy && !inBattle && !(typeof P !== 'undefined' && P.moving) && !(typeof STEPPING !== 'undefined' && STEPPING) && !handlers.length && !fade && !document.querySelector('.panel')); }
 setInterval(() => {
-  if (!S || !M || busy || inBattle || handlers.length || document.querySelector('.panel') || !S.party) return;
+  if (!gameIdle()) return;
   const m = S.party.find(x => evoReady(x) && x.evoNo !== x.lvl && !x.tfFrom); if (!m) return;
-  busy = true; evolveOutside(m, SPECIES[m.id].evo[1]).then(ok => { if (!ok) m.evoNo = m.lvl; saveGame(); }).catch(e => console.error(e)).then(() => busy = false);
+  const was = busy; busy = true; evolveOutside(m, SPECIES[m.id].evo[1]).then(ok => { if (!ok) m.evoNo = m.lvl; saveGame(); }).catch(e => console.error(e)).then(() => busy = was);
 }, 2000);
 function evoText(id){
   const sp = SPECIES[id], out = [];
@@ -5640,10 +5644,10 @@ async function titleScreen(){
 }
 function nameEntry(){
   return new Promise(resolve => {
-    const el = panel(`<div class="namee"><div class="ptitle">Quel est ton nom ?</div><input id="nameIn" maxlength="10" value="Anthony" autocomplete="off"><button id="nameOk">Valider</button></div>`, 'namep');
+    const el = panel(`<div class="namee"><div class="ptitle">Quel est ton nom ?</div><input id="nameIn" maxlength="10" value="" placeholder="Ton nom" autocomplete="off"><button id="nameOk">Valider</button></div>`, 'namep');
     const inp = el.querySelector('#nameIn');
     const h = k => { if (k==='A') ok(); };
-    const ok = () => { const v = (inp.value||'').trim() || 'Anthony'; popHandler(h); el.remove(); resolve(v.slice(0,10)); };
+    const ok = () => { const v = (inp.value||'').trim() || (S && S.gender === 'f' ? 'Dresseuse' : 'Dresseur'); popHandler(h); el.remove(); resolve(v.slice(0,10)); };
     el.querySelector('#nameOk').addEventListener('click', ok);
     inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key==='Enter') ok(); });
     pushHandler(h);
@@ -8546,15 +8550,15 @@ async function vaultScreen(){
 
 // ---------------- Copie de sauvegarde : exporter / importer ----------------
 const b64e = s => btoa(unescape(encodeURIComponent(s))), b64d = s => decodeURIComponent(escape(atob(s)));
-function backupCode(){ syncPos(); saveGame(); return 'LUMI1:' + b64e(JSON.stringify({v:1, date:new Date().toISOString(), save:S, coffre:vaultLoad()})); }
+function backupCode(){ syncPos(); saveGame(); return 'PRIS1:' + b64e(JSON.stringify({v:1, date:new Date().toISOString(), save:S, coffre:vaultLoad()})); }
 function parseBackup(txt){
-  txt = String(txt || '').trim(); const i = txt.indexOf('LUMI1:'); if (i < 0) return null;
+  txt = String(txt || '').trim(); let i = txt.indexOf('PRIS1:'); if (i < 0) i = txt.indexOf('LUMI1:'); if (i < 0) return null;
   try { const o = JSON.parse(b64d(txt.slice(i + 6).replace(/\s+/g, ''))); return o && o.save && o.save.party ? o : null; } catch(e){ return null; }
 }
 function pasteBox(){
   return new Promise(res => {
-    const el = panel(`<div class="ptitle">Importer une copie</div><p class="bdesc">Colle le code de sauvegarde (il commence par LUMI1:), ou choisis le fichier exporté.</p>
-      <textarea class="bkta" rows="6" placeholder="LUMI1:…"></textarea><div class="bkbtns"><label class="bkbtn">Choisir un fichier<input type="file" accept=".txt,.json,text/plain" hidden></label><button class="bkbtn ok">Importer</button><button class="bkbtn">Annuler</button></div>`, 'bag');
+    const el = panel(`<div class="ptitle">Importer une copie</div><p class="bdesc">Colle le code de sauvegarde (il commence par PRIS1:), ou choisis le fichier exporté.</p>
+      <textarea class="bkta" rows="6" placeholder="PRIS1:…"></textarea><div class="bkbtns"><label class="bkbtn">Choisir un fichier<input type="file" accept=".txt,.json,text/plain" hidden></label><button class="bkbtn ok">Importer</button><button class="bkbtn">Annuler</button></div>`, 'bag');
     const ta = el.querySelector('textarea'), done = v => { popHandler(h); el.remove(); res(v); }, h = k => { if (k === 'B') done(null); };
     ta.addEventListener('keydown', e => e.stopPropagation());
     el.querySelector('input').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { ta.value = r.result; }; r.readAsText(f); });
@@ -8572,7 +8576,7 @@ async function backupMenu(){
 // Dans la version web familiale, tout est débloqué.
 const LUMI_CFG = window.LUMI_CFG || {rcIos:'', rcAndroid:''};
 let ADMIN_OK = (() => { try { const q = new URLSearchParams(location.search); if (q.has('admin')) localStorage.setItem('lumi_admin', '1'); if (q.has('noadmin')) localStorage.removeItem('lumi_admin'); return localStorage.getItem('lumi_admin') === '1'; } catch(e){ return false; } })();
-const STORE = (() => { try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch(e){ return false; } })();
+const STORE = LUMI_CFG.store === true || (() => { try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch(e){ return false; } })();
 // version « Admin » pour le créateur seul : appli séparée, distribuée uniquement par TestFlight (jamais sur l'App Store)
 const ADMIN_BUILD = STORE && LUMI_CFG.admin === true;
 const ADMIN_ALLOWED = !STORE || ADMIN_BUILD;
@@ -8636,11 +8640,21 @@ IAP.init();
 
 // ---------------- contrôle parental (avant tout achat) ----------------
 async function parentalGate(){
-  const a = 6 + rnd(4), b = 6 + rnd(4), good = a*b, opts = [good, good+a, good-b, good+7].sort(() => Math.random()-0.5);
+  // calcul à saisir (pas de QCM) : multiplication à deux chiffres + addition, trop dur à deviner pour un jeune enfant
+  const a = 12 + rnd(8), b = 6 + rnd(4), c = 11 + rnd(30), good = a*b + c;
   await say('Demande à un adulte de t\'aider pour la suite.');
-  const i = await menu(opts.map(String), {cls:'side', title:`Espace parents : combien font ${a} × ${b} ?`});
-  if (i < 0) return false;
-  if (opts[i] !== good){ await say('Ce n\'est pas la bonne réponse.'); return false; }
+  const v = await new Promise(resolve => {
+    const el = panel(`<div class="namee"><div class="ptitle">Espace parents</div><p class="pgq">Combien font <b>${a} × ${b} + ${c}</b> ?</p><input id="pgIn" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"><button id="pgOk">Valider</button><button id="pgNo" class="sec">Annuler</button></div>`, 'pgate');
+    const inp = el.querySelector('#pgIn'); setTimeout(() => inp.focus(), 50);
+    const done = r => { popHandler(h); el.remove(); resolve(r); };
+    const h = k => { if (k === 'B') done(null); };
+    el.querySelector('#pgOk').addEventListener('click', () => done(inp.value.trim()));
+    el.querySelector('#pgNo').addEventListener('click', () => done(null));
+    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') done(inp.value.trim()); });
+    pushHandler(h);
+  });
+  if (v === null) return false;
+  if (parseInt(v, 10) !== good){ await say('Ce n\'est pas la bonne réponse.'); return false; }
   return true;
 }
 
@@ -8721,7 +8735,7 @@ async function customizeMenu(){
       if (c === 0){ const o = await menu(outs.map(([k,n]) => ({label:n + ((S.outfit||'player')===k ? ' ✔︎' : '')})), {cls:'side', title:'Tenue', tapPreview:true, onFocus: i => outs[i] && pvChar(pvLook(outs[i][0], S.packC || ''), outs[i][1])}); pvClose(); if (o >= 0){ S.outfit = outs[o][0]; await say(`Tu portes la tenue « ${outs[o][1]} ».`); } }
       if (c === 1){ const o = await menu(CAR_COLORS.map(([c,n]) => ({html:`<span class="l"><i class="swatch" style="background:${c}"></i>${n}</span>`})), {cls:'side', title:'Couleur de la voiture', tapPreview:true, onFocus: i => CAR_COLORS[i] && pvShow(`<div class="pvrow"><img src="${carCanvas('r', CAR_COLORS[i][0]).toDataURL()}"><img src="${carCanvas('d', CAR_COLORS[i][0]).toDataURL()}"></div><b>${CAR_COLORS[i][1]}</b>`)}); pvClose(); if (o >= 0){ S.carColor = CAR_COLORS[o][0]; Object.keys(RIDE_CACHE).forEach(k => delete RIDE_CACHE[k]); await say(`Ta voiture est maintenant ${CAR_COLORS[o][1].toLowerCase()}.`); } }
     if (c === 2){ const o = await menu(PACK_COLORS.map(([col,n]) => ({html:`<span class="l">${col ? `<i class="swatch" style="background:${col}"></i>` : ''}${n}${(S.packC||'') === col ? ' ✔︎' : ''}</span>`})), {cls:'side', title:'Sac à dos', tapPreview:true, onFocus: i => PACK_COLORS[i] && pvChar(pvLook(S.outfit && LOOKS[S.outfit] ? S.outfit : 'player', PACK_COLORS[i][0]), PACK_COLORS[i][1])}); pvClose(); if (o >= 0){ S.packC = PACK_COLORS[o][0]; await say(o ? `Ton sac est maintenant ${PACK_COLORS[o][1].toLowerCase()}.` : 'Ton sac reprend la couleur de ta tenue.'); } }
-    if (c === 3){ const o = await menu(THEMES.map(([k,n]) => ({label:n + ((S.theme||'') === k ? ' ✔︎' : '')})), {cls:'side', title:'Thème de manette', tapPreview:true, onFocus: s => { document.body.dataset.theme = THEMES[s] ? THEMES[s][0] : ''; }}); if (o >= 0){ S.theme = THEMES[o][0]; } applyCosmetics(); if (o >= 0) await say(`Thème « ${THEMES[o][1]} » appliqué.`); }
+    if (c === 3){ const o = await menu(THEMES.map(([k,n]) => ({label:n + ((S.theme||'') === k ? ' ✔︎' : '')})), {cls:'side', title:'Thème de manette', tapPreview:true, onFocus: s => { window.COS_PREVIEW = true; document.body.dataset.theme = THEMES[s] ? THEMES[s][0] : ''; }}); window.COS_PREVIEW = false; if (o >= 0){ S.theme = THEMES[o][0]; } applyCosmetics(); if (o >= 0) await say(`Thème « ${THEMES[o][1]} » appliqué.`); }
     if (c === 4){ const o = await menu(FRAMES.map(([k,n]) => ({label:n + ((S.frame||'') === k ? ' ✔︎' : '')})), {cls:'side', title:'Cadre de carte', tapPreview:true, onFocus: i => FRAMES[i] && pvShow(`<div class="pvframe big" data-f="${FRAMES[i][0]}"><b>${S.name}</b><small>Carte de dresseur</small></div><b>${FRAMES[i][1]}</b>`)}); pvClose(); if (o >= 0){ S.frame = FRAMES[o][0]; applyCosmetics(); await say(`Cadre « ${FRAMES[o][1]} » choisi. Va voir ta carte de dresseur !`); } }
     if (c === 5){
       const p = await partyScreen({title:'Ligne Chroma — quelle créature ?'}); if (p >= 0){ const m = S.party[p]; if (m.shiny && !m.chromaStyle){ await say(`${monName(m)} est déjà chromatique de naissance !`); return; } m.shiny = !m.shiny; m.chromaStyle = 1; await say(m.shiny ? `${monName(m)} arbore ses couleurs chromatiques !` : `${monName(m)} retrouve ses couleurs habituelles.`); }
@@ -9736,7 +9750,7 @@ const SND = {
   unlock(){
     if (!this.init()) return;
     const c = this.ctx;
-    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch(e){}
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'ambient') navigator.audioSession.type = 'ambient'; } catch(e){}
     try { const b = c.createBuffer(1, 1, 22050), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0); } catch(e){}
     if (c.state !== 'running') c.resume().then(() => { if (this.pending){ const p = this.pending; this.pending = null; this.track = null; this.play(p); } }).catch(()=>{});
     else if (this.pending){ const p = this.pending; this.pending = null; this.play(p); }
@@ -9778,6 +9792,7 @@ const TRACKS = {
   victoire:{ bpm:132, root:60, scale:'maj', lead:'square', chords:[0,4,5,0], mel:[[0,2,4,7,null,4,7,null,9,null,null,null,7,null,null,null],[4,null,5,null,7,null,null,null,11,null,9,null,7,null,null,null],[5,null,4,null,2,null,4,null,7,null,null,null,null,null,null,null],[7,null,9,null,11,null,12,null,null,null,null,null,null,null,null,null]], drum:'soft', once:true }
 };
 function trackFor(){
+  if (typeof B !== 'undefined' && B && B.evo && !B.cfg) return SND.track;   // évolution sur la carte : on garde la musique du lieu
   if (typeof B !== 'undefined' && B && inBattle) return (B.cfg && (B.cfg.boss || (B.cfg.trainer && B.cfg.trainer.smart))) ? 'boss' : 'combat';
   if (!M || !M.def) return null;
   if (M.interior) return 'interieur';
@@ -9803,6 +9818,7 @@ SND.stop = function(quick){
 SND.tick = function(){
   const tr = TRACKS[this.track]; if (!tr || !this.ctx) return;
   const spb = 60 / tr.bpm / 4; // durée d'un pas (double croche)
+  if (this.next < this.ctx.currentTime) this.next = this.ctx.currentTime + 0.05;   // après un blocage : on repart, sans rattraper les notes perdues
   while (this.next < this.ctx.currentTime + 0.25){
     const t = this.next, s = this.step % 16, bar = this.bar % 4, ch = tr.chords[bar];
     if (s === 0){ // nappe : accord tenu
@@ -9859,7 +9875,9 @@ function sfx(name){
 }
 
 // ---------- branchements dans le jeu ----------
-['touchend', 'click', 'pointerup', 'keydown', 'pointerdown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => SND.unlock(), {passive:true, capture:true}));
+const SND_EVS = ['touchend', 'click', 'pointerup', 'keydown', 'pointerdown', 'touchstart'];
+const sndUnlockEv = () => { if (SND.ctx && SND.ctx.state === 'running') return; SND.unlock(); };
+SND_EVS.forEach(ev => window.addEventListener(ev, sndUnlockEv, {passive:true, capture:true}));
 document.addEventListener('visibilitychange', () => { if (!SND.ctx) return; if (document.hidden) SND.ctx.suspend().catch(()=>{}); else SND.ctx.resume().catch(()=>{}); });
 // musique selon le lieu ou le combat
 setInterval(() => { if (!S || !SND.ctx) return; const want = SND.on() ? trackFor() : null; if (SND.track === 'victoire' && SND.timer) return; if (want !== SND.track) SND.play(want); }, 500);
@@ -9900,7 +9918,8 @@ const loginDayKey = d => { const x = d || new Date(); return x.getFullYear() + '
 function giveGiftMon(name, o){
   const id = SPECIES.findIndex(sp => sp && sp.n === name); if (id < 0) return null;
   const avg = S.party.reduce((a, m) => a + m.lvl, 0) / S.party.length;
-  const m = makeMon(id, Math.max(5, Math.round(avg * 0.8)));
+  const ev = SPECIES[id].evo, cap = ev && typeof ev[0] === 'number' ? ev[0] - 1 : 100;
+  const m = makeMon(id, Math.max(5, Math.min(cap, Math.round(avg * 0.8))));
   if (o.shiny){ m.shiny = true; S.shinies = S.shinies || {}; S.shinies[id] = 1; }
   if (o.variant){ m.variant = o.variant; S.variantsSeen = S.variantsSeen || {}; S.variantsSeen[o.variant] = 1; }
   addCaught(id);
@@ -9934,7 +9953,10 @@ async function loginCalendar(){
   const now = new Date(), today = loginDayKey(), mon = now.getFullYear() + '-' + (now.getMonth() + 1);
   S.login = S.login || {};
   if (Array.isArray(S.login.got)) S.login = {month:S.login.month, count:S.login.got.length, last:S.login.last};
-  if (S.login.month !== mon || typeof S.login.count !== 'number') S.login = {month:mon, count:0, last:S.login.last || null};
+  const mk = x => { const [y, m] = String(x || '0-0').split('-').map(Number); return y * 12 + m; };
+  if (typeof S.login.count !== 'number' || !S.login.month) S.login = {month:mon, count:0, last:S.login.last || null};
+  else if (mk(mon) > mk(S.login.month)) S.login = {month:mon, count:0, last:S.login.last || null};
+  else if (mk(mon) < mk(S.login.month)) return;   // date reculée : pas de nouveau calendrier
   const first = S.login.last !== today; S.login.last = today;
   if (!first || S.login.count >= 28) return;
   const left = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
@@ -9964,7 +9986,7 @@ async function loginCalendar(){
   });
 }
 // déclenché au premier retour sur la carte, hors combat et hors dialogue
-setInterval(() => { if (S && M && !busy && !inBattle && !handlers.length && !document.querySelector('.panel') && S.flags && S.flags.starter && (!S.login || S.login.last !== loginDayKey())){ busy = true; loginCalendar().catch(e => console.error(e)).then(() => busy = false); } }, 1500);
+setInterval(() => { if (gameIdle() && S.flags && S.flags.starter && (!S.login || S.login.last !== loginDayKey())){ const was = busy; busy = true; loginCalendar().catch(e => console.error(e)).then(() => busy = was); } }, 1500);
 
 // ====================== PRISMONDE — LANCEMENT ======================
 function layout(){
