@@ -152,6 +152,8 @@ html,body{margin:0;height:100%;background:#1b1530;overflow:hidden;font-family:-a
 }
 
 .shinystar{color:#e8a010;font-weight:900;margin-left:2px;text-shadow:0 0 4px rgba(255,210,80,.8)}
+.chromamark{color:#9a8cc8;font-weight:900;margin-left:2px}
+.pcsh.pccs{color:#9a8cc8!important;text-shadow:none!important}
 .dc.shiny{box-shadow:inset 0 0 0 calc(var(--u)*1) #f0c040}
 .dc.shiny::after{content:'✦';position:absolute;margin:calc(var(--u)*-26) 0 0 calc(var(--u)*-6);color:#e8a010;font-size:1.2em}
 .dc{position:relative}
@@ -3893,7 +3895,7 @@ async function fusionTalk(){
   const b = await partyScreen({title:'Fusion — 2ᵉ créature (couleurs)', filter: m => canFuse(m) && m !== S.party[a]}); if (b < 0 || b === a) return;
   const ma = S.party[a], mb = S.party[b];
   const tmp = 999; SPECIES[tmp] = fusionSpecies(ma.id, mb.id); delete MON_CACHE[tmp+'|0|192']; Object.keys(MON_CACHE).forEach(k => { if (k.startsWith(tmp+'|')) delete MON_CACHE[k]; }); delete IMG_CACHE[tmp]; delete IMG_CACHE[tmp+'s'];
-  const sp = SPECIES[tmp], shiny = ma.shiny || mb.shiny;
+  const sp = SPECIES[tmp], shiny = trueShiny(ma) || trueShiny(mb);
   const el = panel(`<div class="fusionp"><div class="ptitle">Aperçu de la fusion</div><div class="frow"><div><img src="${monSrc(ma.id,false,monLook(ma))}"><span>${monName(ma)}</span></div><b class="plus">+</b><div><img src="${monSrc(mb.id,false,monLook(mb))}"><span>${monName(mb)}</span></div><b class="plus">=</b><div class="fres"><img src="${monCanvas(tmp,false,192,shiny).toDataURL()}"><span>${sp.n}</span></div></div>
     <div class="finfo">${typeTag(sp.t)} ${sp.t2 ? typeTag(sp.t2) : ''} · PV ${sp.b[0]} · Att ${sp.b[1]} · Déf ${sp.b[2]} · Vit ${sp.b[3]}<br>Niveau ${Math.min(MAX_LVL, Math.round((ma.lvl+mb.lvl)/2)+2)}${shiny ? ' · ✦ chromatique' : ''}</div></div>`, 'fusionwrap');
   const ok = await menu(['Fusionner !','Annuler'], {cls:'side small', parent: el});
@@ -3918,13 +3920,13 @@ function decodeCode(code){
     const json = decodeURIComponent(escape(atob(b))); let h = 0; for (const ch of json) h = (h*31 + ch.charCodeAt(0)) >>> 0;
     if ((h % 9973).toString(36) !== m[1]) return null; return JSON.parse(json); } catch(e){ return null; }
 }
-function packMon(m){ const o = {id:m.id, lvl:m.lvl, iv:m.iv, mv:m.moves.map(x => x.id), sh:m.shiny?1:0, it:m.item||undefined, uid: m.uid || (m.uid = Date.now().toString(36)+Math.random().toString(36).slice(2,7)), ot: m.ot || S.name};
+function packMon(m){ const o = {id:m.id, lvl:m.lvl, iv:m.iv, mv:m.moves.map(x => x.id), sh:m.shiny?1:0, cs:(m.shiny && m.chromaStyle)?1:undefined, it:m.item||undefined, uid: m.uid || (m.uid = Date.now().toString(36)+Math.random().toString(36).slice(2,7)), ot: m.ot || S.name};
   if (SPECIES[m.id].fusion) o.fu = [SPECIES[m.id].fa, SPECIES[m.id].fb]; return o; }
 function unpackMon(o){
   let id = o.id;
   if (o.fu) id = newFusionId(o.fu[0], o.fu[1]);
   if (!SPECIES[id]) return null;
-  const m = makeMon(id, Math.max(1, Math.min(MAX_LVL, o.lvl|0)), {shiny: !!o.sh});
+  const m = makeMon(id, Math.max(1, Math.min(MAX_LVL, o.lvl|0)), {shiny: !!o.sh}); if (o.sh && o.cs) m.chromaStyle = 1;
   if (Array.isArray(o.iv)) m.iv = o.iv.map(v => Math.max(0, Math.min(15, v|0)));
   if (Array.isArray(o.mv)) m.moves = o.mv.filter(k => MOVES[k]).slice(0,4).map(k => ({id:k, pp:MOVES[k][4]}));
   if (!m.moves.length) m.moves = movesAt(id, m.lvl).map(k => ({id:k, pp:MOVES[k][4]}));
@@ -3972,10 +3974,10 @@ async function exchangeMenu(){
       if (d.m.uid && S.receivedUids.includes(d.m.uid)){ await say('Tu as déjà reçu cette créature.'); continue; }
       const m = unpackMon(d.m); if (!m){ await say('Créature inconnue : ce code vient peut-être d\'une version plus récente du jeu.'); continue; }
       S.receivedUids.push(d.m.uid); addCaught(baseForm(m.id) === m.id && !SPECIES[m.id].fusion ? m.id : (SPECIES[m.id].fusion ? m.id : m.id)); if (SPECIES[m.id].fusion) delete S.caught[m.id];
-      if (m.shiny) S.shinies[m.id] = 1;
+      if (trueShiny(m)) S.shinies[m.id] = 1;
       const fl = $('#flash'); fl.style.opacity = 0.8; await wait(150); fl.style.opacity = 0;
       if (S.party.length < 6) S.party.push(m); else S.box.push(m);
-      await say([`Échange réussi ! ${d.from || 'Un ami'} t'envoie ${monName(m)} (Nv.${m.lvl})${m.shiny ? ' ✦' : ''} !`, S.party.includes(m) ? `${monName(m)} rejoint ton équipe.` : `${monName(m)} est rangé dans la boîte du PC.`]);
+      await say([`Échange réussi ! ${d.from || 'Un ami'} t'envoie ${monName(m)} (Nv.${m.lvl})${shinyTxt(m)} !`, S.party.includes(m) ? `${monName(m)} rejoint ton équipe.` : `${monName(m)} est rangé dans la boîte du PC.`]);
       if (SPECIES[m.id].evoTrade){ await say(`Quoi ? ${monName(m)} réagit à l'échange !`); await evolveOutside(m, SPECIES[m.id].evoTrade); }
       syncPos(); saveGame();
     }
@@ -4412,7 +4414,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '96 · 10 déc. 17:01';
+const GAME_VERSION = '97 · 10 déc. 22:28';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -4723,10 +4725,13 @@ const IMG_CACHE = {};
 const monLook = m => (m.shiny && m.variant) ? '+' + m.variant : (m.variant || m.shiny);
 function monSrc(id, back, shiny){ const k = id+(back?'b':'')+(shiny?'s'+(shiny===true?'':shiny):''); return IMG_CACHE[k] || (IMG_CACHE[k] = monCanvas(id, back, 192, shiny).toDataURL()); }
 const STAR = '<span class="shinystar" title="Chromatique">✦</span>';
+const trueShiny = m => !!(m && m.shiny && !m.chromaStyle);   // vraie chromatique (pas la Ligne Chroma)
+const shinyTxt = m => !m.shiny ? '' : (m.chromaStyle ? ' ◇' : ' ✦');   // repère texte
+const STYLE_MARK = '<span class="chromamark" title="Couleurs Ligne Chroma">◇</span>';
 const isPerfect = m => !!(m && m.iv && m.iv.length && m.iv.every(v => v >= 15));
 const PERF = '<span class="perfstar" title="Potentiel parfait">★</span>';
 const ALPHA_T = '<span class="alphamini" title="Alpha">α</span>';
-const monMarks = m => (m.shiny ? STAR : '') + (m.variant && typeof VARIANTS !== 'undefined' ? `<span class="varmark" style="color:${VARIANTS[m.variant].tc || VARIANTS[m.variant].c}" title="Variante ${VARIANTS[m.variant].n}">◆</span>` : '') + (m.alpha ? ALPHA_T : '') + (isPerfect(m) ? PERF : '');
+const monMarks = m => (m.shiny ? (m.chromaStyle ? STYLE_MARK : STAR) : '') + (m.variant && typeof VARIANTS !== 'undefined' ? `<span class="varmark" style="color:${VARIANTS[m.variant].tc || VARIANTS[m.variant].c}" title="Variante ${VARIANTS[m.variant].n}">◆</span>` : '') + (m.alpha ? ALPHA_T : '') + (isPerfect(m) ? PERF : '');
 
 // Équipe : retourne l'index choisi, ou -1
 async function partyScreen(opts){
@@ -5056,10 +5061,10 @@ async function shopScreen(list){
 // ---------------- PC : boîtes en grille de miniatures ----------------
 const BOX_SIZE = 30;
 const dupCounts = () => { const c = {}; S.box.concat(S.party).forEach(m => c[m.id] = (c[m.id]||0) + 1); return c; };
-const monScore = m => (m.shiny ? 1e6 : 0) + (m.alpha ? 5e5 : 0) + (m.iv||[]).reduce((a,b) => a+b, 0) * 1000 + m.lvl;
+const monScore = m => (trueShiny(m) ? 1e6 : 0) + (m.alpha ? 5e5 : 0) + (m.iv||[]).reduce((a,b) => a+b, 0) * 1000 + m.lvl;
 const PC_SORTS = [['Ordre de capture', null], ['Numéro', (a,b) => a.id - b.id], ['Niveau', (a,b) => b.lvl - a.lvl], ['Type', (a,b) => SPECIES[a.id].t.localeCompare(SPECIES[b.id].t) || a.id - b.id], ['Chromatiques d\'abord', (a,b) => (b.shiny?1:0) - (a.shiny?1:0) || a.id - b.id],
   ['Doublons d\'abord', (a,b,D) => ((D[b.id]>1) - (D[a.id]>1)) || (D[b.id] - D[a.id]) || a.id - b.id || monScore(b) - monScore(a)]];
-const PC_FLAGS = [['dup','Doublons', (m,D) => D[m.id] > 1], ['shiny','Chromatiques', m => m.shiny], ['alpha','Alphas', m => m.alpha], ['leg','Légendaires', m => SPECIES[m.id].leg],
+const PC_FLAGS = [['dup','Doublons', (m,D) => D[m.id] > 1], ['shiny','Chromatiques', m => trueShiny(m)], ['alpha','Alphas', m => m.alpha], ['leg','Légendaires', m => SPECIES[m.id].leg],
   ['fossil','Fossiles', m => SPECIES[m.id].fossil], ['perfect','Potentiel parfait', m => (m.iv||[]).every(v => v >= 15)], ['item','Avec objet', m => !!m.item],
   ['l100','Niveau 100+', m => m.lvl >= 100], ['evo','Peut évoluer', m => { const sp = SPECIES[m.id]; return !!(sp.evo || sp.evoItem || sp.evoTrade); }]];
 const PCV = {sortI:0, flags:new Set(), types:new Set(), q:''};
@@ -5069,7 +5074,7 @@ function pcCell(m, sel, picked){
   return `<div class="pcc${sel?' sel':''}${picked?' picked':''}${sp.leg?' leg':''}${m.shiny?' shiny':''}" style="--tc:${tc}">
     <img src="${monSrc(m.id,false,monLook(m))}" alt="">
     <span class="pclv">${m.lvl}</span>
-    ${m.shiny ? '<span class="pcsh">✦</span>' : ''}${m.alpha ? '<span class="pcal">α</span>' : ''}${m.item ? '<span class="pcit"></span>' : ''}${perfect ? '<span class="pciv" title="Potentiel parfait">★</span>' : ''}
+    ${m.shiny ? (m.chromaStyle ? '<span class="pcsh pccs">◇</span>' : '<span class="pcsh">✦</span>') : ''}${m.alpha ? '<span class="pcal">α</span>' : ''}${m.item ? '<span class="pcit"></span>' : ''}${perfect ? '<span class="pciv" title="Potentiel parfait">★</span>' : ''}
     ${m.hp <= 0 ? '<span class="pcko">K.O.</span>' : ''}${picked ? '<span class="pcpick">✓</span>' : ''}</div>`;
 }
 function pcScreen(){
@@ -5160,7 +5165,7 @@ function pcScreen(){
         }
         if (k === 'items'){ let n = 0; sel().forEach(m => { if (m.item){ S.bag[m.item] = (S.bag[m.item]||0) + 1; m.item = null; n++; } }); await say(n ? `${n} objet${n>1?'s':''} rangé${n>1?'s':''} dans ton sac.` : 'Aucune de ces créatures ne tient d\'objet.'); }
         if (k === 'rel'){
-          let list = sel(); const rare = list.filter(m => m.shiny || m.alpha || SPECIES[m.id].leg);
+          let list = sel(); const rare = list.filter(m => trueShiny(m) || m.alpha || SPECIES[m.id].leg);
           if (rare.length){
             const r = await menu([`Relâcher sans les ${rare.length} rares`, `Tout relâcher (${list.length}, rares compris)`, 'Annuler'], {cls:'side', noMemory:true, title:`Attention : ${rare.length} chromatique${rare.length>1?'s':''}, Alpha${rare.length>1?'s':''} ou légendaire${rare.length>1?'s':''} dans la sélection`});
             if (r < 0 || r === 2) list = []; else if (r === 0) list = list.filter(m => !rare.includes(m));
@@ -6101,7 +6106,7 @@ async function runBattle(cfg){
   } else await bmsg(`Un ${monName(B.fm)} sauvage apparaît !`, 1000);
   if (B.fm.variant && !trainer){ sparkleFx('f'); await bmsg(`Étonnant ! C'est une variante ${VARIANTS[B.fm.variant].n.toLowerCase()} !`, 1400); }
   if (B.fm.shiny){ sparkleFx('f'); await bmsg('Oh ! Ses couleurs sont différentes... C\'est une créature chromatique !', 1400); }
-  B.show.p = true; burstFx('p'); if (B.pm.shiny) sparkleFx('p');
+  B.show.p = true; burstFx('p'); if (trueShiny(B.pm)) sparkleFx('p');
   await bmsg(`Vas-y, ${monName(B.pm)} !`, 700);
   await onEntry('p'); await onEntry('f');
   let result = null;
@@ -6175,7 +6180,7 @@ async function turn(){
   if (action.type === 'switch'){
     await bmsg(`Reviens, ${monName(B.pm)} !`, 600); B.show.p = false;
     B.pi = action.i; B.pm = S.party[B.pi]; B.stages.p = {atk:0,def:0,vit:0}; B.disp.p = B.pm.hp; B.part.add(B.pi); B.torche.p = 0;
-    await wait(200); B.faint.p = 0; B.show.p = true; burstFx('p'); if (B.pm.shiny) sparkleFx('p'); await bmsg(`Vas-y, ${monName(B.pm)} !`, 700);
+    await wait(200); B.faint.p = 0; B.show.p = true; burstFx('p'); if (trueShiny(B.pm)) sparkleFx('p'); await bmsg(`Vas-y, ${monName(B.pm)} !`, 700);
     await onEntry('p');
   } else if (action.type === 'ball'){
     const caught = await throwBall(action.item);
@@ -6412,7 +6417,7 @@ async function checkFaints(){
             if (ni >= 0 && ni !== B.pi){
               await bmsg(`Reviens, ${monName(B.pm)} !`, 600); B.show.p = false;
               B.pi = ni; B.pm = S.party[B.pi]; B.stages.p = {atk:0,def:0,vit:0}; B.disp.p = B.pm.hp; B.part = new Set([B.pi]); B.torche.p = 0;
-              await wait(200); B.faint.p = 0; B.show.p = true; burstFx('p'); if (B.pm.shiny) sparkleFx('p'); await bmsg(`Vas-y, ${monName(B.pm)} !`, 700);
+              await wait(200); B.faint.p = 0; B.show.p = true; burstFx('p'); if (trueShiny(B.pm)) sparkleFx('p'); await bmsg(`Vas-y, ${monName(B.pm)} !`, 700);
               await onEntry('p');
             }
           }
@@ -6433,7 +6438,7 @@ async function checkFaints(){
     let i = -1;
     while (i < 0){ hideDialog(); i = await partyScreen({title:'Choisis la créature suivante', cancel:false}); if (i>=0 && S.party[i].hp <= 0){ i = -1; } }
     B.pi = i; B.pm = S.party[i]; B.stages.p = {atk:0,def:0,vit:0}; B.disp.p = B.pm.hp; B.part.add(i);
-    B.faint.p = 0; B.show.p = true; burstFx('p'); if (B.pm.shiny) sparkleFx('p'); B.torche.p = 0; await bmsg(`Vas-y, ${monName(B.pm)} !`, 700);
+    B.faint.p = 0; B.show.p = true; burstFx('p'); if (trueShiny(B.pm)) sparkleFx('p'); B.torche.p = 0; await bmsg(`Vas-y, ${monName(B.pm)} !`, 700);
     await onEntry('p');
     return 'cont';
   }
@@ -6624,7 +6629,7 @@ function drawBattle(){
     while (fs > 5.5 && c.measureText(monName(m)).width > room){ fs -= 0.5; c.font = `800 ${fs}px -apple-system, "Segoe UI", sans-serif`; }
     c.fillStyle='#24203a'; c.textAlign='left'; c.fillText(monName(m), x+10, y+11);
     let ix = x + 12 + c.measureText(monName(m)).width;
-    if (m.shiny){ c.fillStyle='#e8a010'; c.font='900 8px sans-serif'; c.fillText('✦', ix, y+11); ix += 9; }
+    if (m.shiny){ c.fillStyle= m.chromaStyle ? '#9a8cc8' : '#e8a010'; c.font='900 8px sans-serif'; c.fillText(m.chromaStyle ? '◇' : '✦', ix, y+11); ix += 9; }
     if (m.alpha){ c.fillStyle='#d03030'; c.font='900 8px sans-serif'; c.fillText('α', ix, y+11); ix += 7; }
     if (isPerfect(m)){ c.fillStyle='#2a7ae0'; c.font='900 7.5px sans-serif'; c.fillText('★', ix, y+11); ix += 8; }
     if (!showHp && !B.trainer && S.caught[baseForm(m.id)===m.id ? m.id : m.id]){ const g = c.createRadialGradient(ix+2, y+6, 0.3, ix+3, y+7.5, 3.6); g.addColorStop(0,'#ff9a8a'); g.addColorStop(1,'#b81e1e'); c.fillStyle=g; c.beginPath(); c.arc(ix+3, y+7.6, 3.2, Math.PI, 0); c.fill(); c.fillStyle='#f4f4f8'; c.beginPath(); c.arc(ix+3, y+7.6, 3.2, 0, Math.PI); c.fill(); c.strokeStyle='#2a2638'; c.lineWidth=0.6; c.beginPath(); c.arc(ix+3, y+7.6, 3.2, 0, 7); c.moveTo(ix-0.2, y+7.6); c.lineTo(ix+6.2, y+7.6); c.stroke(); c.fillStyle='#fff'; c.beginPath(); c.arc(ix+3,y+7.6,1,0,7); c.fill(); c.stroke(); }
@@ -7790,9 +7795,9 @@ async function useDeepItem(k){
   if (it.chroma){
     const i = await partyScreen({title:`Utiliser ${it.n} sur…`}); if (i < 0) return;
     const m = S.party[i];
-    if (m.shiny){ await say(`${monName(m)} est déjà chromatique.`); return; }
+    if (trueShiny(m)){ await say(`${monName(m)} est déjà chromatique.`); return; }
     if (await ask(`Rendre ${monName(m)} chromatique pour toujours ?`) !== 0) return;
-    S.bag[k]--; m.shiny = true; S.shinies[m.id] = 1; await healAnim();
+    S.bag[k]--; m.shiny = true; delete m.chromaStyle; S.shinies[m.id] = 1; await healAnim();
     await say(`${monName(m)} brille de mille feux ! Il est maintenant chromatique.`); checkTrophies(); return;
   }
 }
@@ -8264,7 +8269,7 @@ const TRADE_BASES = SPECIES.map((sp, i) => i).filter(i => i > 0 && i <= DEX_N &&
 async function pickMonToGive(wantId, title){
   const cands = ownedAll().filter(m => m.id === wantId);
   if (!cands.length) return null;
-  const i = await menu(cands.map(m => ({label:`${monName(m)} Nv.${m.lvl}${m.shiny ? ' ✦' : ''}${m.alpha ? ' α' : ''}`, right: S.party.includes(m) ? 'Équipe' : 'PC'})), {cls:'side', title});
+  const i = await menu(cands.map(m => ({label:`${monName(m)} Nv.${m.lvl}${shinyTxt(m)}${m.alpha ? ' α' : ''}`, right: S.party.includes(m) ? 'Équipe' : 'PC'})), {cls:'side', title});
   if (i < 0) return null;
   const m = cands[i];
   if (S.party.includes(m) && S.party.length <= 1){ await say('Tu dois garder au moins une créature avec toi !'); return null; }
@@ -8356,7 +8361,7 @@ async function expeditionTalk(){
     }
     if (!S.box.length){ await say('Tara : Seules les créatures rangées dans le PC peuvent partir. Ton PC est vide.'); continue; }
     const cand = S.box.slice().sort((a, b) => b.lvl - a.lvl);
-    const mi = await menu(cand.slice(0, 60).map(m => ({label:`${monName(m)}${m.shiny?' ✦':''}${m.alpha?' α':''}`, right:'Nv.' + m.lvl})), {cls:'side wide', title:'Quelle créature du PC envoyer ?'}); if (mi < 0) continue;
+    const mi = await menu(cand.slice(0, 60).map(m => ({label:`${monName(m)}${shinyTxt(m)}${m.alpha?' α':''}`, right:'Nv.' + m.lvl})), {cls:'side wide', title:'Quelle créature du PC envoyer ?'}); if (mi < 0) continue;
     const m = cand[mi];
     const di = await menu(EXP_DEST.map(d => ({label:d.n, right:d.h + ' h', sub: d.lv >= 5 ? 'Butin très rare possible' : d.lv >= 3 ? 'Butin rare possible' : 'Butin courant'})), {cls:'side wide', title:`Destination de ${monName(m)}`}); if (di < 0) continue;
     S.box.splice(S.box.indexOf(m), 1);
@@ -8534,7 +8539,7 @@ async function vaultScreen(){
   while (true){
     const v = vaultLoad();
     if (!v.length){ await say(['Le Coffre éternel est vide.', 'Range-y une créature depuis le PC : elle te suivra dans une nouvelle partie, ramenée au niveau 50 si besoin.']); return; }
-    const i = await menu(v.map(m => ({label:`${m.nick || SPECIES[m.id].n}${m.shiny?' ✦':''}${m.alpha?' α':''}${(m.iv||[]).every(x => x >= 15) ? ' ★' : ''}`, right:'Nv.' + m.lvl})), {cls:'side wide', title:`Coffre éternel — ${v.length}/${VAULT_MAX} (touche pour reprendre)`});
+    const i = await menu(v.map(m => ({label:`${m.nick || SPECIES[m.id].n}${shinyTxt(m)}${m.alpha?' α':''}${(m.iv||[]).every(x => x >= 15) ? ' ★' : ''}`, right:'Nv.' + m.lvl})), {cls:'side wide', title:`Coffre éternel — ${v.length}/${VAULT_MAX} (touche pour reprendre)`});
     if (i < 0) return;
     const m = v[i];
     if (!SPECIES[m.id]){ await say('Cette créature est inconnue dans cette version du jeu.'); continue; }
@@ -8542,7 +8547,7 @@ async function vaultScreen(){
     if (await ask(`Reprendre ${m.nick || SPECIES[m.id].n} (Nv.${m.lvl}) dans cette partie ?${m.lvl > VAULT_LVL ? ` Elle repartira du niveau ${VAULT_LVL}.` : ''}`) !== 0) continue;
     v.splice(i, 1); vaultSave(v); S.flags.vaultTaken = 1;
     if (m.lvl > VAULT_LVL){ m.lvl = VAULT_LVL; m.xp = xpFor(VAULT_LVL); m.hp = calcStats(m).hp; }
-    addCaught(m.id); if (m.shiny) S.shinies[m.id] = 1;
+    addCaught(m.id); if (trueShiny(m)) S.shinies[m.id] = 1;
     (S.party.length < 6 ? S.party : S.box).push(m); saveGame();
     await say(`${m.nick || SPECIES[m.id].n} rejoint ${S.party.includes(m) ? 'ton équipe' : 'ton PC'} !`);
   }
@@ -8585,13 +8590,13 @@ if (ADMIN_BUILD) ADMIN_OK = true;
 const PRODUCTS = {
   complete:   {id:'prismonde_complete',   n:'Édition complète', price:'4,99 €', d:'Débloque toute l\'aventure après le 3ᵉ badge : les arènes suivantes, la Ligue, l\'Archipel des Brumes, les Abysses, la Tour et la Réserve. Achat unique.'},
   tenues:     {id:'prismonde_tenues',     n:'Garde-robe du dresseur', price:'1,99 €', d:'6 tenues pour ton personnage et 6 couleurs pour ta voiture.'},
-  chroma:     {id:'prismonde_chroma',     n:'Ligne Chroma', price:'2,99 €', d:'Donne les couleurs chromatiques à n\'importe quelle créature que tu possèdes, quand tu veux. Purement esthétique.'},
+  chroma:     {id:'prismonde_chroma',     n:'Ligne Chroma', price:'2,99 €', d:'Donne les couleurs chromatiques à n\'importe quelle créature de ton équipe, autant de fois que tu veux. Purement esthétique : marquées ◇, elles ne comptent pas comme de vraies chromatiques ✦.'},
   saisons:    {id:'prismonde_saisons',    n:'Tenues des saisons', price:'1,99 €', d:'4 tenues de fête : Printemps fleuri, Été à la plage, Nuit d\'Halloween et Fêtes d\'hiver.'},
   sacs:       {id:'prismonde_sacs',       n:'Sacs d\'aventurier', price:'0,99 €', d:'8 couleurs pour le sac à dos de ton dresseur, avec n\'importe quelle tenue.'},
   manettes:   {id:'prismonde_manettes',   n:'Thèmes de manette', price:'1,49 €', d:'5 thèmes de couleur pour la manette et le fond de l\'écran : Corail, Océan, Forêt, Minuit et Or royal.'},
   cadres:     {id:'prismonde_cadres',     n:'Cadres de carte', price:'0,99 €', d:'5 cadres décoratifs pour ta carte de dresseur : Bois, Or, Glace, Flammes et Cosmos.'},
   collection: {id:'prismonde_collection', n:'Pack Collection', price:'4,99 €', d:'Tous les cosmétiques en un seul achat : Garde-robe, Tenues des saisons, Sacs, Thèmes de manette, Cadres et Ligne Chroma. Moins cher que séparément.'},
-  soutien:    {id:'prismonde_soutien',    n:'Soutien au créateur', price:'1,99 €', d:'Un grand merci, et une étoile dorée sur ta carte de dresseur. N\'apporte aucun avantage en jeu.', consumable:true}
+  soutien:    {id:'prismonde_soutien_don',    n:'Soutien au créateur', price:'1,99 €', d:'Un grand merci, et une étoile dorée sur ta carte de dresseur. N\'apporte aucun avantage en jeu.', consumable:true}
 };
 const COSMETICS = ['tenues','saisons','sacs','manettes','cadres','chroma'];
 const IAP = {
@@ -8738,7 +8743,7 @@ async function customizeMenu(){
     if (c === 3){ const o = await menu(THEMES.map(([k,n]) => ({label:n + ((S.theme||'') === k ? ' ✔︎' : '')})), {cls:'side', title:'Thème de manette', tapPreview:true, onFocus: s => { window.COS_PREVIEW = true; document.body.dataset.theme = THEMES[s] ? THEMES[s][0] : ''; }}); window.COS_PREVIEW = false; if (o >= 0){ S.theme = THEMES[o][0]; } applyCosmetics(); if (o >= 0) await say(`Thème « ${THEMES[o][1]} » appliqué.`); }
     if (c === 4){ const o = await menu(FRAMES.map(([k,n]) => ({label:n + ((S.frame||'') === k ? ' ✔︎' : '')})), {cls:'side', title:'Cadre de carte', tapPreview:true, onFocus: i => FRAMES[i] && pvShow(`<div class="pvframe big" data-f="${FRAMES[i][0]}"><b>${S.name}</b><small>Carte de dresseur</small></div><b>${FRAMES[i][1]}</b>`)}); pvClose(); if (o >= 0){ S.frame = FRAMES[o][0]; applyCosmetics(); await say(`Cadre « ${FRAMES[o][1]} » choisi. Va voir ta carte de dresseur !`); } }
     if (c === 5){
-      const p = await partyScreen({title:'Ligne Chroma — quelle créature ?'}); if (p >= 0){ const m = S.party[p]; if (m.shiny && !m.chromaStyle){ await say(`${monName(m)} est déjà chromatique de naissance !`); return; } m.shiny = !m.shiny; m.chromaStyle = 1; await say(m.shiny ? `${monName(m)} arbore ses couleurs chromatiques !` : `${monName(m)} retrouve ses couleurs habituelles.`); }
+      const p = await partyScreen({title:'Ligne Chroma — quelle créature ?'}); if (p >= 0){ const m = S.party[p]; if (m.shiny && !m.chromaStyle){ await say(`${monName(m)} est déjà chromatique de naissance !`); return; } m.shiny = !m.shiny; if (m.shiny) m.chromaStyle = 1; else delete m.chromaStyle; await say(m.shiny ? [`${monName(m)} arbore ses couleurs chromatiques !`, 'Le symbole ◇ les distingue des vraies chromatiques ✦, qui restent à trouver dans la nature.'] : `${monName(m)} retrouve ses couleurs habituelles.`); }
     }
     saveGame();
   }
