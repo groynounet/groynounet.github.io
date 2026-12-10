@@ -307,11 +307,11 @@ body[data-theme=ocean]{background:#0f1a2e}body[data-theme=ocean] #controls{backg
 body[data-theme=foret]{background:#12201a}body[data-theme=foret] #controls{background:linear-gradient(180deg,#1a3324,#0c1610)}body[data-theme=foret] #joy,body[data-theme=foret] #btnStart,body[data-theme=foret] #btnSelect,body[data-theme=foret] .help{filter:hue-rotate(-135deg) saturate(.9)}
 body[data-theme=minuit]{background:#0a0a12}body[data-theme=minuit] #controls{background:linear-gradient(180deg,#16161e,#08080c)}body[data-theme=minuit] #joy,body[data-theme=minuit] #btnStart,body[data-theme=minuit] #btnSelect,body[data-theme=minuit] .help{filter:grayscale(.75) brightness(.8)}
 body[data-theme=or]{background:#241c10}body[data-theme=or] #controls{background:linear-gradient(180deg,#3a2c14,#1a1208)}body[data-theme=or] #joy,body[data-theme=or] #btnStart,body[data-theme=or] #btnSelect,body[data-theme=or] .help{filter:hue-rotate(160deg) saturate(1.4) brightness(1.05)}
-body[data-frame=bois] .card{border:6px solid #8a5a2e;box-shadow:inset 0 0 0 2px #c89a5a,0 0 0 2px #4a2e14}
-body[data-frame=or] .card{border:6px solid #e8b830;box-shadow:inset 0 0 0 2px #fff1a8,0 0 18px rgba(232,184,48,.7)}
-body[data-frame=glace] .card{border:6px solid #9ad8f8;box-shadow:inset 0 0 0 2px #fff,0 0 18px rgba(140,210,255,.8);background-image:linear-gradient(160deg,rgba(200,240,255,.35),transparent 60%)}
-body[data-frame=flammes] .card{border:6px solid #e8502a;box-shadow:inset 0 0 0 2px #ffc44a,0 0 22px rgba(255,110,40,.8)}
-body[data-frame=cosmos] .card{border:6px solid #5a3ab8;box-shadow:inset 0 0 0 2px #c8a8ff,0 0 22px rgba(140,90,255,.8);background-image:radial-gradient(circle at 80% 20%,rgba(160,120,255,.25),transparent 50%)}
+.pvframe[data-f=bois],body[data-frame=bois] .card{border:6px solid #8a5a2e;box-shadow:inset 0 0 0 2px #c89a5a,0 0 0 2px #4a2e14}
+.pvframe[data-f=or],body[data-frame=or] .card{border:6px solid #e8b830;box-shadow:inset 0 0 0 2px #fff1a8,0 0 18px rgba(232,184,48,.7)}
+.pvframe[data-f=glace],body[data-frame=glace] .card{border:6px solid #9ad8f8;box-shadow:inset 0 0 0 2px #fff,0 0 18px rgba(140,210,255,.8);background-image:linear-gradient(160deg,rgba(200,240,255,.35),transparent 60%)}
+.pvframe[data-f=flammes],body[data-frame=flammes] .card{border:6px solid #e8502a;box-shadow:inset 0 0 0 2px #ffc44a,0 0 22px rgba(255,110,40,.8)}
+.pvframe[data-f=cosmos],body[data-frame=cosmos] .card{border:6px solid #5a3ab8;box-shadow:inset 0 0 0 2px #c8a8ff,0 0 22px rgba(140,90,255,.8);background-image:radial-gradient(circle at 80% 20%,rgba(160,120,255,.25),transparent 50%)}
 
 .card{touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .sum .sl,.sum .sr,.dexinfo{touch-action:pan-y;overscroll-behavior:contain}
@@ -349,6 +349,21 @@ body[data-frame=cosmos] .card{border:6px solid #5a3ab8;box-shadow:inset 0 0 0 2p
 .calday.missed{opacity:.35;background:#eee;border-color:#ccc;text-decoration:line-through}
 .calday.done{opacity:.75}.calday.done b::after{content:' ✔';color:#2a9a4a}
 .cal.xmas .calday{background:#f2fbf4;border-color:#9ccfa8}.cal.xmas .calday b{color:#1f7a3a}.cal.xmas .calday.big{background:#fdeaea;border-color:#d94a4a}.cal.xmas .calday.big b{color:#c02828}.cal.xmas .calday.today{background:#fff4c8;border-color:#f0b020}
+
+.pvp .pvgrid{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*3);overflow-y:auto;flex:1;padding:calc(var(--u)*2) 0;align-content:flex-start}
+.pvit{margin:0;text-align:center;width:calc(var(--u)*44)}.pvit.big{width:calc(var(--u)*70)}
+.pvit img{height:calc(var(--u)*46);max-width:100%;image-rendering:pixelated;object-fit:contain}
+.pvit figcaption{font-size:.62em;color:#4a4060;margin-top:2px}
+.pvsub{width:100%;text-align:center;font-size:.7em;color:#5a4a8a;font-weight:700;margin:calc(var(--u)*2) 0}
+.pvframe{background:#fffdf4;border:4px solid #3a3350;border-radius:10px;height:calc(var(--u)*34);display:flex;flex-direction:column;justify-content:center;font-size:.7em}
+.pvframe small{font-size:.75em;color:#7a7090}
+.menu.side.pvmenu{top:auto;bottom:auto;right:auto;margin-top:calc(var(--u)*2)}
+@media (orientation:landscape){
+ .panel.bag.pvp{display:grid;grid-template-columns:1fr calc(var(--u)*112);grid-template-rows:auto 1fr auto;column-gap:calc(var(--u)*4)}
+ .pvp .ptitle{grid-column:1/3}.pvp .pvgrid{grid-column:1;grid-row:2;min-height:0}.pvp .menu{grid-column:2;grid-row:2;align-self:center;max-height:100%;overflow-y:auto}
+ .pvp .bdesc{grid-column:1/3;grid-row:3}.pvp>.pvsub{grid-column:1;grid-row:2;align-self:center}
+ .pvp .pvit{width:calc(var(--u)*38)}.pvp .pvit img{height:calc(var(--u)*38)}
+}
 
 .memo{font-size:.85em;margin-top:3px;line-height:1.25}.memo em{opacity:.6;font-style:normal;margin-right:4px}.varmark{margin-left:3px;font-size:.9em}
 </style>
@@ -4387,7 +4402,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '91 · 10 déc. 01:45';
+const GAME_VERSION = '92 · 10 déc. 10:05';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -5863,8 +5878,8 @@ async function useKeyItem(k){
 
 // ---------------- monture : dessin ----------------
 const RIDE_CACHE = {};
-function carCanvas(dir){
-  const cc = carColor(), key = 'car'+dir+cc; if (RIDE_CACHE[key]) return RIDE_CACHE[key];
+function carCanvas(dir, color){
+  const cc = color || carColor(), key = 'car'+dir+cc; if (RIDE_CACHE[key]) return RIDE_CACHE[key];
   const horiz = dir==='l' || dir==='r', w = horiz ? 26 : 16, h = horiz ? 16 : 26, cv = mkCanvas(w*R, h*R), c = cv.getContext('2d');
   c.scale(R,R);
   if (horiz && dir==='l'){ c.translate(w,0); c.scale(-1,1); }
@@ -8663,7 +8678,7 @@ function playerLook(){
   if (S && S.packC && IAP.has('sacs')){ const k = '__pk_' + base + S.packC; if (!LOOKS[k]) LOOKS[k] = Object.assign({}, LOOKS[base], {pack:S.packC}); return k; }
   return base;
 }
-function applyCosmetics(){ try { const b = document.body; const t = (S && S.theme && IAP.has('manettes')) ? S.theme : '', f = (S && S.frame && IAP.has('cadres')) ? S.frame : '';
+function applyCosmetics(){ if (window.COS_PREVIEW) return; try { const b = document.body; const t = (S && S.theme && IAP.has('manettes')) ? S.theme : '', f = (S && S.frame && IAP.has('cadres')) ? S.frame : '';
   if (b.dataset.theme !== t) b.dataset.theme = t; if (b.dataset.frame !== f) b.dataset.frame = f; } catch(e){} }
 setInterval(applyCosmetics, 1000);
 function carColor(){ return (S && S.carColor && IAP.has('tenues')) ? S.carColor : '#d8302a'; }
@@ -8687,8 +8702,8 @@ async function customizeMenu(){
     const c = await menu([{label:'Tenue du dresseur' + (IAP.has('tenues') || IAP.has('saisons') ? '' : ' 🔒')}, {label:'Couleur de la voiture' + lock('tenues')}, {label:'Sac à dos' + lock('sacs')}, {label:'Thème de manette' + lock('manettes')}, {label:'Cadre de carte' + lock('cadres')}, {label:'Ligne Chroma' + lock('chroma')}, {label:'Retour'}], {cls:'side', title:'Personnalisation'});
     if (c < 0 || c === 6) return;
     const need = ['tenues','tenues','sacs','manettes','cadres','chroma'][c];
-    if (c === 0 && !IAP.has('tenues') && !IAP.has('saisons')){ await say('Les tenues sont disponibles dans la boutique : Garde-robe du dresseur et Tenues des saisons.'); continue; }
-    if (c !== 0 && !IAP.has(need)){ await say(`« ${PRODUCTS[need].n} » est disponible dans la boutique.`); continue; }
+    if (c === 0 && !IAP.has('tenues') && !IAP.has('saisons')){ const w = await menu(['Garde-robe du dresseur','Tenues des saisons','Retour'], {cls:'side small', title:'Tenues'}); if (w === 0 || w === 1) await buyProduct(w ? 'saisons' : 'tenues'); continue; }
+    if (c !== 0 && !IAP.has(need)){ await buyProduct(need); continue; }
     const outs = OUTFITS.filter(o => !outfitNeed(o[0]) || IAP.has(outfitNeed(o[0])));
       if (c === 0){ const o = await menu(outs.map(([k,n]) => ({label:n + ((S.outfit||'player')===k ? ' ✔︎' : '')})), {cls:'side', title:'Tenue'}); if (o >= 0){ S.outfit = outs[o][0]; await say(`Tu portes la tenue « ${outs[o][1]} ».`); } }
       if (c === 1){ const o = await menu(CAR_COLORS.map(([c,n]) => ({html:`<span class="l"><i class="swatch" style="background:${c}"></i>${n}</span>`})), {cls:'side', title:'Couleur de la voiture'}); if (o >= 0){ S.carColor = CAR_COLORS[o][0]; Object.keys(RIDE_CACHE).forEach(k => delete RIDE_CACHE[k]); await say(`Ta voiture est maintenant ${CAR_COLORS[o][1].toLowerCase()}.`); } }
@@ -8703,6 +8718,49 @@ async function customizeMenu(){
 }
 
 // ---------------- la boutique ----------------
+// ---------- aperçu avant achat ----------
+const pvLook = (base, extra) => { let k = base; if (S && S.gender === 'f'){ if (k === 'player') k = 'player_f'; else { const f = '__f_' + k; if (!LOOKS[f]) LOOKS[f] = Object.assign({}, LOOKS[k], {long:true}); k = f; } }
+  if (extra){ const e = '__pv_' + k + extra; if (!LOOKS[e]) LOOKS[e] = Object.assign({}, LOOKS[k], {pack:extra}); k = e; } return k; };
+const pvImg = (src, label, big) => `<figure class="pvit${big ? ' big' : ''}"><img src="${src}"><figcaption>${label}</figcaption></figure>`;
+function previewHTML(k){
+  const dirs = ['d','r','u'];
+  if (k === 'tenues' || k === 'saisons'){
+    const outs = OUTFITS.filter(o => o[0] !== 'player' && outfitNeed(o[0]) === k);
+    let h = outs.map(([o, n]) => pvImg(charCanvas(pvLook(o), 'd', 0, 3).toDataURL(), n)).join('');
+    if (k === 'tenues') h += '<div class="pvsub">Couleurs de la voiture</div>' + CAR_COLORS.filter(([c]) => c !== '#d8302a').map(([c, n]) => pvImg(carCanvas('r', c).toDataURL(), n)).join('');
+    return h;
+  }
+  if (k === 'sacs') return PACK_COLORS.filter(p => p[0]).map(([c, n]) => pvImg(charCanvas(pvLook(S.outfit && LOOKS[S.outfit] ? S.outfit : 'player', c), 'u', 0, 3).toDataURL(), n)).join('');
+  if (k === 'chroma') return S.party.slice(0, 3).map(m => pvImg(monSrc(m.id, false, m.variant || false), 'Normal') + pvImg(monSrc(m.id, false, m.variant ? '+' + m.variant : true), monName(m) + ' chroma')).join('');
+  if (k === 'cadres') return FRAMES.filter(f => f[0]).map(([f, n]) => `<figure class="pvit"><div class="pvframe" data-f="${f}"><b>${S.name}</b><small>Carte de dresseur</small></div><figcaption>${n}</figcaption></figure>`).join('');
+  if (k === 'soutien') return `<figure class="pvit big"><div class="pvframe"><b>${S.name} <span style="color:#e8b020">★</span></b><small>Étoile de soutien</small></div><figcaption>Une étoile dorée sur ta carte</figcaption></figure>`;
+  if (k === 'collection') return ['tenues','saisons','sacs','manettes','cadres','chroma'].map(x => `<div class="pvsub">✔︎ ${PRODUCTS[x].n}</div>`).join('');
+  return '';
+}
+// renvoie true si le joueur choisit d'acheter
+async function previewProduct(k){
+  const P = PRODUCTS[k], live = k === 'manettes';
+  const el = panel(`<div class="ptitle">Aperçu : ${P.n}</div><div class="pvgrid">${previewHTML(k)}</div>${live ? '<div class="pvsub">Choisis un thème pour l\'essayer : la manette change de couleur.</div>' : ''}<div class="bdesc">${P.d}</div>`, live ? 'bag pvp live' : 'bag pvp');
+  const buy = `Acheter — ${IAP.price(k)}`;
+  let ok = false;
+  try {
+    while (true){
+      const opts = live ? THEMES.filter(t => t[0]).map(t => '◐ ' + t[1]).concat([buy, 'Retour']) : [buy, 'Retour'];
+      if (live) window.COS_PREVIEW = true;
+      const i = await menu(opts, {cls:'side small pvmenu', parent:el, onFocus: s => { if (live) document.body.dataset.theme = (THEMES.filter(t => t[0])[s] || [''])[0]; }});
+      if (live && i >= 0 && i < opts.length - 2) continue;
+      ok = i === opts.length - 2; break;
+    }
+  } finally { window.COS_PREVIEW = false; applyCosmetics(); el.remove(); }
+  return ok;
+}
+async function buyProduct(k){
+  if (!PRODUCTS[k].consumable && IAP.has(k)){ await say(STORE ? 'Tu possèdes déjà cet achat.' : 'Inclus dans la version web.'); return false; }
+  if (k !== 'complete' && !(await previewProduct(k))) return false;
+  if (!STORE){ await say('Ce contenu est disponible dans l\'application Prismonde (App Store et Google Play).'); return false; }
+  if (await parentalGate() && await IAP.buy(k)){ await say(k === 'soutien' ? 'Merci infiniment pour ton soutien ! Une étoile dorée brille sur ta carte de dresseur.' : `Merci ! « ${PRODUCTS[k].n} » est débloqué.`); return true; }
+  return false;
+}
 async function shopMenu(){
   while (true){
     const rows = Object.keys(PRODUCTS).map(k => { const owned = !PRODUCTS[k].consumable && IAP.has(k);
@@ -8714,13 +8772,7 @@ async function shopMenu(){
     const i = await menu(rows.concat(extra.map(l => ({label:l}))), {cls:'blist', parent:el, onFocus: s => { if (s < keys.length) desc.textContent = PRODUCTS[keys[s]].d; }});
     el.remove();
     if (i < 0 || i === rows.length + 2) return;
-    if (i < keys.length){
-      const k = keys[i];
-      if (!PRODUCTS[k].consumable && IAP.has(k)){ await say(STORE ? 'Tu possèdes déjà cet achat.' : 'Inclus dans la version web.'); continue; }
-      if (!STORE){ await say('Ce contenu est disponible dans l\'application Prismonde (App Store et Google Play).'); continue; }
-      if (await parentalGate() && await IAP.buy(k)) await say(k === 'soutien' ? 'Merci infiniment pour ton soutien ! Une étoile dorée brille sur ta carte de dresseur.' : `Merci ! « ${PRODUCTS[k].n} » est débloqué.`);
-      continue;
-    }
+    if (i < keys.length){ await buyProduct(keys[i]); continue; }
     const e = i - keys.length;
     if (e === 0){ await customizeMenu(); continue; }
     if (e === 1){ if (!STORE){ await say('Rien à restaurer : la version web inclut tout.'); continue; } await IAP.restore(); }
@@ -9915,7 +9967,7 @@ function layout(){
 }
 window.addEventListener('resize', layout); layout();
 ['gesturestart','dblclick'].forEach(e => document.addEventListener(e, ev => ev.preventDefault(), {passive:false}));
-document.addEventListener('touchmove', e => { if (!e.target.closest('.dexgrid, .menu, .card, .sum .sl, .sum .sr, .dexinfo, .bdesc')) e.preventDefault(); }, {passive:false});
+document.addEventListener('touchmove', e => { if (!e.target.closest('.dexgrid, .pvgrid, .menu, .card, .sum .sl, .sum .sr, .dexinfo, .bdesc')) e.preventDefault(); }, {passive:false});
 // ---------- icône / miniature du jeu ----------
 function drawGameIcon(S0, opts){
   opts = opts || {}; const W = opts.w || S0, H = opts.h || S0, ic = mkCanvas(W, H), c = ic.getContext('2d'), u = Math.min(W, H) / 512;
