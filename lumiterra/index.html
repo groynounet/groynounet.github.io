@@ -4414,7 +4414,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '97 · 10 déc. 22:28';
+const GAME_VERSION = '98 · 11 déc. 10:48';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -8610,9 +8610,19 @@ const IAP = {
     Object.keys(PRODUCTS).forEach(k => { if (act[k]) this.owned[k] = 1; });
     this.save();
   },
+  // Le jeu est un fichier HTML unique, sans @capacitor/core : Capacitor.Plugins reste vide.
+  // On passe donc par registerPlugin s'il existe, sinon directement par le pont natif.
+  getPlugin(){
+    const c = window.Capacitor; if (!c) return null;
+    if (c.Plugins && c.Plugins.Purchases) return c.Plugins.Purchases;
+    if (typeof c.registerPlugin === 'function'){ try { return c.registerPlugin('Purchases'); } catch(e){} }
+    if (typeof c.nativePromise === 'function')
+      return new Proxy({}, {get: (_, m) => (typeof m === 'string' && m !== 'then') ? (o => c.nativePromise('Purchases', m, o || {})) : undefined});
+    return null;
+  },
   async init(){
     if (!STORE || ADMIN_BUILD) return;
-    this.plugin = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Purchases;
+    this.plugin = this.getPlugin();
     if (!this.plugin || !this.key()) return;
     try {
       await this.plugin.configure({apiKey: this.key()});
