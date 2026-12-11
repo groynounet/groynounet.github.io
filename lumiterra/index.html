@@ -4414,7 +4414,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '98 · 11 déc. 10:48';
+const GAME_VERSION = '99 · 11 déc. 11:10';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -8628,16 +8628,21 @@ const IAP = {
       await this.plugin.configure({apiKey: this.key()});
       this.configured = true;
       const r = await this.plugin.getCustomerInfo(); this.apply(r && r.customerInfo);
-      const ids = Object.values(PRODUCTS).map(p => p.id);
-      const pr = await this.plugin.getProducts({productIdentifiers: ids, type: 'NON_SUBSCRIPTION'});
-      (pr && pr.products || []).forEach(p => { this.prices[p.identifier] = p; });
-    } catch(e){ console.warn('IAP', e); }
+      await this.loadProducts();
+    } catch(e){ this.err = String(e && (e.message || e.code) || e).slice(0, 60); console.warn('IAP', e); }
   },
+  async loadProducts(){
+    const ids = Object.values(PRODUCTS).map(p => p.id);
+    const pr = await this.plugin.getProducts({productIdentifiers: ids, type: 'NON_SUBSCRIPTION'});
+    (pr && pr.products || []).forEach(p => { this.prices[p.identifier] = p; });
+  },
+  diag(){ const k = this.key() || ''; return `${this.plugin ? 'P' : '-'}${this.configured ? 'C' : '-'} ${k.slice(0, 5) || 'aucune clé'} ${Object.keys(this.prices).length}/9${this.err ? ' ' + this.err : ''}`; },
   has(k){ if (!STORE || ADMIN_BUILD) return true; return !!this.owned[k] || (COSMETICS.includes(k) && !!this.owned.collection); },
   price(k){ const p = this.prices[PRODUCTS[k].id]; return p ? p.priceString : PRODUCTS[k].price; },
   async buy(k){
-    if (!this.configured){ await say('La boutique n\'est pas disponible pour le moment. Vérifie ta connexion.'); return false; }
-    const p = this.prices[PRODUCTS[k].id]; if (!p){ await say('Ce produit n\'est pas encore disponible.'); return false; }
+    if (!this.configured){ await say(['La boutique n\'est pas disponible pour le moment. Vérifie ta connexion.', `Code technique : ${this.diag()}`]); return false; }
+    if (!this.prices[PRODUCTS[k].id]){ try { await this.loadProducts(); } catch(e){ this.err = String(e && (e.message || e.code) || e).slice(0, 60); } }
+    const p = this.prices[PRODUCTS[k].id]; if (!p){ await say(['Ce produit n\'est pas encore disponible.', `Code technique : ${this.diag()}`]); return false; }
     try {
       const r = await this.plugin.purchaseStoreProduct({product: p});
       this.apply(r && r.customerInfo);
