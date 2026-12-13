@@ -5664,8 +5664,9 @@ function nameEntry(){
 // défaite
 async function blackout(){
   await say(`${S.name} n'a plus de créature en forme...`);
-  await say(`${S.name} perd ${Math.floor(S.money/2)} Éclats et se précipite vers un lieu sûr.`);
-  S.money = Math.floor(S.money/2);
+  const lost = Math.min(1000, Math.floor(S.money * 0.1));
+  await say(lost > 0 ? `${S.name} perd ${lost} Éclats et se précipite vers un lieu sûr.` : `${S.name} se précipite vers un lieu sûr.`);
+  S.money -= lost;
   healParty();
   await fadeTo(async () => { gotoMap(S.lastHeal.map, S.lastHeal.x, S.lastHeal.y, 'u'); });
 }
