@@ -4504,7 +4504,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '101 · 14 déc. 23:36';
+const GAME_VERSION = '102 · 15 déc. 00:33';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -5847,17 +5847,20 @@ function worldMapScreen(pickMode){
     if (S.badges >= 4){ if (!S.flags.leg50) legendSpots.push('grotte'); if (!S.flags.leg51) legendSpots.push('ville2'); if (!S.flags.leg52) legendSpots.push('route4'); }
     if (S.flags.champion && !S.flags.astralis) legendSpots.push('mont');
     let t0 = performance.now(), raf = 0;
-    function size(){ const r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W*dpr; cv.height = H*dpr; }
+    // la carte est dessinée dans un cadre réduit et centré, pour que les noms du bas ne soient jamais coupés
+    const SC = 0.86; let OX = 0, OY = 0;
+    function size(){ const r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W*dpr; cv.height = H*dpr; OX = W*(1-SC)/2; OY = H*0.025; }
     function draw(){
       const c = cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0);
       const t = (performance.now()-t0)/1000;
       // parchemin
       const g = c.createLinearGradient(0,0,W,H); g.addColorStop(0,'#f3e6c4'); g.addColorStop(1,'#dcc796'); c.fillStyle=g; c.fillRect(0,0,W,H);
+      c.setTransform(dpr*SC,0,0,dpr*SC,dpr*OX,dpr*OY);
       // régions
       const zone = (x,y,rx,ry,col) => { const gz = c.createRadialGradient(x*W,y*H,2,x*W,y*H,Math.max(rx*W,ry*H)); gz.addColorStop(0,col); gz.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle=gz; c.beginPath(); c.ellipse(x*W,y*H,rx*W,ry*H,0,0,7); c.fill(); };
       zone(0.70,0.15,0.16,0.14,'rgba(230,190,110,0.8)'); zone(0.86,0.10,0.12,0.12,'rgba(255,255,255,0.9)'); zone(0.91,0.42,0.10,0.14,'rgba(90,120,80,0.6)'); zone(0.91,0.70,0.10,0.10,'rgba(90,70,60,0.6)');
       // mer
-      c.fillStyle='#8ec3e0'; c.beginPath(); c.moveTo(W*0.30, H); c.bezierCurveTo(W*0.34, H*0.80, W*0.46, H*0.72, W*0.56, H*0.74); c.bezierCurveTo(W*0.64, H*0.76, W*0.62, H*0.92, W*0.60, H); c.fill();
+      c.fillStyle='#8ec3e0'; c.beginPath(); c.moveTo(W*0.29, H*1.2); c.lineTo(W*0.30, H); c.bezierCurveTo(W*0.34, H*0.80, W*0.46, H*0.72, W*0.56, H*0.74); c.bezierCurveTo(W*0.64, H*0.76, W*0.62, H*0.92, W*0.60, H); c.lineTo(W*0.598, H*1.2); c.closePath(); c.fill();
       c.strokeStyle='rgba(255,255,255,0.6)'; c.lineWidth=1; for (let i=0;i<5;i++){ const x = W*(0.38+i*0.04), y = H*(0.86+((i*37)%7)/100); c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo(x+6,y-3,x+12,y); c.stroke(); }
       // forêts
       const tree = (x,y,s2) => { c.fillStyle='#5a8a4a'; c.beginPath(); c.arc(x,y,s2,0,7); c.fill(); c.fillStyle='#7aa860'; c.beginPath(); c.arc(x-s2*0.3,y-s2*0.3,s2*0.5,0,7); c.fill(); };
@@ -5869,6 +5872,7 @@ function worldMapScreen(pickMode){
         c.strokeStyle='#8a6a3a'; c.lineWidth=7; c.lineCap='round'; c.beginPath(); c.moveTo(A[0]*W, A[1]*H); c.lineTo(Bn[0]*W, Bn[1]*H); c.stroke();
         c.strokeStyle='#e8d29a'; c.lineWidth=4; c.stroke(); });
       // lieux
+      const labels = [];
       order.forEach(k => {
         const [x0,y0,kind] = WORLD_NODES[k], x = x0*W, y = y0*H, visited = S.visited[k] || k===here;
         if (kind === 'town' || kind === 'peak'){
@@ -5879,11 +5883,24 @@ function worldMapScreen(pickMode){
         } else if (kind === 'cave'){
           c.fillStyle='#6a5a48'; c.beginPath(); c.arc(x, y+2, 11, Math.PI, 0); c.fill(); c.fillStyle='#2a2018'; c.beginPath(); c.arc(x, y+3, 6, Math.PI, 0); c.fill();
         } else { c.fillStyle='#8a6a3a'; c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill(); }
-        c.font = (kind==='route' ? '600 10px' : '800 11px') + ' -apple-system, "Segoe UI", sans-serif'; c.textAlign='center';
-        const label = MAPS[k].name.split(' — ')[0]; const ly = kind==='route' ? y+15 : y+22; const lx = Math.max(c.measureText(label).width/2+3, Math.min(W - c.measureText(label).width/2-3, x));
-        c.lineWidth=3; c.strokeStyle='rgba(243,230,196,0.9)'; c.strokeText(label, lx, ly); c.fillStyle = visited ? '#3a2a1a' : '#8a8070'; c.fillText(label, lx, ly);
+        labels.push({k, kind, x, y, visited, label: MAPS[k].name.split(' — ')[0]});
         if (sel === k){ c.strokeStyle='#e04848'; c.lineWidth=2; c.setLineDash([3,3]); c.beginPath(); c.arc(x, y, 18, 0, 7); c.stroke(); c.setLineDash([]); }
       });
+      // noms des lieux : sous le lieu, sinon au-dessus ou sur le côté s'il touche un autre nom
+      { const fs = Math.min(1, Math.max(0.74, W/640)) / SC, placed = [];
+        const hit = r => placed.some(q => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0);
+        labels.sort((a, b) => (a.kind === 'route') - (b.kind === 'route'));
+        labels.forEach(L => {
+          const big = L.kind !== 'route', px = (big ? 11 : 10) * fs;
+          c.font = `${big ? 800 : 600} ${px.toFixed(1)}px -apple-system, "Segoe UI", sans-serif`;
+          const w = c.measureText(L.label).width, h = px, d = big ? 13 : 8;
+          const tries = [[0, d + h * 0.8], [0, -(big ? 15 : 8)], [w / 2 + 12, h * 0.35], [-(w / 2 + 12), h * 0.35], [0, d + h * 1.9], [0, -(big ? 15 : 8) - h]];
+          let best = null;
+          for (const [ox, oy] of tries){ let lx = Math.max(w / 2 + 3, Math.min(W / 1 - w / 2 - 3, L.x + ox)), ly = L.y + oy;
+            const r = {x0:lx - w / 2 - 2, x1:lx + w / 2 + 2, y0:ly - h, y1:ly + 3}; if (!hit(r)){ best = [lx, ly, r]; break; } if (!best) best = [lx, ly, r]; }
+          placed.push(best[2]);
+          c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(243,230,196,0.92)'; c.strokeText(L.label, best[0], best[1]); c.fillStyle = L.visited ? '#3a2a1a' : '#8a8070'; c.fillText(L.label, best[0], best[1]);
+        }); }
       legendSpots.forEach(k => { const [x0,y0] = WORLD_NODES[k]; const x = x0*W+16, y = y0*H-14, a = 0.6+0.4*Math.sin(t*3);
         c.fillStyle=`rgba(255,200,40,${a})`; c.font='900 14px sans-serif'; c.textAlign='center'; c.fillText('✦', x, y); });
       // vous êtes ici
@@ -5899,7 +5916,7 @@ function worldMapScreen(pickMode){
       info.innerHTML = `<b>${nm}</b>${k===here ? ' — tu es ici' : ''}${!S.visited[k] && TOWNS.includes(k) ? ' — pas encore visité' : ''}<br>${extra}${pickMode && TOWNS.includes(k) && S.visited[k] ? '<br><i>A ou toucher à nouveau : s\'envoler ici</i>' : ''}`; }
     const done = v => { cancelAnimationFrame(raf); popHandler(h); el.remove(); resolve(v); };
     const choose = () => { if (pickMode){ if (TOWNS.includes(sel) && S.visited[sel]) done(sel); } else done(null); };
-    cv.addEventListener('pointerdown', e => { e.preventDefault(); const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); const r = cv.getBoundingClientRect(), x = (e.clientX - r.left - OX)/SC, y = (e.clientY - r.top - OY)/SC;
       let best = null, bd = 30; for (const k of order){ const n = WORLD_NODES[k], d = Math.hypot(n[0]*W - x, n[1]*H - y); if (d < bd){ bd = d; best = k; } }
       if (best){ if (best === sel && pickMode) return choose(); sel = best; showInfo(); } });
     const h = k => { const i = order.indexOf(sel);
@@ -6835,9 +6852,10 @@ async function adminMenu(){
   while (true){
     const i = await menu([
       'Ajouter une créature', 'Modifier l\'équipe', 'Objets', 'Argent', 'Badges', 'Téléportation',
-      'Prismodex', 'Soigner l\'équipe', 'Options de jeu', 'Événements', 'Œufs et pension', 'Créer une fusion', 'Monde (saison, météo)', 'Histoire, quêtes, Tour', 'Abysses, fossiles, surf, village', 'Fin de jeu : expéditions, avis, échanges, Maîtres', 'Monde vivant, vécu, quêtes et secrets', 'Fermer'
+      'Prismodex', 'Soigner l\'équipe', 'Options de jeu', 'Événements', 'Œufs et pension', 'Créer une fusion', 'Monde (saison, météo)', 'Histoire, quêtes, Tour', 'Abysses, fossiles, surf, village', 'Fin de jeu : expéditions, avis, échanges, Maîtres', 'Monde vivant, vécu, quêtes et secrets', 'Chroniques du Prisme (quête secrète)', 'Fermer'
     ], {cls:'side admin', title:'MODE ADMIN'});
-    if (i < 0 || i === 17) return;
+    if (i < 0 || i === 18) return;
+    if (i === 17){ if (await adminPrisme() === 'close') return 'close'; continue; }
     if (i === 16){ await adminVecu(); continue; }
     if (i === 14){ await adminDeep(); continue; }
     if (i === 15){ await adminEnd2(); continue; }
@@ -7717,7 +7735,7 @@ Object.assign(LEGEND_TXT, {
 
 // ---------------- carte du monde ----------------
 const ARCH_NODES = new Set(['archipel','ile1','ile2','sanctuaire']);
-Object.assign(WORLD_NODES, {archipel:[0.40,0.92,'town'], ile1:[0.49,0.88,'route'], ile2:[0.53,0.80,'route'], sanctuaire:[0.47,0.77,'cave']});
+Object.assign(WORLD_NODES, {archipel:[0.44,0.93,'town'], ile1:[0.52,0.86,'route'], ile2:[0.555,0.78,'route'], sanctuaire:[0.52,0.70,'cave']});
 WORLD_LINKS.push(['archipel','ile1'],['ile1','ile2'],['ile2','sanctuaire']);
 
 // ---------------- traversée en bateau ----------------
@@ -7737,7 +7755,7 @@ async function sailTo(dest){
   await fadeTo(async () => {
     const el = panel(`<div class="sail"><div class="sea"></div><div class="boat">⛵</div><div class="sailtxt">${dest === 'archipel' ? 'Cap sur l\'Archipel des Brumes…' : 'Retour vers Port-Écume…'}</div></div>`, 'sailp');
     await wait(2200); el.remove();
-    const [x,y] = SPAWN[dest]; gotoMap(dest, x, y, 'd');
+    const [x,y] = (dest === 'ville2' && MAPS.ville2.capDoor) || SPAWN[dest]; gotoMap(dest, x, y, 'd');
   });
   if (dest === 'archipel' && !S.flags.archipel){ S.flags.archipel = 1; await say(['La brume se dissipe : des îles couvertes de palmiers apparaissent à l\'horizon.', 'Bienvenue dans l\'Archipel des Brumes !']); checkTrophies(); }
   busy = false; saveGame();
@@ -7790,8 +7808,8 @@ extraNpcs = function(m){
     n.zone = (px, py) => { if (STORY_RUNNING) return false; if (!n._placed){ const [qx, qy] = freeNear(M, px, py, 2, 6); n.x = qx; n.y = qy; n._placed = 1; } return true; };
     m.npcs.push(n);
   });
-  if (m.id === 'ville2'){ const [x,y] = freeNear(m, 4, 16); m.npcs.push({x, y, sx:x, sy:y, look:'old', dir:'d', text:[], name:'Capitaine Morgane', onTalk: captainTalk}); }
-  if (m.id === 'archipel'){ const [x,y] = freeNear(m, 2, 15); m.npcs.push({x, y, sx:x, sy:y, look:'old', dir:'d', text:[], name:'Capitaine Morgane', onTalk: captainBack}); }
+  // à Port-Écume, la Capitaine Morgane attend dans sa Capitainerie (port.js)
+  if (m.id === 'archipel'){ const [x,y] = freeNear(m, 2, 15); m.npcs.push({x, y, sx:x, sy:y, look:'capitaine', dir:'d', text:[], name:'Capitaine Morgane', onTalk: captainBack}); }
 };
 
 // ---------------- journal, trophées ----------------
@@ -7806,7 +7824,7 @@ storyHint = function(){
   let h = _storyHint();
   if (S.flags.champion){
     const a = S.arch || 0;
-    if (!S.flags.archipel) h += archGuardiansCaught() >= 2 ? '<br>Archipel des Brumes : la Capitaine Morgane t\'attend au port de Port-Écume.' : `<br>Archipel des Brumes : capture deux des quatre gardiens (${archGuardiansCaught()}/2), puis parle à la Capitaine Morgane à Port-Écume.`;
+    if (!S.flags.archipel) h += archGuardiansCaught() >= 2 ? '<br>Archipel des Brumes : la Capitaine Morgane t\'attend dans la Capitainerie (la maison-navire au sud de Port-Écume).' : `<br>Archipel des Brumes : capture deux des quatre gardiens (${archGuardiansCaught()}/2), puis parle à la Capitaine Morgane à Port-Écume.`;
     else if (a < ARCH_STORY.length) h += `<br>Archipel : rends-toi à ${ARCH_STORY[a].where}.`;
     else h += '<br>Archipel : les gardiens des Marées t\'attendent au fond du Sanctuaire.';
   }
@@ -8094,7 +8112,7 @@ const SURF_WILD = {};
     V.rows = V.rows.map((row, y) => y >= V.rows.length - (Wv >= 40 ? 2 : 1) ? row.slice(0, cx - 1) + '~~~' + row.slice(cx + 2) : row);
     linkMaps('ville2', 's', cx, 'mer', 10); }
   SPAWN.mer = [21, 20];
-  WORLD_NODES.mer = [0.40, 0.76, 'route']; WORLD_LINKS.push(['ville2','mer']);
+  WORLD_NODES.mer = [0.35, 0.73, 'route']; WORLD_LINKS.push(['ville2','mer']);
 })();
 
 // ---------------- village étendu ----------------
@@ -9798,6 +9816,22 @@ const PR_IRIS = {
   givre:['Iris : Voilà. Maintenant, tu sais presque tout.', 'Iris : Oui, c\'était moi. La dernière Veilleuse. Celle qui a donné son ombre.', 'Iris : Vesper voulait réveiller Éclipsia pour éteindre le soleil. Il n\'a jamais compris qu\'elle protège le monde, en bas, depuis mille ans.', 'Iris : Ces quatre éclats sont les morceaux du cœur que mes frères ont brisé.', 'Iris : Quand tu seras Champion, apporte-les au bord des Abysses. La Gardienne saura quoi faire.', 'Iris : Je t\'attendrai en bas.']
 };
 
+// indications claires (lieu exact + ce qu'il faut faire), utilisées après chaque étape et dans le Journal
+const PR_WHERE = {
+  reflets:'Port-Écume, le bassin à l\'est de la ville : examine l\'eau à droite de l\'endroit où se tenait Iris, le soir ou la nuit (après 18 h).',
+  echos:'la Grotte Écho, entre Port-Écume et Volterre : examine trois fois la paroi tout à gauche de la grotte, avec une créature de type Lumière dans ton équipe.',
+  sables:'Dunéa, dans le coin rocheux au sud-est de la ville : place-toi sur le sable entre les rochers et les cactus, puis examine le rocher à ta gauche.',
+  givre:'Givrebourg, le lac gelé en bas à gauche de la ville : mets en tête d\'équipe une créature qui t\'adore, place-toi à droite du lac et examine la glace.',
+  final:'le Mont Céleste, une fois Champion : parle à la Gardienne des Abysses, au bord du gouffre en bas à gauche.'
+};
+function prNextKey(){ const p = pr(); if (p.done) return null; const k = PR_ORDER.find(x => !prHas(x)); return k || 'final'; }
+function prNextText(){
+  const k = prNextKey(); if (!k) return null;
+  const need = k === 'final' ? (S.flags.champion ? '' : ' Il faut d\'abord devenir Champion.') : ((S.badges || 0) < PR_BADGES[k] ? ` Il te faudra au moins ${PR_BADGES[k]} badges.` : '');
+  return 'Prochaine étape : ' + PR_WHERE[k] + need;
+}
+async function prAnnounce(){ const t = prNextText(); if (!t) return; await say([t, '(Tu retrouves cette indication dans le Journal, rubrique « Chroniques du Prisme ».)']); }
+
 // ---------------- apparences ----------------
 Object.assign(LOOKS, {
   iris:{hair:'#f4f2ff', shirt:'#fbfaff', pants:'#e6e2f6', long:true, dress:true, skin:'#f8e6e0'},
@@ -10040,15 +10074,18 @@ async function prFresqueTalk(k){
     await say(`Au pied de la fresque, un fragment de cristal palpite. Tu obtiens l'${PR_ECLATS[k]} !`);
     const gift = PR_GIFT[k]; if (ITEMS[gift]){ S.bag[gift] = (S.bag[gift] || 0) + 1; await say(`Il y a aussi un objet ancien : ${ITEMS[gift].n} !`); }
     toast(`<b>Chroniques du Prisme</b><br>Chronique ${ROMAN[i]} — ${ch.t} (${p.eclats.length} / 4)`); saveGame();
+    if (!p.iris[k]){ await say('Derrière toi, une voix douce t\'appelle par ton nom. Iris est là.'); await prIrisTalk(k, true); }
   }
   busy = false;
 }
-async function prIrisTalk(k){
+async function prIrisTalk(k, keepBusy){
   const p = pr(); busy = true;
   await say(PR_IRIS[k]);
-  p.iris[k] = 1; saveGame();
+  p.iris[k] = 1; p.notif = p.notif || {}; saveGame();
   await say('Iris s\'efface comme un reflet qu\'on trouble du doigt.');
-  busy = false;
+  await prAnnounce();
+  const t = prNextText(); if (t) toast('<b>Chroniques du Prisme</b><br>' + t.replace('Prochaine étape : ', 'Prochaine étape :<br>'));
+  if (!keepBusy) busy = false;
 }
 
 // ---------------- les sanctuaires ----------------
@@ -10141,7 +10178,7 @@ async function prOriginis(){
   const r = await runBattle({wild:m0, legend:true});
   busy = true;
   if (r === 'caught'){
-    p.done = 1; S.flags['leg' + id] = 1; const m = S.party.concat(S.pc || []).reverse().find(x => x.id === id);
+    p.done = 1; S.flags['leg' + id] = 1; const m = S.party.concat(S.box || []).reverse().find(x => x.id === id);
     if (m && typeof memo === 'function'){ memo(m, 'Réveillé au cœur du Prisme, grâce au souffle qu\'Iris lui a rendu.'); m.origin = 'prisme_coeur'; }
     saveGame(); toast('<b>Chroniques du Prisme</b><br>Le premier souffle'); checkTrophies && checkTrophies();
     await say(['Le cœur du Prisme bat de nouveau, entier.', 'Quelque part, très loin au-dessus, le gouffre des Abysses pousse un long soupir tiède.', 'Tu obtiens le titre secret « Gardien du Prisme » !']);
@@ -10177,6 +10214,9 @@ extraNpcs = function(m){
   _extraNpcsPrisme(m);
   if (!S || m.interior) return; const p = pr();
   const push = n => { if (!m.npcs.some(o => o.x === n.x && o.y === n.y && !o.ghost)) m.npcs.push(Object.assign({sx:n.x, sy:n.y, dir:'d', text:[]}, n)); };
+  if (p.met && !p.done){ const k = prNextKey(); p.notif = p.notif || {};
+    const ready = k === 'final' ? !!S.flags.champion : (S.badges || 0) >= PR_BADGES[k];
+    if (k && ready && !p.notif[k] && (k === 'reflets' ? true : p.iris[PR_ORDER[PR_ORDER.indexOf(k) - 1]] || k === 'final')){ p.notif[k] = 1; setTimeout(() => toast('<b>Une porte de lumière s\'est éveillée</b><br>' + PR_WHERE[k]), 1500); } }
   PR_PORTES.forEach(k => { const d = PR_DOOR[k]; if (d[0] === m.id) push({x:d[1], y:d[2], look:'porte', draw:prDoorDraw(k), onTalk: () => prDoorTalk(k)}); });
   if (m.id === 'ville2'){
     push({x:44, y:22, look:'iris', dir:'r', draw:drawIris, show:S2 => (S2.badges || 0) >= 1 && !(S2.prisme && S2.prisme.met), onTalk: prPrologue});
@@ -10192,7 +10232,7 @@ async function prPrologue(){
     `Iris : Toi, tu t\'appelles ${S.name}. Tu portes des Prismons. Tu sais d\'où ils viennent ?`, 'Iris : Personne ne s\'en souvient plus. Même pas le professeur.',
     'Iris : Il y a quatre portes de lumière cachées dans Prismonde. Les Veilleurs les ont scellées il y a mille ans.', 'Iris : La première est ici, dans ce bassin. Reviens quand le soleil se couchera dans l\'eau, et quand tu auras un peu grandi.',
     'Iris s\'efface comme un reflet qu\'on trouble du doigt. Sur la rive, elle a laissé un petit prisme de verre.', 'Tu ramasses le prisme. Les « Chroniques du Prisme » s\'ajoutent à ton Journal.']);
-  p.met = 1; saveGame(); toast('<b>Quête secrète</b><br>Les Chroniques du Prisme'); busy = false;
+  p.met = 1; saveGame(); toast('<b>Quête secrète</b><br>Les Chroniques du Prisme'); await prAnnounce(); busy = false;
 }
 async function prVesper(){
   busy = true;
@@ -10214,9 +10254,9 @@ function prHint(){
 async function prJournal(){
   const p = pr();
   while (true){
-    const items = [{label:'Où en suis-je ?'}].concat(PR_CHRON.map((c, i) => p.chron.includes(i) ? {label:`Chronique ${ROMAN[i]} — ${c.t}`} : {label:`Chronique ${ROMAN[i]} — ???`})).concat([{label:'Retour'}]);
+    const items = [{label:'Prochaine étape'}].concat(PR_CHRON.map((c, i) => p.chron.includes(i) ? {label:`Chronique ${ROMAN[i]} — ${c.t}`} : {label:`Chronique ${ROMAN[i]} — ???`})).concat([{label:'Retour'}]);
     const c = await menu(items, {cls:'side', title:`Chroniques du Prisme — ${p.eclats.length} / 4 éclats`});
-    if (c === 0){ await say(['Iris t\'a parlé de quatre portes de lumière, scellées par les Veilleurs il y a mille ans.', prHint()]); continue; }
+    if (c === 0){ await say(p.done ? prHint() : [prNextText() || prHint()]); continue; }
     if (c >= 1 && c <= 4){ const i = c - 1; if (!p.chron.includes(i)){ await say('Cette chronique n\'a pas encore été trouvée.'); continue; } await say([`Chronique ${ROMAN[i]} — ${PR_CHRON[i].t}`].concat(PR_CHRON[i].l.map(l => '« ' + l + ' »'))); continue; }
     return;
   }
@@ -10249,6 +10289,154 @@ function drawWorldOverlay(c, camX, camY){
     g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(20,16,50,0.45)'); c.fillStyle = g; c.fillRect(0, 0, VW, VH);
   }
 }
+
+// ---------------- mode admin : aller directement à une étape ----------------
+const PR_STEPS = [
+  ['Rencontre d\'Iris (Port-Écume)', 0], ['Porte des Reflets (Port-Écume)', 1], ['Porte des Échos (Grotte Écho)', 2],
+  ['Porte des Sables (Dunéa)', 3], ['Porte du Givre (Givrebourg)', 4], ['Final : bord du gouffre (Mont Céleste)', 5], ['Final : cœur du Prisme', 6]];
+function prAdminSetup(step){
+  // remet la quête dans l'état « juste avant » l'étape choisie
+  delete S.prisme; const p = pr();
+  S.badges = Math.max(S.badges || 0, [1, 2, 3, 5, 6, 8, 8][step]);
+  if (step >= 1) p.met = 1;
+  PR_ORDER.slice(0, Math.max(0, step - 1)).forEach((k, i) => { p.opened = p.opened || {}; p.opened[k] = 1; p.solved[k] = 1; p.beaten[k] = 1; p.iris[k] = 1; p.eclats.push(k); p.chron.push(i); });
+  if (step === 1) S.admin.time = 'soir';
+  if (step >= 5){ S.flags.champion = 1; S.story = Math.max(S.story || 0, 7); }
+  if (step === 6) p.gardienne = 1;
+  PR_SIMON.round = 0; PR_SIMON.listening = false;
+  saveGame();
+}
+async function adminPrisme(){
+  while (true){
+    const p = pr();
+    const etat = !p.met ? 'pas commencée' : p.done ? 'terminée (Originis réveillé)' : `${p.eclats.length} / 4 éclats` + (p.mirrorWon ? ', reflet vaincu' : '');
+    const c = await menu([{label:'Aller à une étape'}, {label:'Lire toutes les chroniques'}, {label:'Réinitialiser la quête'}, {label:'Retour'}], {cls:'side admin', title:`Chroniques du Prisme — ${etat}`});
+    if (c === 0){
+      const v = await menu(PR_STEPS.map(([l]) => ({label:l})), {cls:'side admin', title:'Aller juste avant…'}); if (v < 0) continue;
+      const step = PR_STEPS[v][1];
+      let inside = false;
+      if (step >= 1 && step <= 4){ const w = await menu([{label:'Devant la porte (tester l\'ouverture)'}, {label:'Dans le sanctuaire (tester l\'énigme)'}], {cls:'side admin', title:PR_STEPS[v][0]}); if (w < 0) continue; inside = w === 1; }
+      prAdminSetup(step);
+      const k = PR_ORDER[step - 1];
+      if (step === 4 && !inside && S.party[0]) S.party[0].amitie = Math.max(S.party[0].amitie || 0, 220);
+      if (step === 2 && !inside && !S.party.some(m => monTypes(m.id).includes('LUM'))){ const m = makeMon(sid('Lueur'), 30); (S.party.length < 6 ? S.party : S.box).push(m); }
+      let to;
+      if (step === 0) to = ['ville2', 44, 23, 'u'];
+      else if (step <= 4) to = inside ? [PR_MAP[k], SPAWN[PR_MAP[k]][0], SPAWN[PR_MAP[k]][1], 'u'] : [PR_DOOR[k][0], PR_DOOR[k][3], PR_DOOR[k][4], PR_DOOR[k][5]];
+      else if (step === 5) to = ['mont', 4, 15, 'u'];
+      else to = ['prisme_coeur', 8, 7, 'u'];
+      await fadeTo(async () => gotoMap(to[0], to[1], to[2], to[3]));
+      const notes = {1:'L\'heure est réglée sur « soir » pour que la porte s\'ouvre.', 2:'Une créature Lumière est dans l\'équipe si besoin.', 4:'La créature de tête a l\'amitié nécessaire.', 5:'Tu es Champion avec les quatre éclats.'};
+      if (notes[step] && !inside) await say(notes[step]);
+      return 'close';
+    }
+    if (c === 1){ for (let i = 0; i < 4; i++) await say([`Chronique ${ROMAN[i]} — ${PR_CHRON[i].t}`].concat(PR_CHRON[i].l.map(l => '« ' + l + ' »'))); continue; }
+    if (c === 2){ if (await ask('Effacer toute la progression de la quête secrète ?', ['Oui', 'Non']) === 0){ delete S.prisme; PR_SIMON.round = 0; saveGame(); await say('La quête secrète est remise à zéro.'); } continue; }
+    return;
+  }
+}
+
+// ====================== PRISMONDE — LA CAPITAINERIE DE PORT-ÉCUME ======================
+// Maison au toit en forme de proue de navire, au sud de Port-Écume. La Capitaine Morgane y attend
+// les Champions pour les emmener à l'Archipel des Brumes.
+
+Object.assign(LOOKS, { capitaine:{hair:'#ece4d4', shirt:'#1e3a6a', pants:'#18264a', coat:true, cap:'#18264a', skin:'#e2b48e'} });
+
+const CAP_POS = {x:17, y:22};
+MAPS.ville2.buildings.push({k:'house', x:CAP_POS.x, y:CAP_POS.y, id:'capitainerie', ship:true,
+  npc:{name:'Capitaine Morgane', look:'capitaine', role:'capitaine', text:[]}});
+MAPS.ville2.capDoor = [CAP_POS.x + 1, CAP_POS.y + 3];   // case devant la porte (retour de l'Archipel)
+
+// ---------- dessin : maison-navire ----------
+const SHIP_CACHE = {};
+function shipHouseCanvas(b){
+  const season = currentSeason(), key = 'ship_' + season;
+  if (SHIP_CACHE[key]) return SHIP_CACHE[key];
+  const W = 4 * TP + 8, H = 3 * TP + 44, cv = mkCanvas(W, H), c = cv.getContext('2d');
+  const wallTop = 122, base = H - 20;
+  // murs : bordages de coque
+  let g = c.createLinearGradient(0, wallTop, 0, base); g.addColorStop(0, '#8a5a34'); g.addColorStop(1, '#5e3a20');
+  c.fillStyle = g; c.fillRect(4, wallTop, W - 8, base - wallTop);
+  for (let y = wallTop + 12, i = 0; y < base; y += 13, i++){
+    c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(4, y, W - 8, 2);
+    c.fillStyle = 'rgba(255,220,170,0.12)'; c.fillRect(4, y + 2, W - 8, 1.5);
+    for (let x = 4 + (i % 2) * 38; x < W - 8; x += 76){ c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(x, y - 11, 2, 11); c.fillStyle = '#c8a878'; c.beginPath(); c.arc(x + 6, y - 5, 1.4, 0, 7); c.fill(); }
+  }
+  // soubassement de pierre
+  g = c.createLinearGradient(0, base, 0, H); g.addColorStop(0, '#9a9488'); g.addColorStop(1, '#6a665e'); c.fillStyle = g; c.fillRect(2, base, W - 4, H - base);
+  for (let x = 2; x < W - 4; x += 26){ c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(x, base, 1.5, H - base); }
+  // hublots
+  [[42, 168], [214, 168]].forEach(([x, y]) => {
+    c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.arc(x + 2, y + 3, 22, 0, 7); c.fill();
+    g = c.createRadialGradient(x - 6, y - 6, 2, x, y, 22); g.addColorStop(0, '#fff0b0'); g.addColorStop(1, '#a07a2a'); c.fillStyle = g; c.beginPath(); c.arc(x, y, 21, 0, 7); c.fill();
+    g = c.createLinearGradient(x - 15, y - 15, x + 15, y + 15); g.addColorStop(0, '#cfeaff'); g.addColorStop(1, '#3a78b8'); c.fillStyle = g; c.beginPath(); c.arc(x, y, 15, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.7)'; c.beginPath(); c.ellipse(x - 5, y - 6, 6, 3, -0.6, 0, 7); c.fill();
+    for (let k = 0; k < 8; k++){ const a = k * Math.PI / 4; c.fillStyle = '#6a4a18'; c.beginPath(); c.arc(x + Math.cos(a) * 18, y + Math.sin(a) * 18, 1.6, 0, 7); c.fill(); }
+  });
+  // porte cintrée (colonne de la porte : 2ᵉ case)
+  const dx = TP + 12, dw = TP - 24, dTop = 150;
+  c.fillStyle = '#3a2410'; c.beginPath(); c.moveTo(dx - 4, H); c.lineTo(dx - 4, dTop + 14); c.quadraticCurveTo(dx + dw / 2, dTop - 14, dx + dw + 4, dTop + 14); c.lineTo(dx + dw + 4, H); c.closePath(); c.fill();
+  g = c.createLinearGradient(dx, 0, dx + dw, 0); g.addColorStop(0, '#7a4a22'); g.addColorStop(0.5, '#9a6232'); g.addColorStop(1, '#6a3e1a');
+  c.fillStyle = g; c.beginPath(); c.moveTo(dx, H); c.lineTo(dx, dTop + 16); c.quadraticCurveTo(dx + dw / 2, dTop - 8, dx + dw, dTop + 16); c.lineTo(dx + dw, H); c.closePath(); c.fill();
+  for (let x = dx + 10; x < dx + dw; x += 10){ c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(x, dTop + 10, 1.5, H - dTop - 10); }
+  c.fillStyle = '#d8b050'; c.beginPath(); c.arc(dx + dw - 8, dTop + 50, 3, 0, 7); c.fill();
+  // ancre accrochée à côté de la porte
+  c.strokeStyle = '#3a3a44'; c.lineWidth = 3.5; c.lineCap = 'round';
+  const ax = dx + dw + 30, ay = 172; c.beginPath(); c.moveTo(ax, ay - 16); c.lineTo(ax, ay + 18); c.moveTo(ax - 9, ay - 8); c.lineTo(ax + 9, ay - 8); c.stroke();
+  c.beginPath(); c.arc(ax, ay + 6, 13, 0.25, Math.PI - 0.25); c.stroke(); c.beginPath(); c.arc(ax, ay - 20, 4, 0, 7); c.stroke();
+  // enseigne
+  c.fillStyle = '#4a2a12'; c.fillRect(dx - 22, 128, dw + 44, 18); c.fillStyle = '#f0d68a'; c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.fillText('CAPITAINERIE', dx + dw / 2, 141); c.textAlign = 'left';
+  // toit : coque de navire, étrave relevée vers la droite
+  const hull = () => { c.beginPath(); c.moveTo(2, 124); c.lineTo(W - 46, 124); c.quadraticCurveTo(W - 8, 120, W - 2, 6); c.quadraticCurveTo(W - 40, 54, W - 80, 58); c.lineTo(6, 62); c.quadraticCurveTo(-2, 92, 2, 124); c.closePath(); };
+  c.save(); c.shadowColor = 'rgba(0,0,0,0.35)'; c.shadowBlur = 10; c.shadowOffsetY = 6; hull(); g = c.createLinearGradient(0, 50, 0, 126); g.addColorStop(0, '#b0302a'); g.addColorStop(0.55, '#8a2420'); g.addColorStop(1, '#5a1610'); c.fillStyle = g; c.fill(); c.restore();
+  c.save(); hull(); c.clip();
+  for (let k = 0; k < 6; k++){ const y = 72 + k * 9; c.strokeStyle = 'rgba(0,0,0,0.3)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, y); c.lineTo(W - 70, y + 2); c.quadraticCurveTo(W - 20, y, W - 6 - k * 2, y - 62 + k * 8); c.stroke(); }
+  c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(0, 60, W, 10);
+  c.restore();
+  // liseré doré du plat-bord et nom du navire
+  c.strokeStyle = '#f0c860'; c.lineWidth = 3; c.beginPath(); c.moveTo(6, 64); c.lineTo(W - 80, 60); c.quadraticCurveTo(W - 40, 56, W - 2, 8); c.stroke();
+  c.strokeStyle = '#e8e0d0'; c.lineWidth = 4; c.beginPath(); c.moveTo(2, 118); c.lineTo(W - 46, 118); c.quadraticCurveTo(W - 16, 114, W - 8, 70); c.stroke();
+  c.fillStyle = '#f0d68a'; c.font = 'italic bold 13px Georgia, serif'; c.fillText('Étoile des Marées', 70, 100);
+  // bastingage sur le pont
+  c.fillStyle = '#6a3e1a'; for (let x = 14; x < W - 84; x += 18){ c.fillRect(x, 44, 3, 18); } c.fillRect(10, 42, W - 92, 4);
+  // mât et fanion
+  c.fillStyle = '#5a3a1a'; c.fillRect(118, 0, 6, 60); c.fillStyle = '#7a5a3a'; c.fillRect(100, 18, 42, 4);
+  c.fillStyle = '#2a5ab8'; c.beginPath(); c.moveTo(124, 2); c.lineTo(156, 9); c.lineTo(124, 16); c.closePath(); c.fill();
+  c.fillStyle = '#ffd860'; c.beginPath(); c.arc(133, 9, 2.6, 0, 7); c.fill();
+  // lanterne à la proue
+  g = c.createRadialGradient(W - 30, 46, 1, W - 30, 46, 16); g.addColorStop(0, 'rgba(255,220,140,0.7)'); g.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = g; c.fillRect(W - 46, 30, 32, 32);
+  c.fillStyle = '#3a2a1a'; c.fillRect(W - 34, 38, 8, 12); c.fillStyle = '#ffe6a0'; c.fillRect(W - 32, 40, 4, 8);
+  if (season === 'hiver'){ c.fillStyle = 'rgba(250,252,255,0.92)'; c.beginPath(); c.moveTo(8, 60); c.lineTo(W - 80, 56); c.quadraticCurveTo(W - 40, 52, W - 4, 6); c.lineTo(W - 2, 14); c.quadraticCurveTo(W - 40, 62, W - 80, 64); c.lineTo(8, 68); c.closePath(); c.fill(); }
+  SHIP_CACHE[key] = cv; return cv;
+}
+const _buildingCanvasPort = buildingCanvas;
+buildingCanvas = function(b){ return b.ship ? shipHouseCanvas(b) : _buildingCanvasPort(b); };
+
+// ---------- intérieur et dialogues ----------
+const _buildMapPort = buildMap;
+buildMap = function(id){
+  const m = _buildMapPort(id);
+  if (m.interior && m.def.b && m.def.b.ship){
+    m.name = 'Capitainerie';
+    const free = (x, y) => m.rows[y] && m.rows[y][x] === 'o' && !m.npcs.some(n => n.x === x && n.y === y);
+    const spots = [[1, 2], [7, 2], [2, 5], [6, 5]].filter(([x, y]) => free(x, y));
+    const decor = [
+      {look:'barre', text:['La barre de l\'Étoile des Marées, remplacée après une tempête.', 'La Capitaine l\'a gardée en souvenir.'], draw:(c, x, y) => { c.strokeStyle = '#7a4a22'; c.lineWidth = 1.6; c.beginPath(); c.arc(x + 8, y + 5, 5.5, 0, 7); c.stroke(); for (let k = 0; k < 8; k++){ const a = k * Math.PI / 4; c.beginPath(); c.moveTo(x + 8, y + 5); c.lineTo(x + 8 + Math.cos(a) * 8, y + 5 + Math.sin(a) * 8); c.stroke(); } c.fillStyle = '#c89a4a'; c.beginPath(); c.arc(x + 8, y + 5, 1.6, 0, 7); c.fill(); }},
+      {look:'carte', text:['Une carte marine couverte d\'annotations.', 'Tout au sud, au-delà du brouillard, quelqu\'un a dessiné des îles et écrit : « Archipel des Brumes ».'], draw:(c, x, y) => { c.fillStyle = '#6a4a2a'; c.fillRect(x + 2, y + 8, 12, 6); c.fillStyle = '#efe0b8'; c.fillRect(x + 1, y + 4, 14, 7); c.strokeStyle = '#7a9ab8'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x + 3, y + 7); c.quadraticCurveTo(x + 8, y + 4, x + 13, y + 8); c.stroke(); c.fillStyle = '#c84a3a'; c.beginPath(); c.arc(x + 11, y + 9, 0.9, 0, 7); c.fill(); }},
+      {look:'tonneau', text:['Un tonneau d\'eau douce pour la prochaine traversée.'], draw:(c, x, y) => { c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(x + 8, y + 14, 5, 1.5, 0, 0, 7); c.fill(); const g = c.createLinearGradient(x + 3, 0, x + 13, 0); g.addColorStop(0, '#6a3e1a'); g.addColorStop(0.5, '#a06a32'); g.addColorStop(1, '#5a3416'); c.fillStyle = g; c.beginPath(); c.ellipse(x + 8, y + 8, 5, 6, 0, 0, 7); c.fill(); c.fillStyle = '#3a3a40'; c.fillRect(x + 3, y + 5, 10, 1); c.fillRect(x + 3, y + 11, 10, 1); }}
+    ];
+    spots.slice(0, decor.length).forEach(([x, y], i) => m.npcs.push(Object.assign({x, y, sx:x, sy:y, dir:'d'}, decor[i])));
+  }
+  return m;
+};
+const _talkHookPort = talkHook;
+talkHook = async function(n){
+  if (n.role === 'capitaine'){
+    if (!S.flags.champion && !S.flags.capVisite){ S.flags.capVisite = 1; await say(['Capitaine Morgane : Bienvenue à bord de la Capitainerie, moussaillon !', 'Capitaine : Ce toit, c\'est la proue de mon premier navire. Il a fait naufrage, alors je l\'ai posé sur ma maison.']); }
+    await captainTalk(); return true;
+  }
+  return _talkHookPort(n);
+};
 
 // ====================== DÉCORS : fonds de combat par lieu, lampadaires, fumée, nénuphars ======================
 
@@ -10380,7 +10568,7 @@ extraNpcs = function(m){
   const taken = new Set(m.npcs.map(n => n.x + ',' + n.y));
   const isB = (x, y) => m.buildings.some(b => x >= b.x - 1 && x <= b.x + b.w && y >= b.y - 1 && y <= b.y + b.h);
   // fumée des cheminées
-  m.buildings.forEach(b => { if (b.k !== 'house') return; const sx = b.x * TS + b.w * TS - 9, sy = b.y * TS - 12;
+  m.buildings.forEach(b => { if (b.k !== 'house' || b.ship) return; const sx = b.x * TS + b.w * TS - 9, sy = b.y * TS - 12;
     m.npcs.push({x:b.x + b.w - 1, y:b.y + b.h - 1, sx:b.x, sy:b.y, ghost:true, look:'smoke', draw:(c, px, py) => drawSmoke(c, sx - (b.x + b.w - 1) * TS + px, sy - (b.y + b.h - 1) * TS + py)}); });
   // boîtes aux lettres devant les maisons
   m.buildings.forEach(b => { if (b.k !== 'house') return; const x = b.doorX + 2, y = b.doorY + 1, t0 = at(x, y);
