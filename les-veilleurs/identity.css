@@ -1,0 +1,62 @@
+/* Le bivouac au crépuscule */
+#identity{position:fixed;inset:0;z-index:60;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);justify-items:center;align-items:center;overflow:hidden;padding:calc(var(--top) + clamp(10px,4vh,58px)) calc(var(--right) + 15px) calc(var(--bottom) + clamp(16px,4vh,54px)) calc(var(--left) + 15px);background:#162723;color:#fff4d0;isolation:isolate;--cardWidth:min(100%,386px);--rim:#bfa674;--gold:#ffda83;--cell:48px;--pad:19px;--gap:13px;--photo:109px}
+#idScene,#identity:before{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-3}
+#identity:before{content:'';z-index:-2;background:radial-gradient(ellipse at 50% 34%,transparent 23%,#0514194d 70%,#04161abe 111%),linear-gradient(180deg,#07151c65,transparent 31%,transparent 55%,#07191ca3)}
+#identity.wide{grid-template-columns:minmax(0,1fr) min(39%,424px);grid-template-rows:auto minmax(0,1fr);padding:calc(var(--top) + max(14px,5vh)) calc(var(--right) + 5vw) calc(var(--bottom) + max(14px,5vh)) var(--left);--cardWidth:min(100%,424px);--photo:119px}
+#identity.wide:before{background:radial-gradient(ellipse at 34% 58%,transparent 19%,#061a2099 98%),linear-gradient(90deg,transparent 41%,#0d1d24a8 80%,#091d21bb)}
+#identity h1{width:min(95%,438px,57vh);margin:0;place-self:center;line-height:0;filter:drop-shadow(0 5px 5px #0e16267d)}
+#identity.wide h1{width:min(83%,620px,96vh);margin-top:5vh}
+#identity h1 canvas{width:100%;height:auto}
+#identity form{grid-row:3;display:flex;flex-direction:column;justify-content:center;gap:var(--gap);position:relative;width:var(--cardWidth);padding:var(--pad);background:linear-gradient(140deg,#2c443bfa 3%,#1c302cfa 63%,#152725fa);border:2px solid var(--rim);border-radius:16px;box-shadow:0 0 0 3px #102221,0 6px 0 2px #0e1c1d,inset 0 0 0 4px #0e201f88,0 16px 38px #09111ba6}
+#identity.wide form{grid-column:2;grid-row:1/3}
+#idTitle{display:flex;gap:10px;justify-content:center;align-items:center;text-align:center;color:#ffdd97;font:26px/1.1 Head,Body,sans-serif;letter-spacing:.025em;text-shadow:0 2px #0a161b}
+#idTitle:before,#idTitle:after{content:'';flex:1;background:linear-gradient(90deg,transparent 0%,#dec28a 100%);height:2px;box-shadow:0 1px #132626}
+#idTitle:after{transform:rotate(180deg)}
+#identity .idPair,#identity .idButtons,#identity .idNameRow{display:flex;gap:12px}
+#identity .idCard{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;overflow:hidden;border:2px solid #6f7e64;box-shadow:0 2px 0 1px #0e1d1b;border-radius:10px;background:#1a2e2c;color:#c5cfb4}
+#identity .idCard canvas{display:block;width:100%;height:var(--photo);object-fit:cover;object-position:center 25%;filter:saturate(.6) brightness(.77)}
+#identity .idCard span{width:100%;text-align:center;line-height:1;font:20px/1 Head;padding:6px 0 7px;letter-spacing:.035em}
+#identity .idCard[aria-pressed=true]{border-color:#ffda70;color:#332214;background:linear-gradient(#ffdf87,#edae50);box-shadow:0 3px 0 1px #694719,0 0 14px #fbc74c33}
+#identity .idCard[aria-pressed=true] canvas{filter:none}
+#identity .idCard[aria-pressed=true] i{position:absolute;right:6px;top:6px;width:20px;height:20px;border-radius:6px;background:#ffdd7d;box-shadow:0 2px 0 #5f4418,0 0 0 2px #40271d}
+#identity .idCard[aria-pressed=true] i:before{content:'';position:absolute;top:3px;left:7px;width:5px;height:10px;transform:rotate(45deg);border:solid #2c311c;border-width:0 3px 3px 0}
+#identity label{font:16px/1.1 Body;color:#cdd5b9;padding:2px 0 0;margin-bottom:calc(var(--gap)*-.54)}
+#identity .idNameRow{gap:9px}
+#idName,#idDice,#idSubmit,#idCancel{min-width:0;min-height:var(--cell);border-radius:9px;font:19px Body}
+#idName{flex:1;background:#0e1f1f;color:#fff2cf;border:1.5px solid #6e815f;box-shadow:inset 0 2px 3px #071715bf,0 1px 0 #ffffff17;padding:0 12px;user-select:text;-webkit-user-select:text;caret-color:#ffca73;touch-action:manipulation}
+#idName:focus{outline:2px solid #ffdc7f;outline-offset:0}
+#idDice,#idCancel{background:linear-gradient(#486054,#33483f);border:1.5px solid #718066;color:#e5dfbf;box-shadow:inset 0 2px #fff2c21c,0 2px #0f1919}
+#idDice{width:var(--cell);color:#ffdc89}
+#idDice svg{width:54%;height:auto;transform:rotate(13deg)}
+#idSubmit{flex:1;font:22px Head;letter-spacing:.018em;border:1px solid #d59a3a;background:linear-gradient(#ffe49b,#efad4c);box-shadow:0 3px 0 #925928,0 5px 0 #0f201d,inset 0 2px 0 #fff0b0;color:#332513}
+#idSubmit:after{content:'';display:inline-block;width:0;height:0;border-left:7px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:12px}
+#idSubmit{display:flex;align-items:center;justify-content:center}
+#idCancel{padding:0 14px;font:18px Head}
+@media (max-height:740px){
+ #identity:not(.wide){--gap:10px;--pad:16px;--photo:94px;--cell:44px;padding-top:calc(var(--top) + 2.5vh);padding-bottom:calc(var(--bottom) + 3vh)}
+}
+@media (max-height:625px){
+ #identity:not(.wide){--gap:8px;--pad:12px;--photo:79px;--cell:42px}
+ #identity:not(.wide) h1{width:min(88%,47vh)}
+ #idTitle{font-size:23px}
+ #identity label{font-size:15px}
+}
+@media (max-height:510px),(max-width:780px){
+ #identity.wide{grid-template-columns:minmax(0,1fr) min(46%,340px);--pad:13px;--gap:9px;--photo:min(22vh,90px);--cell:43px;padding-right:calc(var(--right) + 3vw);padding-block:calc(var(--top) + 9px) calc(var(--bottom) + 13px)}
+ #identity.wide #idTitle{font-size:22px}
+ #identity.wide .idCard span{font-size:17px;padding:4px 0 5px}
+ #identity.wide h1{width:86%;margin-top:4vh}
+ #identity.wide #idSubmit{font-size:19px}
+ #identity.wide label{font-size:15px}
+}
+@media (max-height:360px),(max-width:650px){
+ #identity.wide{--gap:7px;--pad:10px;--photo:min(20vh,72px);--cell:39px}
+ #identity.wide #idTitle{font-size:19px}
+ #identity.wide .idPair,#identity.wide .idButtons{gap:7px}
+ #identity.wide .idCard canvas{object-position:center 12%}
+ #identity.wide #idSubmit{font-size:17px}
+ #identity.wide #idCancel{padding-inline:7px;font-size:16px}
+}
+#identity.typing{display:flex;align-items:center;justify-content:center;top:var(--visY);height:var(--visH);padding:6px 12px 10px;--cell:39px;--pad:10px;--gap:7px}
+#identity.typing :is(.idPair,h1,h2){display:none}
+#identity.typing form{max-width:400px}

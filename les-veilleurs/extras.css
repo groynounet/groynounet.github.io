@@ -1,0 +1,155 @@
+/* HUD : une plaque d'état en haut à gauche, la mission dessous, les accès rapides dans la ceinture. */
+#vitals{padding:6em 14em 6em 6em;border-radius:46em 14em 14em 46em;background:linear-gradient(100deg,#12201dd9,#12201db3 70%,#12201d66);box-shadow:inset 0 0 0 1.5em #e9d79b33,0 3em 6em #0b141266}
+#refuge img{width:40em;height:40em;filter:drop-shadow(0 2em #101c1b)}
+.meter.low svg{animation:lowPulse 1s ease-in-out infinite}
+.meter.low .bar{border-color:#6e1f19;box-shadow:0 0 6em #ff5a43aa,inset 0 1px 2px black}
+.meter.low b{color:#ff9b86}
+@keyframes lowPulse{50%{transform:scale(1.22);filter:drop-shadow(0 0 4em #ff6a4f)}}
+#mission{max-width:min(368em,47%)}
+#mission>div:last-child{min-width:0}
+#diamond{flex-shrink:0}
+#mission strong,#mission small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (orientation:portrait){
+ #vitals{left:13em;top:15em;padding:5em 12em 32em 5em;border-radius:36em 14em 14em 14em}
+ #clock{top:86em;left:82em;padding:0;gap:7em;background:none;box-shadow:none}
+ #clock b,#time{font-size:15em}#weather{width:16em;height:16em}#clock i{height:13em}
+ #mission{top:133em;left:13em;max-width:min(361em,92%)}
+ #belt{gap:6em}.tool{width:46em;height:46em}.tool svg{width:29em;height:29em}#refuge img{width:33em;height:33em}
+ .slot{width:46em;height:46em}.slot img{width:34em;height:34em}.slot b{font-size:17em}
+}
+@media (orientation:portrait) and (min-aspect-ratio:3/5){
+ #mission{top:133em}
+}
+@media (orientation:portrait) and (max-width:370px){#belt{scale:.92;transform-origin:center bottom}}
+@media (orientation:landscape) and (max-height:490px){
+ #vitals{top:13em;left:13em}
+ #mission{top:105em;left:13em}
+}
+@media (orientation:portrait) and (min-aspect-ratio:6/7) and (max-width:555px){
+ #mission{max-width:64%}
+}
+/* Travel, workshop and field journal */
+#panel .tabs.stations,#panel .tabs.shortcuts,#panel .tabs.pace{gap:4px;padding:4px;background:#10201ebd;box-shadow:inset 0 2px #0819139e,0 1px #7993703d}
+#panel .tabs.stations button,#panel .tabs.shortcuts button,#panel .tabs.pace button{display:flex;justify-content:center;align-items:center;gap:6px;min-width:0;min-height:41px;padding:5px 3px 7px;line-height:1.04}
+#panel .tabs.stations button:not(.active),#panel .tabs.shortcuts button:not(.active),#panel .tabs.pace button:not(.active){border:1px solid #72876d4f;background:linear-gradient(#41544a,#30423a);color:#ede2bd;box-shadow:inset 0 1px #f4ffd112,inset 0 -2px #18252075}
+#panel .tabs.stations img,#panel .tabs.shortcuts img,#panel .tabs.shortcuts svg{width:31px;height:31px;flex-shrink:0;filter:drop-shadow(0 2px #0f20178c)}
+#panel .tabs.stations button,#panel .tabs.shortcuts button{min-height:48px}
+#panel .tabs.shortcuts{flex-wrap:wrap}
+#panel .tabs.shortcuts button{flex:1 1 98px}
+#panel .tabs.pace{margin:8px 0}
+#panel .tabs.pace button{font-size:18px;white-space:nowrap}
+#panel .tabs button[data-v^="journal"]{min-width:0}
+#panel .tabs.stations+.pair .list button.minor{justify-content:center;min-height:42px;font-size:17px;color:#ffc970;background:#293f35}
+#panel .tabs.stations+.pair .list button.chosen{background:linear-gradient(100deg,#625334,#484d37);color:#fff3c9}
+#panel .tabs.stations+.pair .list button span{min-width:0}
+#panel .tabs.stations+.pair .list button img,#panel .market img,#panel .route img{filter:drop-shadow(0 2px #10201f9e);flex-shrink:0}
+#panel .tabs.stations+.pair .list button b{font-size:18px;color:#f4d186}
+#panel .tabs.stations+.pair .detail h3+p{margin:0}
+#panel .tabs.stations+.pair .detail small{font-size:16px;color:#abe39d}
+#panel .tabs.stations+.pair .needs .lack{border-color:#835443;background:#382d26}
+#panel .tabs.stations+.pair .needs{gap:5px}
+#panel .tabs.stations+.pair .needs button{padding:4px 7px;min-height:38px}
+#panel .tabs.stations+.pair .needs img{width:25px;height:25px}
+#panel .tabs.stations+.pair .primary:disabled{opacity:1;background:#37463d;color:#d0cfb7;border-color:#64715b;box-shadow:0 2px #111f1c}
+#dest{display:block;width:100%;min-width:0;max-width:100%;margin:0 0 13px;border-radius:9px;border:1px solid #859473;box-shadow:inset 0 1px #afc29245,0 2px #0d1d1b;cursor:pointer;padding:9px 40px 10px 14px;min-height:43px;appearance:none;-webkit-appearance:none;font:19px/1.1 Head;color:#ffdc91;letter-spacing:.015em;text-overflow:ellipsis;
+ background:linear-gradient(45deg,transparent 50%,#f9d879 50%) calc(100% - 21px) 51%/7px 7px no-repeat,linear-gradient(135deg,#f9d879 50%,transparent 50%) calc(100% - 14px) 51%/7px 7px no-repeat,linear-gradient(120deg,#40594a,#2c443b)}
+#dest:focus-visible{outline:2px solid #ffcf6a;outline-offset:2px}
+#dest option{background:#21372f;color:#fff4d0}
+#panel #dest+.pair{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+#panel #dest+.pair .bigmap{align-self:center;display:block;height:auto;min-width:0;box-shadow:0 0 0 2px #14211e,0 4px #0f1f1d}
+#panel #dest+.pair .detail{min-width:0;gap:9px}
+#panel #dest+.pair .detail :is(.primary,.minor){min-height:40px;padding:7px 9px}
+#panel #dest+.pair .detail .primary+.minor{margin-top:0}
+#panel #dest+.pair .row>*:not(img,svg){min-width:0}
+#panel .vPrice{display:inline-flex;align-items:center;gap:5px;margin:2px 4px 2px 0;vertical-align:middle;border:1px solid #786a4557;border-radius:6px;background:#3e3a28;padding:3px 7px 4px;color:#ffdf98;font:16px/1.1 Head;white-space:nowrap;box-shadow:inset 0 -2px #28241980}
+#panel .vPrice img,#panel .vPrice svg{width:23px;height:23px}
+#panel .contracts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#panel .contracts.solo{grid-template-columns:1fr}
+#panel .contracts .detail{position:relative;min-width:0;padding:16px 12px 14px;gap:9px;background:linear-gradient(145deg,#2c4339,#152823 72%);box-shadow:inset 0 3px #ddb362b5,0 2px #11211c99}
+#panel .contracts .detail:nth-child(2){box-shadow:inset 0 3px #9fd497b5,0 2px #11211c99}
+#panel .contracts .detail:nth-child(3){box-shadow:inset 0 3px #88c4c0b5,0 2px #11211c99}
+#panel .contracts h3,#panel .contracts h4{font:21px/1.05 Head;color:#ffe29e}
+#panel .contracts .detail>p{margin:0;color:#d7e3cb}
+#panel .contracts .detail>span,#panel .contracts .detail>b,#panel .contracts .detail>small{font:17px Head;color:#b1e6a1}
+#panel .contracts .detail>.primary{padding:6px 5px 8px;min-height:40px;font-size:18px}
+#panel .contracts+.gap,#panel .market+p.gap{color:#dcdbc0;font-size:15px;margin:13px 0 10px;text-align:center}
+#panel .market+p.gap+.minor{width:100%}
+#panel .list.market{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#panel .list.market button{min-width:0;gap:8px;font-size:18px;box-shadow:inset 0 1px #f4ffd10d,inset 0 -2px #15281f69}
+#panel .list.market button span{min-width:0;overflow-wrap:anywhere}
+#panel .list.market button b{background:#15292199;color:#ffdd85;font:17px/1 Head;white-space:nowrap;padding:5px 8px 6px;border-radius:6px}
+#panel .list.market button:disabled{opacity:1;color:#c3baa3;background:#293a32;border-color:#435345}
+#panel .list.market button:disabled b{color:#c3caac}
+#panel .list.market button[data-v^="buy"]:disabled b{color:#ffb693}
+#panel .list.market button[data-v^="goal"]:enabled{border-color:#deb566;color:#fff3b1}
+#panel .list.market button[data-v^="goal"]:enabled b{background:#f9cb68;color:#372617}
+#panel .list.market.gap+small{display:block;text-align:center;margin-top:12px}
+#panel .minor.route{margin:0;display:grid;grid-template-columns:35px minmax(0,1fr) 19px;gap:9px;text-align:left;min-height:45px;padding:6px 10px}
+#panel .minor.route img{width:33px;height:33px}
+#panel .minor.route span{justify-self:start}
+#panel .minor.route b{font:22px/1 Head;color:#ffdc89}
+#panel .stack>.letter{margin:0;background:linear-gradient(116deg,#f2dfb6,#d1b482);padding:14px 15px;box-shadow:inset 0 1px #fff1bb,0 3px #0e201ba6;font-size:17px;line-height:1.3}
+#panel .stack>.letter+h4{color:#c4e7ac}
+@media(hover:hover){
+ #panel [data-v]:enabled:hover,#panel .shortcuts button:hover,#panel .pace button:hover,#dest:hover,#refuge:hover{filter:brightness(1.13)}
+}
+@media(max-width:620px){
+ #panel .tabs.stations button{flex-direction:column;gap:3px;font-size:16px}
+ #panel .tabs.stations img{width:29px;height:29px}
+ #panel .tabs.shortcuts button{font-size:16px;flex-basis:78px}
+ #panel .tabs.shortcuts img,#panel .tabs.shortcuts svg{width:25px;height:25px}
+ #panel .contracts{grid-template-columns:minmax(0,1fr);gap:8px}
+ #panel .contracts .detail{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'title action' 'text action' 'price price';gap:5px 9px;padding:12px 11px 9px}
+ #panel .contracts .detail>:first-child{grid-area:title}
+ #panel .contracts .detail>:nth-child(2){grid-area:text}
+ #panel .contracts .detail>div{grid-area:price}
+ #panel .contracts .detail>:is(button,b,small){grid-area:action;align-self:center;margin:0;max-width:112px;text-align:center}
+ #panel .contracts .detail>.primary{padding:6px 11px 8px}
+ #panel .contracts .detail>p{line-height:1.15}
+ #panel .vPrice{font-size:15px;padding:2px 6px 3px}
+ #panel .vPrice img,#panel .vPrice svg{width:21px;height:21px}
+ #panel .list.market button{gap:6px;padding:5px 8px;font-size:17px}
+ #panel .list.market img{width:30px;height:30px}
+ #panel .list.market button b{font-size:16px;padding:4px 6px 5px}
+}
+@media(max-width:590px){
+ #panel #dest+.pair{grid-template-columns:minmax(0,1fr)}
+ #panel #dest+.pair .bigmap{max-height:42vh;width:auto;max-width:100%;justify-self:center}
+ #panel .tabs.stations+.pair .list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #panel .tabs.stations+.pair .list button{gap:5px;padding:5px 7px;font-size:17px;min-height:46px}
+ #panel .tabs.stations+.pair .list button b{font-size:16px}
+ #panel .tabs.stations+.pair .list img{width:29px;height:29px}
+ #panel .tabs.stations+.pair .detail{gap:9px}
+}
+@media(max-width:470px){
+ #panel .list.market button{display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto auto;gap:1px 5px;min-height:58px;padding:5px 7px}
+ #panel .list.market img{grid-row:1/3}
+ #panel .list.market button span,#panel .list.market button b{justify-self:start}
+ #panel .list.market button span{font-size:16px;line-height:1.05}
+ #panel .list.market button b{font-size:15px;padding:2px 0 3px;background:none}
+ #panel .list.market button[data-v^="goal"]:enabled b{padding:2px 6px 3px}
+ #panel .tabs.shortcuts button{flex-direction:column;gap:3px}
+ #panel .tabs.pace button{font-size:16px}
+ #panel .row>[data-v]{padding-inline:7px;font-size:17px;min-width:0}
+}
+@media(max-width:355px){
+ #panel .tabs.stations button,#panel .tabs.shortcuts button,#panel .tabs button[data-v^="journal"]{font-size:15px}
+ #panel .tabs.stations+.pair .list button{padding:4px;gap:3px;font-size:15px}
+ #panel .tabs.stations+.pair .list img{width:24px;height:24px}
+ #panel .tabs.stations+.pair .list button b{font-size:14px}
+ #panel .contracts h3,#panel .contracts h4{font-size:19px}
+ #panel .contracts .detail>:is(button,b,small){max-width:91px}
+ #panel .list.market button{padding:5px 4px}
+ #panel .tabs.pace button{font-size:15px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #panel .tabs.stations button{flex-direction:row;gap:4px;min-height:39px;font-size:16px;padding:3px 0}
+ #panel .tabs.stations img{width:26px;height:26px}
+ #panel .contracts .detail{padding:11px 9px 10px;gap:6px}
+ #panel .contracts h3,#panel .contracts h4{font-size:19px}
+ #panel .contracts .detail>.primary{font-size:17px;min-height:36px}
+ #panel #dest+.pair{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+ #dest{min-height:38px;font-size:17px;margin-bottom:9px}
+}
+
+#verRow{display:block;margin-top:12em;text-align:center;font-size:13em;opacity:.5;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}

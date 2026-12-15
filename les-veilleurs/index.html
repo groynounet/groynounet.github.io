@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Les Veilleurs · Survie</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#172725">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script id="adminRedirect">try{if(location.protocol.startsWith('http')&&localStorage.getItem('les-veilleurs-mode-admin')==='1')location.replace('./admin/')}catch(e){}</script>
+<script>if(location.protocol.startsWith('http')&&location.hostname!=='appassets.androidplatform.net'){let l=document.createElement('link');l.rel='manifest';l.href='app.webmanifest';document.head.appendChild(l)}</script>
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="gear.css">
+<link rel="stylesheet" href="build.css">
+<link rel="stylesheet" href="identity.css">
+<link rel="stylesheet" href="extras.css">
+</head>
+<body>
+<canvas id="scene"></canvas><div id="shade"></div><canvas id="labels"></canvas><div id="pain"></div>
+<main id="hud">
+ <div id="vitals">
+ <button id="player" aria-label="Personnage" data-do="stats"><canvas id="portrait" width="48" height="48"></canvas><b id="level">1</b></button>
+ <div id="bars"></div>
+ </div>
+ <button id="clock" aria-label="Jour et heure" data-do="stats"><span id="weather"></span><b id="day">JOUR 1</b><i></i><span id="time">08:10</span></button>
+ <button id="radar" aria-label="Carte du monde" data-do="map"><canvas id="mini" width="156" height="156"></canvas><b>N</b><i></i><span id="expand"></span></button>
+ <button id="pause" aria-label="Pause" data-do="pause" class="square" data-icon="pause"></button>
+ <button id="mission" data-do="journal"><div id="diamond"></div><div><strong id="quest"></strong><small id="objective"></small></div></button>
+ <div id="stick" aria-label="Déplacement"><div id="base"><i></i><i></i><i></i><i></i><b id="thumb"></b></div></div>
+ <div id="belt">
+ <button aria-label="Sac à dos" data-do="bag" class="square tool" data-icon="bag"></button>
+ <div id="slots"></div>
+ <button aria-label="Fabrication" data-do="craft" class="square tool" data-icon="tools"><i id="dot"></i></button>
+ <button id="refuge" aria-label="Refuge" title="Refuge (B)" data-do="build" class="square tool"></button>
+ </div>
+ <div id="actions">
+ <button id="strike" aria-label="Attaquer" class="action" data-icon="strike"></button>
+ <button id="gather" aria-label="Interagir ou récolter" class="action" data-icon="hand"></button>
+ <button id="evade" aria-label="Esquiver" class="action" data-icon="run"><i id="cool"></i></button>
+ </div>
+ <div id="prompt"></div>
+</main>
+<section id="overlay" hidden><div id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></div></section>
+<div id="toast" aria-live="polite"></div>
+<script src="world.js"></script><script src="trees.js"></script><script src="actors.js"></script><script src="camp.js"></script><script src="items.js"></script><script src="sound.js"></script>
+<script src="ground.js"></script><script src="play.js"></script><script src="render.js"></script><script src="ui.js"></script><script src="build.js"></script><script src="gear.js"></script><script src="identity.js"></script><script src="voyage.js"></script><script src="controls.js"></script>
+</body></html>
