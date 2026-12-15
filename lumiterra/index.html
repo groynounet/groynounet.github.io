@@ -4504,7 +4504,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '104 · 15 déc. 01:12';
+const GAME_VERSION = '105 · 15 déc. 22:37';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -10884,7 +10884,7 @@ function drawExitMarkers(c){
     const cx = (Math.min(...xs) + Math.max(...xs) + 1) / 2 * TS - camX, cy = (Math.min(...ys) + Math.max(...ys) + 1) / 2 * TS - camY;
     if (cx < -60 || cx > VW + 60 || cy < -60 || cy > VH + 60) return;
     const [dx, dy] = {n:[0, -1], s:[0, 1], w:[-1, 0], e:[1, 0]}[ex.side];
-    const locked = ex.link.cond && !ex.link.cond(S);
+    const locked = (ex.link.cond && !ex.link.cond(S)) || (typeof isLocked === 'function' && isLocked(ex.to));
     // chevrons animés qui glissent vers la sortie
     c.save(); c.globalCompositeOperation = 'lighter';
     for (let k = 0; k < 3; k++){
