@@ -4504,7 +4504,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '105 · 15 déc. 22:37';
+const GAME_VERSION = '106 · 16 déc. 00:21';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -5388,10 +5388,12 @@ async function profTalk(){
     await say(['???: Attends, Professeur ! Moi aussi je veux un Prismon !', 'Hugo : Salut {name} ! Je prends celui-là, '+SPECIES[rid].n+' !', 'Hugo : Allez, un petit combat pour voir qui est le meilleur !']);
     await fadeTo(async ()=>{});
     const res = await runBattle({trainer:{name:'Rival Hugo', look:'rival', team:[[rid,5]], money:300}, rival:true, noLose:true});
+    healParty(); try { saveGame(); } catch(e){}
     if (res === 'win') await say('Hugo : Quoi ?! J\'ai perdu... La prochaine fois, je gagnerai !');
     else await say('Hugo : Ha ! J\'ai gagné ! Bon, soigne ton Prismon quand même.');
-    healParty();
-    await say(['Professeur : Excellent combat, tous les deux !', 'Prends ce Prismodex : il enregistre chaque créature que tu rencontres.', 'Et voici 5 Capsules pour capturer des Prismons sauvages.', 'Affaiblis une créature avant de lancer une capsule : ce sera plus facile !', 'Va jusqu\'à Cité-Galet, au nord, et défie l\'arène. Bonne chance !']);
+    healParty(); await healAnim();
+    await say(['Professeur : Excellent combat, tous les deux ! Laisse-moi soigner vos Prismons.', `Ton ${SPECIES[id].n} a retrouvé toute sa forme !`]);
+    await say([ 'Prends ce Prismodex : il enregistre chaque créature que tu rencontres.', 'Et voici 5 Capsules pour capturer des Prismons sauvages.', 'Affaiblis une créature avant de lancer une capsule : ce sera plus facile !', 'Va jusqu\'à Cité-Galet, au nord, et défie l\'arène. Bonne chance !']);
     S.flags.dex = 1; S.bag.capsule = (S.bag.capsule||0) + 5;
     await say('Tu reçois le Prismodex et 5 Capsules !');
     return;
@@ -6099,9 +6101,11 @@ function drawDayNight(c, camX, camY){
     M.buildings.forEach(b => { const [w] = BUILD_SIZE[b.k]; const doorCol = (b.k==='lab'||b.k==='center'||b.k==='gym'||b.k==='ligue') ? 2 : 1;
       const bx = b.x*TS - camX, by = (b.y+b.h)*TS - camY; if (bx > VW+40 || bx + w*TS < -40 || by < -40 || by - b.h*TS > VH+40) return;
       // lumière qui sort des fenêtres et se pose sur le sol devant la maison
-      const gx = bx + w*TS/2, gy = by + 5, gg = c.createRadialGradient(gx, gy, 2, gx, gy, w*TS*0.62);
-      gg.addColorStop(0, 'rgba(255,186,100,0.30)'); gg.addColorStop(1, 'rgba(255,160,70,0)'); c.fillStyle = gg;
-      c.save(); c.translate(gx, gy); c.scale(1, 0.42); c.beginPath(); c.arc(0, 0, w*TS*0.62, 0, 7); c.restore(); c.fill();
+      const gx = bx + w*TS/2, gy = by + 6, R = w*TS*0.75;
+      c.save(); c.translate(gx, gy); c.scale(1, 0.45);
+      const gg = c.createRadialGradient(0, 0, 0, 0, 0, R);
+      gg.addColorStop(0, 'rgba(255,186,100,0.22)'); gg.addColorStop(0.35, 'rgba(255,176,90,0.13)'); gg.addColorStop(0.7, 'rgba(255,166,80,0.04)'); gg.addColorStop(1, 'rgba(255,160,70,0)');
+      c.fillStyle = gg; c.fillRect(-R, -R, 2*R, 2*R); c.restore();
       for (let i=0;i<w;i++){ const wx = bx + i*TS + 8, wy = by - b.h*TS*0.5;
         if (wx < -30 || wx > VW+30 || wy < -30 || wy > VH+30) continue;
         const fl = 0.92 + Math.sin(t*3.1 + i*1.7 + b.x)*0.04 + Math.sin(t*7.3 + i)*0.03;
@@ -8460,7 +8464,7 @@ async function doTrade(give, got, npc){
 }
 
 // ---------------- échanges fixes dans les villes ----------------
-const TRADE_TOWNS = [['ville1','Léo','Caillou'],['ville2','Maëlle','Bulle'],['ville3','Hector','Zap'],['ville4','Iris','Feuillu'],['ville5','Samir','Mirage'],['ville6','Nora','Flocon'],['ville7','Basile','Brume'],['ville8','Céleste','Soleil'],['archipel','Kai','Corail']];
+const TRADE_TOWNS = [['ville1','Léo','Caillou'],['ville2','Maëlle','Bulle'],['ville3','Hector','Zap'],['ville4','Gaspard','Feuillu'],['ville5','Samir','Mirage'],['ville6','Nora','Flocon'],['ville7','Basile','Brume'],['ville8','Céleste','Soleil'],['archipel','Kai','Corail']];
 const NPC_TRADES = TRADE_TOWNS.map(([map, npc, nick], i) => {
   const r = srand(9100 + i*37), pick = a => a[Math.floor(r()*a.length)];
   const region = WILD_POOL.slice(Math.floor(WILD_POOL.length * i/9), Math.floor(WILD_POOL.length * (i+1)/9));
@@ -11081,8 +11085,9 @@ drawDayNight = function(c, camX, camY){
   c.save(); c.globalCompositeOperation = 'lighter';
   M.npcs.forEach(n => { if (n.look !== 'lamp') return; const x = n.x * TS + 8 - camX, y = n.y * TS - 3 - camY; if (x < -40 || x > VW + 40 || y < -40 || y > VH + 40) return;
     const g = c.createRadialGradient(x, y, 0.5, x, y, 14); g.addColorStop(0, 'rgba(255,236,170,0.9)'); g.addColorStop(0.3, 'rgba(255,200,110,0.35)'); g.addColorStop(1, 'rgba(255,190,90,0)'); c.fillStyle = g; c.fillRect(x - 14, y - 14, 28, 28);
-    const gy = y + 17, g2 = c.createRadialGradient(x, gy, 1, x, gy, 30); g2.addColorStop(0, 'rgba(255,206,120,0.42)'); g2.addColorStop(0.6, 'rgba(255,180,90,0.12)'); g2.addColorStop(1, 'rgba(255,170,80,0)'); c.fillStyle = g2;
-    c.save(); c.translate(x, gy); c.scale(1, 0.5); c.beginPath(); c.arc(0, 0, 30, 0, 7); c.restore(); c.fill(); });
+    const gy = y + 17; c.save(); c.translate(x, gy); c.scale(1, 0.5);
+    const g2 = c.createRadialGradient(0, 0, 0, 0, 0, 34); g2.addColorStop(0, 'rgba(255,206,120,0.34)'); g2.addColorStop(0.4, 'rgba(255,186,96,0.14)'); g2.addColorStop(0.75, 'rgba(255,176,86,0.04)'); g2.addColorStop(1, 'rgba(255,170,80,0)');
+    c.fillStyle = g2; c.fillRect(-34, -34, 68, 68); c.restore(); });
   c.restore();
 };
 
