@@ -4504,7 +4504,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '102 · 15 déc. 00:33';
+const GAME_VERSION = '103 · 15 déc. 01:03';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -5660,7 +5660,7 @@ function drawWorld(){
   // entités triées par profondeur
   const ents = [];
   (M.objs||[]).forEach(o => { if (o.x<x0||o.x>x1||o.y<y0||o.y>y1) return; ents.push({y:o.y, o:0, draw:() => {
-    if (o.k==='tree'){ const bx = o.x*TS+8-camX, by = o.y*TS+16-camY, sk = o.style==='cactus' ? 0 : Math.sin(t*1.1 + o.x*0.7 + o.y*0.4)*0.022; const ts = 0.84 + hash(o.x*5+1, o.y*9+2)*0.38, tf = hash(o.x*3+7, o.y*5+1) > 0.5 ? -1 : 1; c.save(); c.translate(bx, by); c.transform(1,0,sk,1,0,0); c.scale(tf*ts, ts); c.drawImage(treeImg(o.v, o.style), -15, -37.5, 30, 37.5); c.restore(); }
+    if (o.k==='tree'){ const bx = o.x*TS+8+(o.dx||0)-camX, by = o.y*TS+16-camY, sk = o.style==='cactus' ? 0 : Math.sin(t*1.1 + o.x*0.7 + o.y*0.4)*0.022; const ts = o.sc || (0.84 + hash(o.x*5+1, o.y*9+2)*0.38), tf = hash(o.x*3+7, o.y*5+1) > 0.5 ? -1 : 1; c.save(); c.translate(bx, by); c.transform(1,0,sk,1,0,0); c.scale(tf*ts, ts); c.drawImage(treeImg(o.v, o.style), -15, -37.5, 30, 37.5); c.restore(); }
     else c.drawImage(rockImg(o.v), o.x*TS+8-9.5-camX, o.y*TS+16-17-camY, 19, 18);
   }}); });
   M.buildings.forEach(b => ents.push({y:b.y+b.h-1, o:0, draw:() => { const img = buildingCanvas(b); c.drawImage(img, b.x*TS-camX, (b.y+b.h)*TS - img.height/R - camY, img.width/R, img.height/R); }}));
@@ -10437,6 +10437,150 @@ talkHook = async function(n){
   }
   return _talkHookPort(n);
 };
+
+// ====================== PRISMONDE — VILLAGE : CONSTRUCTION FACILITÉE ======================
+// Toute la surface d'une parcelle réagit (libre ou construite), et l'Intendante gère tout depuis un seul menu.
+
+function vPlotAt(x, y){
+  if (!M || M.id !== 'village') return -1;
+  for (let i = 0; i < vPlotCount(); i++){ const [px, py] = VPLOTS[i]; if (x >= px && x <= px + 3 && y >= py && y <= py + 2) return i; }
+  return -1;
+}
+const _interactVillage = interact;
+interact = async function(){
+  if (M && M.id === 'village'){
+    const [fx, fy] = facing(), i = vPlotAt(fx, fy);
+    if (i >= 0 && !npcAt(fx, fy)){ busy = true; try { await plotMenu(i); } finally { busy = false; } return; }
+    if (i >= 0 && npcAt(fx, fy) && npcAt(fx, fy).look === 'plot'){ busy = true; try { await plotMenu(i); } finally { busy = false; } return; }
+  }
+  return _interactVillage();
+};
+function vSlotLabel(i){
+  const sl = S.village.slots[i];
+  if (!sl) return {label:`Parcelle ${i + 1} — libre`, sub:'Construire un bâtiment'};
+  const B2 = VBUILD[sl.type];
+  return {label:`${B2.n} (niv. ${sl.lvl})`, right: B2.prod ? `stock ${sl.stock || 0}` : '', sub: sl.worker ? `Travailleur : ${monName(sl.worker)}` + (monTypes(sl.worker.id).includes(B2.type) ? ' (type idéal)' : '') : 'Pas de travailleur'};
+}
+async function vHarvestAll(){
+  let total = 0; const lines = [];
+  for (const sl of S.village.slots){
+    if (!sl || !VBUILD[sl.type].prod || !(sl.stock > 0)) continue;
+    const B2 = VBUILD[sl.type], n = sl.stock; sl.stock = 0; total += n;
+    if (B2.prod === 'argent'){ const g = n * 250 * sl.lvl; S.money += g; lines.push(`${B2.n} : ${g} Éclats`); }
+    else if (B2.prod === 'pierre'){ const stones = ['pierrefeu','pierreeau','pierrefoudre','pierreplante','pierrelune','pierresoleil']; for (let j = 0; j < n; j++){ const s2 = stones[Math.floor(Math.random() * stones.length)]; S.bag[s2] = (S.bag[s2] || 0) + 1; } lines.push(`${B2.n} : ${n} pierre${n > 1 ? 's' : ''} d'évolution`); }
+    else { const item = B2.prod === 'capsule' && sl.lvl >= 3 ? 'supercapsule' : B2.prod; const q = n * (B2.per || 1); if (ITEMS[item]){ S.bag[item] = (S.bag[item] || 0) + q; lines.push(`${B2.n} : ${q} × ${ITEMS[item].n}`); } }
+  }
+  if (!total){ await say('Intendante : Rien à récolter pour l\'instant. Les bâtiments produisent à chaque pas que tu fais, où que tu sois.'); return; }
+  await say(['Intendante : Voilà tout ce que le village a produit !'].concat(lines)); saveGame();
+}
+const _intendanteVillage = intendanteTalk;
+intendanteTalk = async function(){
+  ensureVillage();
+  while (true){
+    const ready = S.village.slots.filter(sl => sl && VBUILD[sl.type].prod && sl.stock > 0).length;
+    const c = await menu([{label:'Construire ou gérer un bâtiment'}, {label:'Tout récolter', right: ready ? ready + ' prêt' + (ready > 1 ? 's' : '') : ''}, {label:'Agrandir le village, conseils'}, {label:'Au revoir'}],
+      {cls:'side', title:`Intendante — ${S.village.slots.filter(Boolean).length} / ${vPlotCount()} bâtiments · ${S.money} É`});
+    if (c === 0){
+      while (true){
+        const j = await menu(S.village.slots.slice(0, vPlotCount()).map((_, i) => vSlotLabel(i)), {cls:'side wide', title:'Quelle parcelle ?'});
+        if (j < 0) break;
+        await plotMenu(j);
+      }
+      continue;
+    }
+    if (c === 1){ await vHarvestAll(); continue; }
+    if (c === 2){ await _intendanteVillage(); continue; }
+    return;
+  }
+};
+
+// ====================== PRISMONDE — SORTIES DE CARTE BIEN VISIBLES ======================
+// Chaque passage vers une autre carte est repéré automatiquement : les arbres voisins s'écartent
+// et un panneau lumineux indique la destination.
+
+function mapExits(m){
+  if (m.interior || !m.def || !(m.def.links || []).length) return [];
+  const out = [], walk = (ch) => ch && !SOLID.has(ch) && ch !== '~';
+  for (const L of m.def.links){
+    const side = L.side, cells = [];
+    if (side === 'n' || side === 's'){ const y = side === 'n' ? 0 : m.h - 1; for (let x = 0; x < m.w; x++) if (walk(m.rows[y][x])) cells.push([x, y]); }
+    else { const x = side === 'w' ? 0 : m.w - 1; for (let y = 0; y < m.h; y++) if (walk(m.rows[y][x])) cells.push([x, y]); }
+    // regroupe les cases voisines en passages
+    let grp = [];
+    const flush = () => { if (grp.length) out.push({side, cells:grp, to:L.to, link:L}); grp = []; };
+    cells.forEach((cl, i) => { const prev = cells[i - 1]; if (prev && Math.abs(prev[0] - cl[0]) + Math.abs(prev[1] - cl[1]) > 1) flush(); grp.push(cl); });
+    flush();
+  }
+  return out;
+}
+// les arbres collés à un passage rapetissent et s'écartent pour ne plus le cacher
+function clearExitTrees(m, exits){
+  if (!m.objs) return;
+  exits.forEach(ex => {
+    const xs = ex.cells.map(c => c[0]), ys = ex.cells.map(c => c[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    m.objs.forEach(o => {
+      if (o.k !== 'tree') return;
+      if (ex.side === 'n' || ex.side === 's'){
+        const inBand = ex.side === 'n' ? o.y <= y0 + 3 : o.y >= y1 - 3; if (!inBand) return;
+        if (o.x === x0 - 1 || o.x === x0 - 2){ o.sc = 0.72; o.dx = -4 - (x0 - o.x - 1) * 2; }
+        if (o.x === x1 + 1 || o.x === x1 + 2){ o.sc = 0.72; o.dx = 4 + (o.x - x1 - 1) * 2; }
+        if (o.x >= x0 && o.x <= x1 && ex.side === 's' && o.y < y0){ o.sc = 0.6; }
+      } else {
+        const inBand = ex.side === 'w' ? o.x <= x0 + 3 : o.x >= x1 - 3; if (!inBand) return;
+        if (o.y === y0 - 1 || o.y === y1 + 1 || o.y === y0 - 2){ o.sc = 0.72; }
+        // un arbre juste au-dessus du passage (il le masquerait en se dessinant vers le bas)
+        if (o.y === y1 + 1 || o.y === y1 + 2){ o.sc = 0.66; }
+      }
+    });
+  });
+}
+const _buildMapExits = buildMap;
+buildMap = function(id){
+  const m = _buildMapExits(id);
+  try { m.exits = mapExits(m); clearExitTrees(m, m.exits); } catch(e){ m.exits = []; }
+  return m;
+};
+// repères : flèches au sol vers l'extérieur + panneau avec la destination
+function drawExitMarkers(c){
+  if (!M || !M.exits || !M.exits.length) return;
+  const t = performance.now() / 1000;
+  M.exits.forEach(ex => {
+    const xs = ex.cells.map(q => q[0]), ys = ex.cells.map(q => q[1]);
+    const cx = (Math.min(...xs) + Math.max(...xs) + 1) / 2 * TS - camX, cy = (Math.min(...ys) + Math.max(...ys) + 1) / 2 * TS - camY;
+    if (cx < -60 || cx > VW + 60 || cy < -60 || cy > VH + 60) return;
+    const [dx, dy] = {n:[0, -1], s:[0, 1], w:[-1, 0], e:[1, 0]}[ex.side];
+    const locked = ex.link.cond && !ex.link.cond(S);
+    // chevrons animés qui glissent vers la sortie
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 3; k++){
+      const p = ((t * 0.9 + k / 3) % 1), a = Math.sin(p * Math.PI) * (locked ? 0.25 : 0.55);
+      const px = cx - dx * (14 - p * 12), py = cy - dy * (14 - p * 12);
+      c.strokeStyle = `rgba(255,244,200,${a})`; c.lineWidth = 1.6; c.lineCap = 'round'; c.lineJoin = 'round';
+      c.beginPath();
+      if (dy){ c.moveTo(px - 4, py - dy * 2); c.lineTo(px, py + dy * 1.5); c.lineTo(px + 4, py - dy * 2); }
+      else { c.moveTo(px - dx * 2, py - 4); c.lineTo(px + dx * 1.5, py); c.lineTo(px - dx * 2, py + 4); }
+      c.stroke();
+    }
+    c.restore();
+    // panneau (vers l'intérieur de la carte)
+    const name = (MAPS[ex.to] && MAPS[ex.to].name || '').split(' — ')[0]; if (!name) return;
+    const arrow = {n:'↑', s:'↓', w:'←', e:'→'}[ex.side], txt = (ex.side === 'w' ? arrow + ' ' : '') + name + (ex.side !== 'w' ? ' ' + arrow : '') + (locked ? ' 🔒' : '');
+    c.save(); c.font = '700 5.6px -apple-system, "Segoe UI", sans-serif';
+    const w = c.measureText(txt).width + 8, h = 9;
+    let lx = cx - dx * 22 - w / 2, ly = cy - dy * 22 - h / 2;
+    if (ex.side === 'w') lx = cx + 14; if (ex.side === 'e') lx = cx - 14 - w;
+    lx = Math.max(3, Math.min(VW - w - 3, lx)); ly = Math.max(3, Math.min(VH - h - 3, ly));
+    const ppx = (P.moving ? (P.fx + (P.x - P.fx) * P.t) : P.x) * TS - camX, ppy = (P.moving ? (P.fy + (P.y - P.fy) * P.t) : P.y) * TS - camY;
+    if (ppx + 14 > lx && ppx + 2 < lx + w && ppy + 14 > ly && ppy - 8 < ly + h) c.globalAlpha = 0.3;
+    c.fillStyle = 'rgba(30,22,48,0.72)'; roundRectPath(c, lx, ly, w, h, 3); c.fill();
+    c.strokeStyle = 'rgba(255,230,160,0.55)'; c.lineWidth = 0.5; c.stroke();
+    c.fillStyle = locked ? '#c8c0d0' : '#fff4d8'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, lx + w / 2, ly + h / 2 + 0.3);
+    c.restore();
+  });
+}
+const _drawWorldOverlayExits = drawWorldOverlay;
+drawWorldOverlay = function(c, camX, camY){ _drawWorldOverlayExits(c, camX, camY); drawExitMarkers(c); };
 
 // ====================== DÉCORS : fonds de combat par lieu, lampadaires, fumée, nénuphars ======================
 
