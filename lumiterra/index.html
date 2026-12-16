@@ -4504,7 +4504,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '106 · 16 déc. 00:21';
+const GAME_VERSION = '107 · 16 déc. 00:52';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -5099,7 +5099,7 @@ function cardScreen(){
       <div class="crow"><span>Fusions créées</span><b>${S.fusionCount||0}</b></div>
       <div class="crow"><span>Météo ici</span><b>${WEATHER_NAMES[weatherFor(M.interior?M.def.parent:M.id)]||'—'}</b></div>
       ${todayEvents().map(e => `<div class="crow ev"><span>★ ${e.n}</span><b>${e.d}</b></div>`).join('')}
-      ${S.supporter ? `<div class="crow ev"><span>★ Soutien du créateur</span><b>Merci !</b></div>` : ''}
+      ${S.supporter ? `<div class="crow ev"><span>${supStars()} ${S.supTier === 3 ? 'Mécène de Prismonde' : 'Soutien du créateur'}</span><b>Merci !</b></div>` : ''}
       <div class="crow"><span>Chromatiques</span><b>${Object.keys(S.shinies||{}).length}</b></div>
       <div class="crow"><span>Pas effectués</span><b>${S.steps||0}</b></div>
       <div class="crow"><span>Temps de jeu</span><b>${hh} h ${String(mm).padStart(2,'0')}</b></div>
@@ -8774,8 +8774,13 @@ const PRODUCTS = {
   manettes:   {id:'prismonde_manettes',   n:'Thèmes de manette', price:'1,49 €', d:'5 thèmes de couleur pour la manette et le fond de l\'écran : Corail, Océan, Forêt, Minuit et Or royal.'},
   cadres:     {id:'prismonde_cadres',     n:'Cadres de carte', price:'0,99 €', d:'5 cadres décoratifs pour ta carte de dresseur : Bois, Or, Glace, Flammes et Cosmos.'},
   collection: {id:'prismonde_collection', n:'Pack Collection', price:'4,99 €', d:'Tous les cosmétiques en un seul achat : Garde-robe, Tenues des saisons, Sacs, Thèmes de manette, Cadres et Ligne Chroma. Moins cher que séparément.'},
-  soutien:    {id:'prismonde_soutien_don',    n:'Soutien au créateur', price:'1,99 €', d:'Un grand merci, et une étoile dorée sur ta carte de dresseur. N\'apporte aucun avantage en jeu.', consumable:true}
+  soutien:    {id:'prismonde_soutien_don',    n:'Soutien au créateur', price:'1,99 €', d:'Un coup de pouce facultatif, au montant de ton choix : Petit merci, Grand merci ou Mécène. Une étoile sur ta carte de dresseur, sans aucun avantage en jeu.', consumable:true, tier:1, tn:'Petit merci'},
+  soutien2:   {id:'prismonde_soutien_grand',  n:'Soutien au créateur', price:'4,99 €', d:'', consumable:true, tier:2, tn:'Grand merci', hidden:true},
+  soutien3:   {id:'prismonde_soutien_mecene', n:'Soutien au créateur', price:'9,99 €', d:'', consumable:true, tier:3, tn:'Mécène', hidden:true}
 };
+const SUP_TIERS = ['soutien','soutien2','soutien3'];
+const SUP_REWARD = ['', 'une étoile dorée ★', 'deux étoiles dorées ★★', 'la grande étoile de Mécène ✦'];
+function supStars(){ const t = S.supTier || (S.supporter ? 1 : 0); return ['', '★', '★★', '✦'][t] || ''; }
 const COSMETICS = ['tenues','saisons','sacs','manettes','cadres','chroma'];
 const IAP = {
   owned: (() => { try { return JSON.parse(localStorage.getItem('lumiterra_iap') || '{}'); } catch(e){ return {}; } })(),
@@ -8814,7 +8819,7 @@ const IAP = {
     const pr = await this.plugin.getProducts({productIdentifiers: ids, type: 'NON_SUBSCRIPTION'});
     (pr && pr.products || []).forEach(p => { this.prices[p.identifier] = p; });
   },
-  diag(){ const k = this.key() || ''; return `${this.plugin ? 'P' : '-'}${this.configured ? 'C' : '-'} ${k.slice(0, 5) || 'aucune clé'} ${Object.keys(this.prices).length}/9${this.err ? ' ' + this.err : ''}`; },
+  diag(){ const k = this.key() || ''; return `${this.plugin ? 'P' : '-'}${this.configured ? 'C' : '-'} ${k.slice(0, 5) || 'aucune clé'} ${Object.keys(this.prices).length}/${Object.keys(PRODUCTS).length}${this.err ? ' ' + this.err : ''}`; },
   has(k){ if (!STORE || ADMIN_BUILD) return true; return !!this.owned[k] || (COSMETICS.includes(k) && !!this.owned.collection); },
   price(k){ const p = this.prices[PRODUCTS[k].id]; return p ? p.priceString : PRODUCTS[k].price; },
   async buy(k){
@@ -8824,7 +8829,7 @@ const IAP = {
     try {
       const r = await this.plugin.purchaseStoreProduct({product: p});
       this.apply(r && r.customerInfo);
-      if (PRODUCTS[k].consumable){ S.supporter = (S.supporter||0) + 1; saveGame(); }
+      if (PRODUCTS[k].consumable){ S.supporter = (S.supporter||0) + 1; S.supTier = Math.max(S.supTier||1, PRODUCTS[k].tier||1); saveGame(); }
       return true;
     } catch(e){ if (!(e && (e.userCancelled || e.code === '1'))) await say('L\'achat n\'a pas pu aboutir. Aucun montant n\'a été débité.'); return false; }
   },
@@ -8958,7 +8963,7 @@ function previewHTML(k){
   if (k === 'sacs') return PACK_COLORS.filter(p => p[0]).map(([c, n]) => pvImg(charCanvas(pvLook(S.outfit && LOOKS[S.outfit] ? S.outfit : 'player', c), 'u', 0, 3).toDataURL(), n)).join('');
   if (k === 'chroma') return S.party.slice(0, 3).map(m => pvImg(monSrc(m.id, false, m.variant || false), 'Normal') + pvImg(monSrc(m.id, false, m.variant ? '+' + m.variant : true), monName(m) + ' chroma')).join('');
   if (k === 'cadres') return FRAMES.filter(f => f[0]).map(([f, n]) => `<figure class="pvit"><div class="pvframe" data-f="${f}"><b>${S.name}</b><small>Carte de dresseur</small></div><figcaption>${n}</figcaption></figure>`).join('');
-  if (k === 'soutien') return `<figure class="pvit big"><div class="pvframe"><b>${S.name} <span style="color:#e8b020">★</span></b><small>Étoile de soutien</small></div><figcaption>Une étoile dorée sur ta carte</figcaption></figure>`;
+  if (k === 'soutien') return SUP_TIERS.map((t, i) => `<figure class="pvit"><div class="pvframe"><b>${S.name} <span style="color:#e8b020">${['★','★★','✦'][i]}</span></b><small>${i === 2 ? 'Mécène de Prismonde' : 'Soutien du créateur'}</small></div><figcaption>${PRODUCTS[t].tn}<br>${IAP.price(t)}</figcaption></figure>`).join('');
   if (k === 'collection') return ['tenues','saisons','sacs','manettes','cadres','chroma'].map(x => `<div class="pvsub">✔︎ ${PRODUCTS[x].n}</div>`).join('');
   return '';
 }
@@ -8968,6 +8973,10 @@ async function previewProduct(k){
   const el = panel(`<div class="ptitle">Aperçu : ${P.n}</div><div class="pvgrid">${previewHTML(k)}</div>${live ? '<div class="pvsub">Choisis un thème pour l\'essayer : la manette change de couleur.</div>' : ''}<div class="bdesc">${P.d}</div>`, live ? 'bag pvp live' : 'bag pvp');
   const owned = !P.consumable && IAP.has(k);
   const buy = owned ? 'Personnaliser' : `Acheter — ${IAP.price(k)}`;
+  if (k === 'soutien'){
+    try { const i = await menu(SUP_TIERS.map(t => `${PRODUCTS[t].tn} — ${IAP.price(t)}`).concat(['Retour']), {cls:'side small pvmenu', parent:el}); return i >= 0 && i < 3 ? SUP_TIERS[i] : false; }
+    finally { el.remove(); }
+  }
   let ok = false;
   try {
     while (true){
@@ -8982,20 +8991,20 @@ async function previewProduct(k){
 }
 async function buyProduct(k){
   const owned = !PRODUCTS[k].consumable && IAP.has(k);
-  if (k !== 'complete'){ const go = await previewProduct(k); if (!go) return false; if (owned){ await customizeMenu(); return false; } }
+  if (k !== 'complete'){ const go = await previewProduct(k); if (!go) return false; if (typeof go === 'string') k = go; if (owned){ await customizeMenu(); return false; } }
   if (owned){ await say(STORE ? 'Tu possèdes déjà cet achat.' : 'Inclus dans la version web.'); return false; }
   if (!STORE){ await say('Ce contenu est disponible dans l\'application Prismonde (App Store et Google Play).'); return false; }
-  if (await parentalGate() && await IAP.buy(k)){ await say(k === 'soutien' ? 'Merci infiniment pour ton soutien ! Une étoile dorée brille sur ta carte de dresseur.' : `Merci ! « ${PRODUCTS[k].n} » est débloqué.`); return true; }
+  if (await parentalGate() && await IAP.buy(k)){ await say(PRODUCTS[k].tier ? `Merci infiniment pour ton soutien ! ${SUP_REWARD[S.supTier]} brille${S.supTier === 2 ? 'nt' : ''} sur ta carte de dresseur.` : `Merci ! « ${PRODUCTS[k].n} » est débloqué.`); return true; }
   return false;
 }
 async function shopMenu(){
   while (true){
-    const rows = Object.keys(PRODUCTS).map(k => { const owned = !PRODUCTS[k].consumable && IAP.has(k);
-      return {html:`<span class="l">${PRODUCTS[k].n}</span><span class="r">${owned ? (STORE ? '✔︎ acheté' : '✔︎ inclus') : IAP.price(k)}</span>`}; });
+    const keys = Object.keys(PRODUCTS).filter(k => !PRODUCTS[k].hidden);
+    const rows = keys.map(k => { const owned = !PRODUCTS[k].consumable && IAP.has(k);
+      return {html:`<span class="l">${PRODUCTS[k].n}</span><span class="r">${owned ? (STORE ? '✔︎ acheté' : '✔︎ inclus') : PRODUCTS[k].tier ? 'dès ' + IAP.price(k) : IAP.price(k)}</span>`}; });
     const extra = ['Personnalisation', 'Restaurer mes achats', 'Retour'];
     const el = panel(`<div class="ptitle">Boutique Prismonde</div><div class="bdesc">${STORE ? 'Achats uniques, sans abonnement ni tirage au sort. Aucun achat ne donne d\'avantage en combat.' : 'Version web familiale : tout est inclus.'}</div>`, 'bag');
     const desc = el.querySelector('.bdesc');
-    const keys = Object.keys(PRODUCTS);
     const i = await menu(rows.concat(extra.map(l => ({label:l}))), {cls:'blist', parent:el, onFocus: s => { if (s < keys.length) desc.textContent = PRODUCTS[keys[s]].d; }});
     el.remove();
     if (i < 0 || i === rows.length + 2) return;
