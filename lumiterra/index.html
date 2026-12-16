@@ -4504,7 +4504,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '107 · 16 déc. 00:52';
+const GAME_VERSION = '108 · 16 déc. 01:10';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -8571,7 +8571,7 @@ const BOUNTY_T = [
   ['shiny', n => 'Capturer une créature chromatique', [1,1]],
   ['trainer', n => `Vaincre ${plural(n,'dresseur')}`, [4,6]],
   ['abyss', n => `Descendre ${n} étages dans les Abysses`, [10,15]],
-  ['wild', n => `Vaincre ${plural(n,'créature sauvage')} niveau 60 ou plus`, [8,12]]
+  ['wild', n => `Vaincre ${n} créatures sauvages de niveau 60 ou plus`, [8,12]]
 ];
 const BOUNTY_REW = [['superbonbon',3],['ppplus',1],['traceadn',2],['bouteilleor',1],['hypercapsule',5],['lienechange',1],['ultracapsule',1],['leurrealpha',1]];
 function ensureBounty(){
@@ -8588,20 +8588,25 @@ function ensureBounty(){
 const bountyText = b => { const T = BOUNTY_T.find(x => x[0] === b.k); return T[1](b.n, b.t); };
 function bountyProgress(k, test){ const B = ensureBounty(); let ch = false;
   B.list.forEach(b => { if (b.k === k && b.prog < b.n && (!test || test(b))){ b.prog++; ch = true; if (b.prog >= b.n) setTimeout(() => toast(`Avis de recherche rempli : ${bountyText(b)} !`), 900); } }); return ch; }
+Object.assign(ITEMS, {fragprisme:{n:'Fragment de Prisme', p:0, d:'Un éclat irisé. La Chasseuse Lyne de Solaria en fond 10 en une Pierre Chroma.'}});
 async function bountyTalk(){
   const B = ensureBounty();
   await say(['Chasseuse Lyne : Voici les avis de recherche du jour. Remplis-les et reviens chercher ta prime !', 'Lyne : Ils changent chaque jour à minuit.']);
   while (true){
     const rows = B.list.map(b => ({label: bountyText(b), right: b.claimed ? 'Payé' : b.prog >= b.n ? 'Prime !' : `${b.prog}/${b.n}`, sub:`Prime : ${b.rw[1] > 1 ? b.rw[1] + ' × ' : ''}${ITEMS[b.rw[0]].n} + ${b.money} Éclats`}));
-    rows.push({label: B.bonus ? 'Bonus des 3 avis : reçu' : 'Bonus si les 3 avis sont payés : Pierre Chroma', disabled:true}); rows.push({label:'Au revoir'});
+    const fr = S.bag.fragprisme || 0;
+    rows.push({label: B.bonus ? 'Bonus des 3 avis : Fragment de Prisme reçu' : 'Bonus si les 3 avis sont payés : 1 Fragment de Prisme', disabled:true});
+    rows.push(fr >= 10 ? {label:'Fondre 10 Fragments en une Pierre Chroma', right:`${fr}/10`} : {label:'Fragments de Prisme (10 = 1 Pierre Chroma)', right:`${fr}/10`, disabled:true});
+    rows.push({label:'Au revoir'});
     const c = await menu(rows, {cls:'side wide', title:`Avis de recherche — ${B.total} primes au total`, allowDisabled:false});
+    if (c === B.list.length + 1 && fr >= 10){ S.bag.fragprisme = fr - 10; if (!S.bag.fragprisme) delete S.bag.fragprisme; S.bag.pierrechroma = (S.bag.pierrechroma||0) + 1; await say(['Lyne : Dix fragments… Regarde bien.', 'Lyne fond les fragments dans le creux de sa main. Ils se mêlent en une pierre irisée.', 'Tu reçois une Pierre Chroma !']); saveGame(); continue; }
     if (c < 0 || c >= B.list.length) return;
     const b = B.list[c];
     if (b.claimed){ await say('Lyne : Tu as déjà touché cette prime.'); continue; }
     if (b.prog < b.n){ await say(`Lyne : Pas encore ! Il te reste ${b.n - b.prog} à faire.`); continue; }
     b.claimed = true; B.total++; S.bag[b.rw[0]] = (S.bag[b.rw[0]]||0) + b.rw[1]; S.money += b.money;
     await say(`Tu reçois ${b.rw[1] > 1 ? b.rw[1] + ' × ' : ''}${ITEMS[b.rw[0]].n} et ${b.money} Éclats !`);
-    if (!B.bonus && B.list.every(x => x.claimed)){ B.bonus = true; S.bag.pierrechroma = (S.bag.pierrechroma||0) + 1; await say('Lyne : Les trois avis du jour ! Voici ton bonus : une Pierre Chroma.'); }
+    if (!B.bonus && B.list.every(x => x.claimed)){ B.bonus = true; S.bag.fragprisme = (S.bag.fragprisme||0) + 1; const f = S.bag.fragprisme; await say(['Lyne : Les trois avis du jour ! Voici ton bonus : un Fragment de Prisme.', f >= 10 ? 'Lyne : Tu en as 10 ! Je peux les fondre en une Pierre Chroma.' : `Lyne : Tu en as ${f} sur 10. À 10, je les fonds en une Pierre Chroma.`]); }
     checkTrophies(); saveGame();
   }
 }
@@ -8653,7 +8658,7 @@ async function masterTalk(){
   if (wins >= 10){
     const first = !S.flags.maitre; S.flags.maitre = 1;
     if (!S.flags[wk]){ S.flags[wk] = 1;
-      const rew = first ? [['pierrechroma',3],['oeufancestral',1],['bouteilleor',3]] : [['pierrechroma',1],['superbonbon',10],['ppplus',3]];
+      const rew = first ? [['pierrechroma',3],['oeufancestral',1],['bouteilleor',3]] : [['fragprisme',3],['superbonbon',10],['ppplus',3]];
       rew.forEach(([k,q]) => S.bag[k] = (S.bag[k]||0) + q);
       await say(['Maître Orion : Incroyable… Tu as battu tous les Maîtres !', first ? 'Orion : Tu portes désormais le titre de Maître de Prismonde.' : 'Orion : Voici ta récompense de la semaine.', 'Tu reçois : ' + rew.map(([k,q]) => (q>1 ? q + ' × ' : '') + ITEMS[k].n).join(', ') + ' !']);
     } else await say('Maître Orion : Encore une victoire totale. Tu es une légende.');
