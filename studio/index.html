@@ -12,7 +12,7 @@
   <section class="depot" id="depot">
     <h1>Dépose un morceau</h1>
     <p>Un MP3 ou un WAV téléchargé depuis Suno. Si tu as déjà ses pistes séparées, dépose-les toutes ensemble.</p>
-    <button class="plein" id="choisir">Choisir un fichier</button>
+    <div class="rangee"><button class="plein" id="choisir">Choisir un fichier</button><button id="vierge">Partir d’une page vierge</button></div>
     <p class="note">Tout se passe sur ton ordinateur : tes musiques ne sont envoyées nulle part.</p>
   </section>
   <section id="mes-projets" hidden><h2>Mes projets</h2><ul id="liste-projets"></ul></section>
@@ -50,7 +50,7 @@
     <div id="tetes"><div class="coin"></div><div id="liste-tetes"></div></div>
     <div id="defil"><canvas id="toile" tabindex="0" aria-label="Pistes du morceau"></canvas><div id="etendue"></div></div>
     <aside id="volet">
-      <div class="onglets" role="tablist"><button role="tab" data-v="piste">Piste</button><button role="tab" data-v="paroles">Paroles</button><button role="tab" data-v="instruments">Instruments</button><button role="tab" data-v="morceau">Morceau</button></div>
+      <div class="onglets" role="tablist"><button role="tab" data-v="piste">Piste</button><button role="tab" data-v="paroles">Paroles</button><button role="tab" data-v="instruments">Sons</button><button role="tab" data-v="morceau">Morceau</button></div>
       <div id="contenu"></div>
     </aside>
   </div>

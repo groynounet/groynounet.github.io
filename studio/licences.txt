@@ -7,3 +7,4 @@ Studio ResoniX utilise des composants libres :
 - Whisper (OpenAI, MIT) : écriture et calage des paroles
 - ACE-Step 1.5 (MIT) : chant et instruments, installé à part sur le PC
 - Archivo (SIL Open Font License) : police
+- Instruments enregistrés : Versilian Community Sample Library (VCSL), domaine public CC0 1.0

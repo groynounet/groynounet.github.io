@@ -1,5 +1,5 @@
 // Ouvre le studio même hors connexion et active le calcul sur plusieurs cœurs (isolation de la page).
-const CACHE = 'studio-v1';
+const CACHE = 'studio-v2';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('studio-v') && k !== CACHE) await caches.delete(k); await self.clients.claim(); })()));
 const isoler = (r) => { if (!r || r.status === 0 || r.status === 304) return r; const h = new Headers(r.headers); h.set('Cross-Origin-Opener-Policy', 'same-origin'); h.set('Cross-Origin-Embedder-Policy', 'require-corp'); h.set('Cross-Origin-Resource-Policy', 'cross-origin'); return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h }); };
