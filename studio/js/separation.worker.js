@@ -40,8 +40,7 @@ async function preparer(cle, forcer) {
   const gpu = forcer !== 'wasm' && navigator.gpu && await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null);
   appareil = gpu ? 'webgpu' : 'wasm';
   const creer = (ep) => ort.InferenceSession.create(donnees, { executionProviders: [ep], graphOptimizationLevel: cle === 'quatre' ? 'basic' : 'all' });
-  try { session = await creer(appareil); }
-  catch (e) { if (appareil === 'wasm') throw e; console.warn('WebGPU refusé, repli processeur', e); appareil = 'wasm'; session = await creer('wasm'); }
+  session = await creer(appareil);
   charge = cle + (forcer || '');
 }
 
@@ -127,12 +126,7 @@ async function separer({ id, modele, L, R, forcer, garder }) {
   });
   postMessage({ type: 'fini', id, pistes, appareil, duree: (performance.now() - debut) / 1000 }, pistes.flatMap((p) => [p.L.buffer, p.R.buffer]));
 }
-const essayer = async (d) => {
-  try { await separer(d); }
-  catch (e) {
-    if (appareil !== 'webgpu' || d.forcer) throw e;   // la carte graphique a échoué : on reprend sur le processeur
-    console.warn('Carte graphique en échec, reprise sur le processeur :', e); charge = null; session = null; await separer({ ...d, forcer: 'wasm' });
-  }
-};
+// En cas d'échec sur la carte graphique, la page relance un module neuf sur le processeur (celui-ci peut rester coincé).
 let file = Promise.resolve();
-onmessage = (e) => { file = file.then(() => essayer(e.data)).catch((err) => dire('erreur', { id: e.data.id, message: String(err?.message || err) })); };
+onmessage = (e) => { file = file.then(() => separer(e.data)).catch((err) => dire('erreur', { id: e.data.id, message: String(err?.message || err), gpu: surCarte(e.data) })); };
+const surCarte = (d) => appareil === 'webgpu' && d.forcer !== 'wasm';

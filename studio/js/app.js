@@ -50,19 +50,25 @@ async function assurer(P = etat.P) {
 /* ---------- Séparation et transcription ---------- */
 const etapes = { telechargement: (d) => [`Téléchargement de l’IA, une seule fois : ${Math.round(d.recu / 1e6)} sur ${Math.round(d.total / 1e6)} Mo`, d.recu / d.total], chargement: () => ['Préparation'], separation: (d) => [(d.appareil === 'wasm' ? 'Sur le processeur (plus lent) ' : '') + (d.reste ? `encore ${duree(d.reste)}` : ''), d.p], transcription: (d) => ['Écoute de la voix', d.p] };
 let ouvrierSep, ouvrierMots;
-function demander(qui, url, msg, transfert, nom) {
+const sansCarte = new Set();
+// preparer() refabrique le message à chaque essai : si la carte graphique échoue, on repart sur le processeur dans un module neuf.
+async function demander(qui, url, preparer, nom) {
+  const essai = () => { const [msg, transfert] = preparer(); return unEssai(qui, url, sansCarte.has(qui) ? { ...msg, forcer: 'wasm' } : msg, transfert, nom); };
+  try { return await essai(); } catch (e) { if (!e.gpu) throw e; console.warn('Carte graphique en échec :', e); sansCarte.add(qui); dire('La carte graphique n’a pas pu faire ce calcul. Je continue sur le processeur, plus lentement.'); return essai(); }
+}
+function unEssai(qui, url, msg, transfert, nom) {
   return new Promise((ok, ko) => {
     const w = qui === 'sep' ? (ouvrierSep ??= new Worker(url, { type: 'module' })) : (ouvrierMots ??= new Worker(url, { type: 'module' })), id = uid();
     const clore = () => { w.onmessage = w.onerror = null; tache.fin(); }, jeter = () => { w.terminate(); if (qui === 'sep') ouvrierSep = null; else ouvrierMots = null; };
     tache.debut(nom, () => { clore(); jeter(); ko(new DOMException('Arrêté', 'AbortError')); });
-    w.onmessage = ({ data: d }) => { if (d.type === 'etape') { const [t, p] = etapes[d.nom](d); tache.etape(t, p); } else if (d.id === id) { clore(); if (d.type === 'fini') ok(d); else { jeter(); ko(new Error(d.message)); } } };
+    w.onmessage = ({ data: d }) => { if (d.type === 'etape') { const [t, p] = etapes[d.nom](d); tache.etape(t, p); } else if (d.id === id) { clore(); if (d.type === 'fini') ok(d); else { jeter(); ko(Object.assign(new Error(d.message), { gpu: d.gpu })); } } };
     w.onerror = (e) => { clore(); jeter(); ko(new Error(e.message || 'Le module n’a pas pu se charger. Vérifie ta connexion.')); };
-    w.postMessage({ id, ...msg, forcer: new URLSearchParams(location.search).get('calcul') || undefined }, transfert);
+    w.postMessage({ id, ...msg, forcer: msg.forcer || new URLSearchParams(location.search).get('calcul') || undefined }, transfert);
   });
 }
 const stereo = (b) => [b.getChannelData(0).slice(), (b.numberOfChannels > 1 ? b.getChannelData(1) : b.getChannelData(0)).slice()];
 const enSon = (L, R) => { const b = new AudioBuffer({ numberOfChannels: 2, length: L.length, sampleRate: SR }); b.copyToChannel(L, 0); b.copyToChannel(R, 1); return b; };
-async function separer(buf, modele, garder, nom = 'Séparation des pistes') { const [L, R] = stereo(buf), r = await demander('sep', new URL('./separation.worker.js', import.meta.url), { modele, L, R, garder }, [L.buffer, R.buffer], nom); return r.pistes.map((p) => ({ type: p.nom, buf: enSon(p.L, p.R) })); }
+async function separer(buf, modele, garder, nom = 'Séparation des pistes') { const r = await demander('sep', new URL('./separation.worker.js', import.meta.url), () => { const [L, R] = stereo(buf); return [{ modele, L, R, garder }, [L.buffer, R.buffer]]; }, nom); return r.pistes.map((p) => ({ type: p.nom, buf: enSon(p.L, p.R) })); }
 const decoder = async (f) => { const o = new OfflineAudioContext(2, 1, SR); try { return await o.decodeAudioData(await (f instanceof ArrayBuffer ? f : f.arrayBuffer())); } catch { throw new Error(`« ${f.name || 'Ce fichier'} » n’est pas un son lisible.`); } };
 const proteger = (f) => async (...a) => { try { return await f(...a); } catch (e) { if (e.name !== 'AbortError') dire(e.message || String(e), true); else dire('Opération arrêtée.'); } };
 
@@ -192,7 +198,7 @@ const transcrire = proteger(async (texte) => {
   if (texte !== undefined && !texte.trim()) return dire('Colle d’abord les paroles dans le cadre.', true);
   const langue = $('#langue')?.value || 'french', P = etat.P; tache.debut('Paroles'); await new Promise((r) => setTimeout(r, 30)); const b = await rendre({ ...P, vitesse: 1, semis: 0 }, (s) => sons.get(s), { filtre: (t) => t.id === voix.id, sec: true }), zones = voix.type === 'voix' ? zonesVoix() : [{ t0: 0, t1: b.duration }]; if (!zones.length) { tache.fin(); return dire('Aucune voix trouvée sur cette piste.', true); }
   const o = new OfflineAudioContext(1, Math.ceil(b.duration * 16000), 16000), s = o.createBufferSource(); s.buffer = b; s.connect(o.destination); s.start(); const x = (await o.startRendering()).getChannelData(0).slice();
-  let { mots } = await demander('mots', new URL('./paroles.worker.js', import.meta.url), { x, langue, zones }, [x.buffer], 'Paroles'); if (voix.type === 'voix') mots = recalerSurVoix(mots, zones); if (!mots.length) return dire('Aucun mot compris. Essaie avec le texte collé ou une autre langue.', true);
+  let { mots } = await demander('mots', new URL('./paroles.worker.js', import.meta.url), () => [{ x, langue, zones }, []], 'Paroles'); if (voix.type === 'voix') mots = recalerSurVoix(mots, zones); if (!mots.length) return dire('Aucun mot compris. Essaie avec le texte collé ou une autre langue.', true);
   modifier('Paroles', (p) => { p.langue = langue; p.paroles = texte ? calerTexte(texte, mots, b.duration) : enLignes(mots); }); dire(`${etat.P.paroles.length} phrases calées sur la voix.`);
 });
 const syllabes = (s) => (s.toLowerCase().replace(/(?<=[a-zà-ÿ])es?\b(?=\s+[^aeiouyhà-ÿ]|[,.!?]|$)/g, '').match(/[aeiouyàâäéèêëîïôöùûüœæ]+/g) || []).length;
@@ -250,7 +256,7 @@ const prisesIA = proteger(async (id) => {
 });
 // Réécoute la prise et compte la part des mots voulus réellement compris
 async function verifierMots(buf, a, b, texte, langue) {
-  try { const de = Math.max(0, a - 0.2), n = Math.ceil((b - a + 0.5) * 16000), o = new OfflineAudioContext(1, n, 16000), s = o.createBufferSource(); s.buffer = buf; s.connect(o.destination); s.start(0, de); const x = (await o.startRendering()).getChannelData(0).slice(); const { mots } = await demander('mots', new URL('./paroles.worker.js', import.meta.url), { x, langue: langue || 'french', zones: [{ t0: 0, t1: n / 16000 }] }, [x.buffer], 'Contrôle des mots chantés'); return partComprise(texte, mots); }
+  try { const de = Math.max(0, a - 0.2), n = Math.ceil((b - a + 0.5) * 16000), o = new OfflineAudioContext(1, n, 16000), s = o.createBufferSource(); s.buffer = buf; s.connect(o.destination); s.start(0, de); const x = (await o.startRendering()).getChannelData(0).slice(); const { mots } = await demander('mots', new URL('./paroles.worker.js', import.meta.url), () => [{ x, langue: langue || 'french', zones: [{ t0: 0, t1: n / 16000 }] }, []], 'Contrôle des mots chantés'); return partComprise(texte, mots); }
   catch (e) { if (e.name === 'AbortError') throw e; console.warn('Contrôle des mots impossible', e); return null; }
 }
 function dialogueSuno() {
@@ -367,5 +373,5 @@ document.fonts?.ready.then(() => toile.dessiner());
 async function sonde() { const v = IA.etat.vu; if (etat.P && !document.hidden && (localStorage.getItem('studio-ia') || IA.etat.vu)) { await IA.sonder(); if (IA.etat.vu) localStorage.setItem('studio-ia', '1'); if (v !== IA.etat.vu && !document.activeElement?.closest('textarea')) volet(); } }
 setInterval(sonde, 6000);
 navigator.storage?.persist?.(); if ('serviceWorker' in navigator && !new URLSearchParams(location.search).has('sans-sw')) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { if (!crossOriginIsolated && !etat.P && !sessionStorage.getItem('isole')) { sessionStorage.setItem('isole', '1'); location.reload(); } }).catch(() => {});
-Object.assign(window, { studio: { etat, S, sons, derives, lecteur, toile, modifier, importer, lancerSeparation, transcrire, versionSuno, allonger, ajouterBoucle, changerTempo, exporter, activer, prisesIA, outils, rendre: (o) => rendre(etat.P, son, o), IA, volet } });
+Object.assign(window, { studio: { separer, etat, S, sons, derives, lecteur, toile, modifier, importer, lancerSeparation, transcrire, versionSuno, allonger, ajouterBoucle, changerTempo, exporter, activer, prisesIA, outils, rendre: (o) => rendre(etat.P, son, o), IA, volet } });
 accueil();

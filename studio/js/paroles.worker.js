@@ -10,7 +10,7 @@ async function charger(forcer) {
     ? await pipeline('automatic-speech-recognition', 'onnx-community/whisper-large-v3-turbo_timestamped', { device: 'webgpu', dtype: { encoder_model: 'fp16', decoder_model_merged: 'q4f16' }, progress_callback })
     : await pipeline('automatic-speech-recognition', 'onnx-community/whisper-small_timestamped', { device: 'wasm', dtype: 'q8', progress_callback });
 }
-onmessage = async ({ data }) => { try { await ecouter(data); } catch (e) { if (cle !== 'turbo') return postMessage({ type: 'erreur', id: data.id, message: String(e?.message || e) }); console.warn('Reprise sur le processeur :', e); cle = null; try { await ecouter({ ...data, forcer: 'wasm' }); } catch (f) { postMessage({ type: 'erreur', id: data.id, message: String(f?.message || f) }); } } };
+onmessage = async ({ data }) => { try { await ecouter(data); } catch (e) { postMessage({ type: 'erreur', id: data.id, message: String(e?.message || e), gpu: cle === 'turbo' }); } };
 async function ecouter({ id, x, langue, zones, forcer }) {
   {
     await charger(forcer); const mots = [], sr = 16000, blocs = [];
