@@ -110,6 +110,8 @@ async function separer({ id, modele, L, R, forcer, garder }) {
     const o = b * pas, l = new Float32Array(m.bloc), r = new Float32Array(m.bloc), fin = Math.min(total, o + m.bloc);
     for (let i = o; i < fin; i++) { l[i - o] = (L[i] - moy) / ec; r[i - o] = (R[i] - moy) / ec; }
     const res = await (modele === 'quatre' ? blocQuatre : blocSix)(l, r);
+    // Contrôle : la somme des pistes doit redonner le morceau. Sinon la carte graphique calcule mal.
+    if (appareil === 'webgpu') { let e = 0, t = 0; for (let i = 0; i < m.bloc; i += 5) { let q = 0; for (const p of res) q += p[0][i]; e += (q - l[i]) ** 2; t += l[i] ** 2; } if (t / m.bloc > 1e-6 && !(e < 0.3 * t)) throw new Error('resultat-gpu'); }
     for (let i = o; i < fin; i++) {
       const j = i - o, w = Math.min(b ? (j + 1) / rampe : 1, b < nb - 1 ? (m.bloc - j) / rampe : 1, 1);
       poids[i] += w;
@@ -125,5 +127,12 @@ async function separer({ id, modele, L, R, forcer, garder }) {
   });
   postMessage({ type: 'fini', id, pistes, appareil, duree: (performance.now() - debut) / 1000 }, pistes.flatMap((p) => [p.L.buffer, p.R.buffer]));
 }
+const essayer = async (d) => {
+  try { await separer(d); }
+  catch (e) {
+    if (appareil !== 'webgpu' || d.forcer) throw e;   // la carte graphique a échoué : on reprend sur le processeur
+    console.warn('Carte graphique en échec, reprise sur le processeur :', e); charge = null; session = null; await separer({ ...d, forcer: 'wasm' });
+  }
+};
 let file = Promise.resolve();
-onmessage = (e) => { file = file.then(() => separer(e.data)).catch((err) => dire('erreur', { id: e.data.id, message: String(err?.message || err) })); };
+onmessage = (e) => { file = file.then(() => essayer(e.data)).catch((err) => dire('erreur', { id: e.data.id, message: String(err?.message || err) })); };

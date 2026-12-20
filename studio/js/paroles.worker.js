@@ -4,15 +4,15 @@ env.allowLocalModels = false;
 let tr, cle;
 async function charger(forcer) {
   const gpu = forcer !== 'wasm' && navigator.gpu && await navigator.gpu.requestAdapter().catch(() => null), f16 = gpu && gpu.features?.has('shader-f16');
-  const k = f16 ? 'turbo' : 'base'; if (cle === k) return; const vus = {};
+  const k = f16 ? 'turbo' : 'base'; if (cle === k) return; cle = k; const vus = {};
   const progress_callback = (e) => { if (e.status === 'progress' && e.total) { vus[e.file] = [e.loaded, e.total]; const v = Object.values(vus); postMessage({ type: 'etape', nom: 'telechargement', recu: v.reduce((s, x) => s + x[0], 0), total: v.reduce((s, x) => s + x[1], 0) }); } };
   tr = k === 'turbo'
     ? await pipeline('automatic-speech-recognition', 'onnx-community/whisper-large-v3-turbo_timestamped', { device: 'webgpu', dtype: { encoder_model: 'fp16', decoder_model_merged: 'q4f16' }, progress_callback })
     : await pipeline('automatic-speech-recognition', 'onnx-community/whisper-small_timestamped', { device: 'wasm', dtype: 'q8', progress_callback });
-  cle = k;
 }
-onmessage = async ({ data: { id, x, langue, zones, forcer } }) => {
-  try {
+onmessage = async ({ data }) => { try { await ecouter(data); } catch (e) { if (cle !== 'turbo') return postMessage({ type: 'erreur', id: data.id, message: String(e?.message || e) }); console.warn('Reprise sur le processeur :', e); cle = null; try { await ecouter({ ...data, forcer: 'wasm' }); } catch (f) { postMessage({ type: 'erreur', id: data.id, message: String(f?.message || f) }); } } };
+async function ecouter({ id, x, langue, zones, forcer }) {
+  {
     await charger(forcer); const mots = [], sr = 16000, blocs = [];
     // Blocs de 28 s au plus, coupés dans les silences du chant
     for (const z of zones) { const d = blocs.at(-1); if (d && z.t1 - d.t0 < 28) d.t1 = z.t1; else for (let a = z.t0; a < z.t1; a += 28) blocs.push({ t0: a, t1: Math.min(z.t1, a + 28) }); }
@@ -29,5 +29,5 @@ onmessage = async ({ data: { id, x, langue, zones, forcer } }) => {
       postMessage({ type: 'etape', nom: 'transcription', p: (i + 1) / blocs.length });
     }
     postMessage({ type: 'fini', id, mots });
-  } catch (e) { postMessage({ type: 'erreur', id, message: String(e?.message || e) }); }
-};
+  }
+}
