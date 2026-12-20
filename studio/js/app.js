@@ -95,15 +95,26 @@ async function accueil() { if (etat.P) { lecteur.arreter(); $('#lecture').textCo
 // Les sons qui ne servent plus ni au projet ni à une version sont effacés à la fermeture
 async function menage() { const v = await stock.duProjet('versions', etat.P.id), txt = S.photo() + v.map((x) => x.donnees).join(''); for (const id of sons.keys()) if (!txt.includes(id)) await stock.effacer('sons', id); }
 
+const ua = navigator.userAgent, TEL = /iPhone|iPod|Android.*Mobile/.test(ua), TABLETTE = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 function dialogueSeparation() {
+  if (TEL) return boite('À faire sur le PC', [el('p', { textContent: 'Les 6 pistes demandent la carte graphique du PC. Un téléphone n’a pas assez de mémoire pour ce calcul.' }), el('p', { textContent: 'Sur le PC, ouvre cette même adresse dans Chrome ou Edge et dépose le morceau. Les projets restent sur l’appareil où ils sont créés : celui-ci n’y apparaîtra pas.' }), el('p', { class: 'note', textContent: 'Tu peux tenter 4 pistes ici (181 Mo à télécharger). C’est lent, il faut garder l’écran allumé, et le téléphone peut couper le calcul.' })], [['Fermer'], ['Tenter 4 pistes ici', () => { setTimeout(() => lancerSeparation('quatre')); }]]);
   const gpu = !!navigator.gpu;
-  boite('Séparer les pistes', [el('p', { textContent: 'Le morceau va être découpé en pistes réglables une par une.' }), choix('mod', [['six', 'Détaillé : 6 pistes', 'Voix, batterie, basse, guitare, piano, autres instruments. Le plus net, demande une bonne carte graphique. 353 Mo la première fois.'], ['quatre', 'Rapide : 4 pistes', 'Voix, batterie, basse, instruments. 181 Mo la première fois.']], gpu ? 'six' : 'quatre'), gpu ? null : el('p', { class: 'note', textContent: 'Ce navigateur n’utilise pas la carte graphique : ce sera lent. Chrome ou Edge à jour sur le PC iront bien plus vite.' })],
+  boite('Séparer les pistes', [el('p', { textContent: 'Le morceau va être découpé en pistes réglables une par une.' }), choix('mod', [['six', 'Détaillé : 6 pistes', 'Voix, batterie, basse, guitare, piano, autres instruments. Le plus net, demande une bonne carte graphique. 353 Mo la première fois.'], ['quatre', 'Rapide : 4 pistes', 'Voix, batterie, basse, instruments. 181 Mo la première fois.']], gpu && !TABLETTE ? 'six' : 'quatre'), TABLETTE ? el('p', { class: 'note', textContent: 'Sur une tablette, commence par 4 pistes : les 6 pistes peuvent dépasser sa mémoire. Le PC reste le plus sûr.' }) : gpu ? null : el('p', { class: 'note', textContent: 'Ce navigateur n’utilise pas la carte graphique : ce sera lent. Chrome ou Edge à jour sur le PC iront bien plus vite.' })],
     [['Plus tard'], ['Séparer', () => { const m = coche('mod'); setTimeout(() => lancerSeparation(m)); }, true]]);
 }
+// Si l'appareil tue la page en plein calcul, ce témoin permet de l'expliquer à la réouverture.
+const temoin = { poser(v) { try { v ? localStorage.setItem('studio-separation', v) : localStorage.removeItem('studio-separation'); } catch {} }, lire() { try { return localStorage.getItem('studio-separation'); } catch { return null; } } };
+async function separerSuivi(buf, modele) {
+  temoin.poser(etat.P.nom); await sauverMaintenant();
+  try { return await separer(buf, modele); }
+  catch (e) { if (e.name !== 'AbortError') { boite('La séparation n’a pas abouti', [el('p', { textContent: 'Le morceau est toujours là, en une seule piste.' }), el('p', { class: 'note', textContent: 'Détail : ' + (e.message || e) })], [['Fermer'], ['Réessayer…', () => { setTimeout(dialogueSeparation); }, true]]); e = new DOMException('', 'AbortError'); } throw e; }
+  finally { temoin.poser(null); }
+}
+function signalerInterruption() { const n = temoin.lire(); if (!n) return; temoin.poser(null); boite('La séparation a été interrompue', [el('p', { textContent: `L’appareil a coupé le calcul de « ${n} », sans doute par manque de mémoire. Ton projet est conservé, en une seule piste.` }), el('p', { textContent: TEL || TABLETTE ? 'Fais la séparation sur le PC, dans Chrome ou Edge.' : 'Ferme les jeux et les autres onglets, puis réessaie, ou choisis 4 pistes.' })], [['Compris', null, true]]); }
 const ORDRE = ['voix', 'batterie', 'basse', 'guitare', 'piano', 'instruments'];
 const lancerSeparation = proteger(async (modele, pisteId) => {
   const t = etat.P.pistes.find((p) => p.id === pisteId) || etat.P.pistes.find((p) => p.type === 'mix') || etat.P.pistes[0], src = t.clips[0]?.src; if (!src) return;
-  const r = (await separer(sons.get(src), modele)).sort((a, b) => ORDRE.indexOf(a.type) - ORDRE.indexOf(b.type)), ids = [];
+  const r = (await separerSuivi(sons.get(src), modele)).sort((a, b) => ORDRE.indexOf(a.type) - ORDRE.indexOf(b.type)), ids = [];
   for (const p of r) { let m = 0; const x = p.buf.getChannelData(0); for (let i = 0; i < x.length; i += 7) m = Math.max(m, Math.abs(x[i])); ids.push(m > 0.012 ? await ajouterSon(p.buf) : null); }
   const absent = r.filter((_, i) => !ids[i]).map((p) => TYPES[p.type].nom.toLowerCase());
   modifier('Séparation', (P) => { const i = P.pistes.findIndex((p) => p.id === t.id), n = r.map((p, k) => ids[k] && { ...nouvellePiste(p.type), clips: t.clips.map((c) => ({ ...c, id: uid(), src: c.src === src ? ids[k] : c.src })) }).filter(Boolean); P.pistes.splice(i, 1, ...n); toile.piste = n[0].id; });
@@ -136,13 +147,14 @@ const volets = {
     const regler = (cle, v) => { avant ??= S.photo(); t.fx[cle] = v; }, finReg = () => { if (avant) { const a = avant; avant = null; S.valider(a, 'Réglage de ' + t.nom); } };
     const fx = (nom, cle, min = 0, max = 100, u = ' %') => curseur(nom, { min, max, pas: min < 0 ? 0.5 : 1, val: t.fx[cle], fmt: (v) => (min < 0 && v > 0 ? '+' : '') + String(v).replace('.', ',') + u, sur: (v) => regler(cle, v), fin: finReg });
     return [
+      t.type === 'mix' ? section('Morceau non séparé', el('p', { class: 'note', textContent: 'Tout est encore sur une seule piste.' }), bouton('Séparer les pistes…', dialogueSeparation, { class: 'plein' })) : null,
       section('', el('input', { type: 'text', value: t.nom, 'aria-label': 'Nom de la piste', onchange: (e) => modifier('Nom', () => { t.nom = e.target.value.trim() || t.nom; }) }),
         curseur('Gauche / droite', { min: -1, max: 1, pas: 0.05, val: t.pan, fmt: (v) => Math.abs(v) < 0.03 ? 'centre' : (v < 0 ? 'G ' : 'D ') + Math.round(Math.abs(v) * 100), sur: (v) => { avant ??= S.photo(); t.pan = v; lecteur.niveaux(jouable()); }, fin: () => { if (avant) { passe.push({ p: avant, nom: 'Panoramique' }); avant = null; futur.length = 0; apres(false); } } })),
       section('Ambiance', el('div', { class: 'rangee' }, Object.entries(AMBIANCES).map(([n, f]) => bouton(n, () => modifier(n, () => { t.fx = { ...FX0, ...f }; }), { 'aria-pressed': String(JSON.stringify({ ...FX0, ...f }) === JSON.stringify(t.fx)) })))),
       section('Effets', fx('Écho', 'echo'), fx('Réverbération', 'reverb'), fx('Doublage', 'double'), fx('Robot', 'robot'), fx('Compression', 'comp')),
       section('Couleur du son', fx('Graves', 'grave', -18, 12, ' dB'), fx('Médiums', 'medium', -18, 12, ' dB'), fx('Aigus', 'aigu', -18, 12, ' dB'), fx('Coupe-bas', 'coupe')),
       c ? section('Clip choisi', curseur('Niveau', { min: -24, max: 12, pas: 0.5, val: c.gain, fmt: db, sur: (v) => { avant ??= S.photo(); c.gain = v; toile.dessiner(); }, fin: finReg }), curseur('Fondu d’entrée', { min: 0, max: Math.min(12, c.duree / 2), pas: 0.05, val: c.fi, fmt: (v) => v.toFixed(1).replace('.', ',') + ' s', sur: (v) => { avant ??= S.photo(); c.fi = v; toile.dessiner(); }, fin: finReg }), curseur('Fondu de sortie', { min: 0, max: Math.min(12, c.duree / 2), pas: 0.05, val: c.fo, fmt: (v) => v.toFixed(1).replace('.', ',') + ' s', sur: (v) => { avant ??= S.photo(); c.fo = v; toile.dessiner(); }, fin: finReg }), bouton('Caler ce son sur le tempo du morceau', () => calerAuTempo(t.id, c.id))) : null,
-      section('Cette piste', el('div', { class: 'rangee' }, bouton('Monter', () => bouger(t.id, -1)), bouton('Descendre', () => bouger(t.id, 1)), bouton('Copier la piste', () => modifier('Copie de piste', (P) => { const q = JSON.parse(JSON.stringify(t)); q.id = uid(); q.nom += ' (copie)'; q.clips.forEach((x) => { x.id = uid(); }); P.pistes.splice(P.pistes.indexOf(t) + 1, 0, q); })), bouton('Supprimer', () => modifier('Suppression de ' + t.nom, (P) => { P.pistes = P.pistes.filter((p) => p !== t); }), { class: 'danger' })), t.type === 'mix' || t.type === 'instruments' || t.type === 'ajout' ? bouton('Séparer cette piste…', t.type === 'mix' ? dialogueSeparation : () => lancerSeparation('six', t.id)) : null),
+      section('Cette piste', el('div', { class: 'rangee' }, bouton('Monter', () => bouger(t.id, -1)), bouton('Descendre', () => bouger(t.id, 1)), bouton('Copier la piste', () => modifier('Copie de piste', (P) => { const q = JSON.parse(JSON.stringify(t)); q.id = uid(); q.nom += ' (copie)'; q.clips.forEach((x) => { x.id = uid(); }); P.pistes.splice(P.pistes.indexOf(t) + 1, 0, q); })), bouton('Supprimer', () => modifier('Suppression de ' + t.nom, (P) => { P.pistes = P.pistes.filter((p) => p !== t); }), { class: 'danger' })), t.type === 'instruments' || t.type === 'ajout' ? bouton('Séparer cette piste…', () => lancerSeparation(TEL || TABLETTE ? 'quatre' : 'six', t.id)) : null),
     ];
   },
   paroles() {
@@ -374,4 +386,4 @@ async function sonde() { const v = IA.etat.vu; if (etat.P && !document.hidden &&
 setInterval(sonde, 6000);
 navigator.storage?.persist?.(); if ('serviceWorker' in navigator && !new URLSearchParams(location.search).has('sans-sw')) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { if (!crossOriginIsolated && !etat.P && !sessionStorage.getItem('isole')) { sessionStorage.setItem('isole', '1'); location.reload(); } }).catch(() => {});
 Object.assign(window, { studio: { separer, etat, S, sons, derives, lecteur, toile, modifier, importer, lancerSeparation, transcrire, versionSuno, allonger, ajouterBoucle, changerTempo, exporter, activer, prisesIA, outils, rendre: (o) => rendre(etat.P, son, o), IA, volet } });
-accueil();
+accueil().then(signalerInterruption);
