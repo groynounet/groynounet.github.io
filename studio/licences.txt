@@ -1,0 +1,9 @@
+Studio ResoniX utilise des composants libres :
+- Signalsmith Stretch (MIT) : tempo et hauteur
+- LAME via lamejs (LGPL) : écriture MP3
+- ONNX Runtime Web (MIT) et Transformers.js (Apache 2.0) : calcul des IA dans le navigateur
+- HTDemucs (Meta, MIT) : séparation en 4 pistes ; intégration inspirée de demucs-web (MIT)
+- BS-RoFormer SW (code MIT ; poids republiés sans licence d'origine connue) : séparation en 6 pistes
+- Whisper (OpenAI, MIT) : écriture et calage des paroles
+- ACE-Step 1.5 (MIT) : chant et instruments, installé à part sur le PC
+- Archivo (SIL Open Font License) : police

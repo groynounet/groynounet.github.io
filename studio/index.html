@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio ResoniX</title><meta name="description" content="Retravailler ses morceaux : pistes séparées, montage, instruments, paroles et export.">
+<meta name="theme-color" content="#0e1316"><link rel="icon" href="icone.svg"><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icone-192.png">
+<link rel="preload" href="polices/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="accueil">
+  <header><p class="marque">Studio ResoniX</p></header>
+  <section class="depot" id="depot">
+    <h1>Dépose un morceau</h1>
+    <p>Un MP3 ou un WAV téléchargé depuis Suno. Si tu as déjà ses pistes séparées, dépose-les toutes ensemble.</p>
+    <button class="plein" id="choisir">Choisir un fichier</button>
+    <p class="note">Tout se passe sur ton ordinateur : tes musiques ne sont envoyées nulle part.</p>
+  </section>
+  <section id="mes-projets" hidden><h2>Mes projets</h2><ul id="liste-projets"></ul></section>
+</main>
+<div id="studio" hidden>
+  <header id="barre">
+    <button class="marque lien" id="retour" title="Retour aux projets">Studio ResoniX</button>
+    <input id="titre" aria-label="Nom du projet" spellcheck="false">
+    <div class="transport">
+      <button id="debut" title="Revenir au début (Début)">Début</button>
+      <button id="lecture" class="plein" title="Lecture ou pause (Espace)">Lecture</button>
+      <button id="boucler" aria-pressed="false" title="Rejouer la sélection en boucle (L)">Boucle</button>
+      <div class="compteur"><b id="temps">0:00,0</b><span id="position">Mesure 1</span></div>
+      <canvas id="vu" width="120" height="24" aria-hidden="true"></canvas>
+    </div>
+    <div class="droite">
+      <button id="ab" aria-pressed="false" title="Comparer avec le morceau d’origine">Original</button>
+      <button id="annuler" title="Annuler (Ctrl+Z)">Annuler</button><button id="refaire" title="Rétablir (Ctrl+Y)">Rétablir</button>
+      <button id="versions">Versions</button><button id="exporter" class="plein">Exporter</button>
+    </div>
+  </header>
+  <nav id="outils" aria-label="Montage">
+    <button data-o="couper" title="Couper la piste choisie au curseur (S)">Couper</button>
+    <button data-o="supprimer" title="Effacer la sélection sur la piste choisie (Suppr)">Effacer</button>
+    <button data-o="dupliquer" title="Recopier la sélection juste après, sur la piste choisie (Ctrl+D)">Dupliquer</button>
+    <span class="sep"></span>
+    <button data-o="repeter" title="Rejouer ce passage une fois de plus, sur toutes les pistes">Répéter le passage</button>
+    <button data-o="retirer" title="Enlever ce passage du morceau entier et refermer">Retirer le passage</button>
+    <span class="sep"></span>
+    <label class="bascule"><input type="checkbox" id="aimant" checked> Aimanter aux temps</label>
+    <span class="vide"></span><span id="info-selection"></span>
+    <button data-o="moins" title="Dézoomer">Zoom −</button><button data-o="plus" title="Zoomer">Zoom +</button><button data-o="tout">Tout voir</button>
+  </nav>
+  <div id="corps">
+    <div id="tetes"><div class="coin"></div><div id="liste-tetes"></div></div>
+    <div id="defil"><canvas id="toile" tabindex="0" aria-label="Pistes du morceau"></canvas><div id="etendue"></div></div>
+    <aside id="volet">
+      <div class="onglets" role="tablist"><button role="tab" data-v="piste">Piste</button><button role="tab" data-v="paroles">Paroles</button><button role="tab" data-v="instruments">Instruments</button><button role="tab" data-v="morceau">Morceau</button></div>
+      <div id="contenu"></div>
+    </aside>
+  </div>
+</div>
+<div id="tache" hidden role="status"><div><b id="tache-nom"></b><span id="tache-detail"></span></div><progress id="tache-p" max="1"></progress><button id="tache-stop">Arrêter</button></div>
+<div id="messages" aria-live="polite"></div>
+<dialog id="boite"></dialog>
+<input type="file" id="fichier" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg" hidden>
+<script type="module" src="js/app.js"></script>
+</body></html>
