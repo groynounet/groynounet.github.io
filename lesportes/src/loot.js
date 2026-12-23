@@ -257,6 +257,7 @@ export const coutAm = (o) => Math.round((4 + o.rar * 4) * (1 + o.am) * (1 + o.ni
 export const recyclage = (o) => Math.round([1, 2, 5, 14, 60][o.rar] * (1 + o.niv * 0.08));
 
 let bonusM = null; export const setBonusMaison = (f) => { bonusM = f; };
+let bonusC = null; export const setBonusC = (f) => { bonusC = f; };
 export function stats(heros) {
   const s = { deg: 0, crit: 5, dcrit: 50, vitatt: 0, vie: 0, arm: 0, dep: 0, rech: 0, feu: 0, givre: 0, vol: 0, boss: 0, chance: 0, comp: 0, elite: 0, resi: 0, potion: 0, esq: 0, invoc: 0, vieP: 0, armP: 0 }, B = bonusClasse(heros), ens = {}; for (const k in B.s) s[k] += B.s[k]; if (bonusM) { const m = bonusM(heros); for (const k in m) s[k] += m[k]; }
   let tir = null, att = 4, vit = 1, portee = 2.3, pouvoirs = new Set(), arm = 0;
@@ -271,6 +272,7 @@ export function stats(heros) {
     if (o.pouvoir) pouvoirs.add(o.pouvoir); if (o.ens) ens[o.ens] = (ens[o.ens] || 0) + 1;
   }
   for (const k in ens) { const E = ENSEMBLES[k]; if (E && ens[k] >= 2) for (const c in E.s) s[c] += E.s[c]; if (E && ens[k] >= 4) pouvoirs.add('ens_' + k); }
+  if (bonusC) bonusC(heros, s);
   const L = heros.niv;
   s.crit = Math.min(75, s.crit); s.rech = Math.min(50, s.rech); s.dep = Math.min(40, s.dep); s.vitatt = Math.min(80, s.vitatt); s.resi = Math.min(35, s.resi); s.esq = Math.min(50, s.esq);
   const attaque = att * (1 + 0.06 * (L - 1)) * (1 + s.deg / 100);

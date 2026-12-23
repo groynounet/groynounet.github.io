@@ -8,6 +8,7 @@ import { ecrans, BOSS_NOM } from './ecrans.js';
 import { ecransManoir, DUREE } from './manoir.js';
 import { pointsLibres, CLASSES } from './classes.js';
 import { CHAPITRES, PORTES, NOMS, MAUD_LIBRE, BLA } from './histoire.js';
+import { ecransCompagnons, COMPAGNONS, dispo } from './compagnons.js';
 
 const $ = (s) => document.querySelector(s), html = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const coul = (o) => L.coulObjet(o), slotNom = Object.fromEntries(L.EMPLACEMENTS.map((e) => [e.id, e.nom]));
@@ -78,7 +79,8 @@ export class UI {
   dit(t, p, b = 'Continuer', suite) { this.j.pauseJeu(true); const d = $('#dialogue'); d.hidden = false; d.querySelector('h3').textContent = t; d.querySelector('p').textContent = p; const k = d.querySelector('button'); k.textContent = b; k.onclick = () => { this.j.son.clic(); d.hidden = true; if (suite) suite(); else this.j.pauseJeu(false); }; }
   parle(o) {
     const { H } = this.j, e = this.j.etape(), l = this.j.lieu, ici = l.nom === 'hall' || l.chap === H.chap, k = o.k, qh = l.nom === 'hall' ? this.j.queteDe(k) : null, vrai = e && ici && ((e.t === 'parler' && e.pnj === k) || (e.t === 'manoir' && k === 'maud')), d = vrai ? e.d : [k === 'maud' ? MAUD_LIBRE[Math.floor(Math.random() * MAUD_LIBRE.length)] : BLA[k] || '…']; this.j.focus({ x: o.x, z: o.z }); if (!vrai && qh && this.parleQuete(k, qh) !== false) return this.j.pauseJeu(true, true);
-    const n = (i) => { this.dit(NOMS[k], d[i], i === d.length - 1 ? 'Compris' : 'Continuer', i < d.length - 1 ? () => n(i + 1) : () => { this.j.focus(null); this.j.pauseJeu(false); if (vrai) { if (H.chap === 1 && H.etape === 0 && !H.equip.arme) { H.equip.arme = L.creeObjet(1, 0, { slot: 'arme' }); this.j.maj(); this.prise(H.equip.arme.nom, '#c9cdd6'); } this.j.avanceEtape(); } }); this.j.pauseJeu(true, true); }; n(0);
+    const co = !vrai && l.nom === 'hall' && dispo(H).includes(k);
+    const n = (i) => { this.dit(NOMS[k], d[i], i === d.length - 1 ? (co ? 'Partir ensemble ?' : 'Compris') : 'Continuer', i < d.length - 1 ? () => n(i + 1) : () => { this.j.focus(null); this.j.pauseJeu(false); if (vrai) { if (H.chap === 1 && H.etape === 0 && !H.equip.arme) { H.equip.arme = L.creeObjet(1, 0, { slot: 'arme' }); this.j.maj(); this.prise(H.equip.arme.nom, '#c9cdd6'); } this.j.avanceEtape(); } else if (co) this.compagnons(k); }); this.j.pauseJeu(true, true); }; n(0);
   }
 
   /* --- panneaux --- */
@@ -152,7 +154,7 @@ export class UI {
   }
   menu() {
     if (this.j.h.mort || !$('#dialogue').hidden) return; const { H, zone: z } = this.j; this.verrou = false;
-    this.ouvre(`${this.tete('Menu')}<div class="defile"><div class="barre"><button class="pt" data-a="muet">Son : ${H.muet ? 'coupé' : 'activé'}</button><button class="pt" data-a="quetes">Quêtes</button><button class="pt" data-a="heros">Mes héros</button>${this.j.ADM.on ? '<button class="pt on" data-a="adm">Admin</button>' : ''}<button class="pt ${H.autoRec >= 0 ? 'on' : ''}" data-a="auto">Recyclage automatique : ${['non', 'communs', 'jusqu’aux magiques', 'jusqu’aux rares'][H.autoRec + 1]}</button>${z.nom !== 'hall' ? '<button class="pt" data-a="hall">Rentrer au manoir</button>' : ''}</div>
+    this.ouvre(`${this.tete('Menu')}<div class="defile"><div class="barre"><button class="pt" data-a="muet">Son : ${H.muet ? 'coupé' : 'activé'}</button>${dispo(H).length ? '<button class="pt" data-a="cos">Compagnons</button>' : ''}<button class="pt" data-a="quetes">Quêtes</button><button class="pt" data-a="heros">Mes héros</button>${this.j.ADM.on ? '<button class="pt on" data-a="adm">Admin</button>' : ''}<button class="pt ${H.autoRec >= 0 ? 'on' : ''}" data-a="auto">Recyclage automatique : ${['non', 'communs', 'jusqu’aux magiques', 'jusqu’aux rares'][H.autoRec + 1]}</button>${z.nom !== 'hall' ? '<button class="pt" data-a="hall">Rentrer au manoir</button>' : ''}</div>
       <p><b>Commandes.</b> Glisse le pouce à gauche pour marcher, garde le bouton d’attaque appuyé pour enchaîner les coups. Les zones rouges au sol annoncent un coup : sors-en ou esquive au travers.</p><p><b>Fuir.</b> Cours : les ennemis abandonnent au bout de quelques mètres. Le bouton Manoir te ramène en moins de 2 secondes, même en plein combat, avec tout ton butin.</p><p>Au clavier : ZQSD, espace, Maj pour esquiver, 1, 2, 3, F pour la potion, E pour agir, I pour le sac.</p>
       <div class="barre" style="margin-top:14px"><button class="pt" data-a="raz">${this.sur ? 'Vraiment tout effacer ?' : 'Recommencer ce héros à zéro'}</button></div></div>`);
   }
@@ -172,7 +174,7 @@ export class UI {
     if (a === 'obs') { H.oo = ((H.oo || 0) + 1) % 7; j.sauve(); this.rangs(); } if (a === 'don') { const d = this.lD[+v]; this.verrou = false; this.ferme(); this.fD(d); } if (a === 'pacte') { const d = this.lP[+v]; this.ferme(); this.fP(d); } if (a === 'achat') { j.achete(this.lM[+v]); this.marchand(this.lM); }
     if (a === 'rm') { this.r--; this.rangs(); } if (a === 'rp') { this.r++; this.rangs(); } if (a === 'partir') { this.p.hidden = true; j.entre({ nom: 'porte', porte: this.po, rang: this.r }); } if (a === 'appel') { this.ferme(); this.fA(); }
     if (a === 'muet') { H.muet = !H.muet; j.audio.muter(H.muet); j.sauve(); this.menu(); } if (a === 'auto') { H.autoRec = H.autoRec >= 2 ? -1 : H.autoRec + 1; j.sauve(); this.menu(); } if (a === 'hall') { this.p.hidden = true; this.verrou = false; j.entre({ nom: 'hall' }); }
-    if (a !== 'raz') this.actionE(a, v); if (a === 'raz') { if (!this.sur) { this.sur = true; this.menu(); } else { this.sur = false; this.r = 1; j.effaceHeros(j.actif); this.icones(true); this.classes('guerrier', 0); } }
+    if (a !== 'raz') this.actionE(a, v); if (a.startsWith('co')) this.actionC(a, v); if (a === 'raz') { if (!this.sur) { this.sur = true; this.menu(); } else { this.sur = false; this.r = 1; j.effaceHeros(j.actif); this.icones(true); this.classes('guerrier', 0); } }
   }
 }
-Object.assign(UI.prototype, ecrans, ecransManoir);
+Object.assign(UI.prototype, ecrans, ecransManoir, ecransCompagnons);
