@@ -12,7 +12,7 @@ export const seg = (px, pz, c) => { const [ax, az, bx, bz, r] = c, dx = bx - ax,
 // melange(x, z, d) renvoie les poids des quatre matières ; relief en bordure
 const min9 = (v) => Math.min(9, v);
 export function sol(z, noms, melange, talus) {
-  const [x0, z0, x1, z1] = z.bornes, w = x1 - x0, h = z1 - z0, nx = Math.round(w * 1.7), nz = Math.round(h * 1.7);
+  const [x0, z0, x1, z1] = z.bornes, w = x1 - x0, h = z1 - z0, nx = Math.round(w * (z.res || 1.7)), nz = Math.round(h * (z.res || 1.7));
   const g = new THREE.PlaneGeometry(w, h, nx, nz); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
   const p = g.attributes.position, c = new Float32Array(p.count * 4), o = [0, 0, 0, 0];
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getZ(i), d = z.sdf(x, y); p.setY(i, z.vide ? (d > 0.9 ? -min9((d - 0.9) * 8) : 0) : d > 0 ? Math.min(1, d / 5) ** 1.3 * talus * (0.8 + 0.35 * bruit(x * 0.6, y * 0.6)) : 0); melange(x, y, d, o); c.set(o, i * 4); }
@@ -110,7 +110,8 @@ export function hall(ouvertes = {}, chap = 1) {
   z.lumieres = [{ c: 0xff9040, i: 42, d: 17, p: [-8.8, 1.8, -1], vac: 1 }, { c: 0x58b8ff, i: 26, d: 11, p: [-4.3, 2, -10.8] }, { c: 0xff7a3a, i: 26, d: 11, p: [0, 2.2, -10.8] }];
   z.pnj = [{ k: 'maud', x: -5.4, z: 1.6, r: 0.75 }]; z.objets = {}; z.bloque(-5.4, 1.6, 0.5);
   // le manoir se remplit au fil des chapitres
-  for (const [k, c, x, y, a] of [['bastien', 2, 6.2, -1.6, -0.7], ['odile', 3, -8.4, 5.6, 0.7], ['lise', 3, -3.4, 6.2, 0.4], ['gaspard', 4, 8.6, 4.8, -0.9], ['aurelien', 6, -4.2, 3.9, 0.3], ['isaure', 7, 6.4, -8.4, -0.4]]) if (chap >= c) { z.pnj.push({ k, x, z: y, r: a }); z.bloque(x, y, 0.45); }
+  for (const [k, c, x, y, a] of [['bastien', 2, 6.2, -1.6, -0.7], ['odile', 3, -8.2, 7.2, 0.7], ['lise', 3, -3.4, 6.2, 0.4], ['gaspard', 4, 8.6, 4.8, -0.9], ['aurelien', 6, -4.2, 3.9, 0.3], ['isaure', 7, 6.4, -8.4, -0.4]]) if (chap >= c) { z.pnj.push({ k, x, z: y, r: a }); z.bloque(x, y, 0.45); }
+  if (chap >= 2) { const p = portail('#c8202a', { large: 1.2, haut: 2.8 }); z.ajoute(p, -10.9, 3.4, Math.PI / 2, 0.95); z.portails.push(p); z.bloque(-11, 1.9, 0.5); z.bloque(-11, 4.9, 0.5); z.inter.push({ x: -9.7, z: 3.4, r: 1.7, id: 'terres', nom: 'Les Terres mortes' }); }
   // le grand miroir : défis de la semaine et boss renforcés
   if (chap >= 3) { const p = portail('#d8a8ff', { large: 1.1, haut: 2.6 }); z.ajoute(p, 10.9, -2.2, -Math.PI / 2, 0.9); z.portails.push(p); z.inter.push({ x: 9.6, z: -2.2, r: 1.8, id: 'miroir', nom: 'Le grand miroir' }); }
   return z;

@@ -178,6 +178,8 @@ function tireCarac(cle, niv, r, haut) {
   return { k: cle, v: Math.max(1, Math.round(v)), q: t, sup };
 }
 
+// Retire une caractéristique au profit d'une autre
+export function retire(o, i, r = Math.random) { const pris = o.caracs.map((c) => c.k), l = Object.keys(CARACS).filter((k) => CARACS[k].sur.includes(o.slot) && !pris.includes(k) && (!CARACS[k].cl || CARACS[k].cl.includes(classe))); return tireCarac(l.length ? pioche(l, r) : o.caracs[i].k, o.niv, r, o.rar === 4); }
 export function creeObjet(niv, rar, opt = {}, r = Math.random) {
   let slot = opt.slot || pioche(EMPLACEMENTS, r).id;
   let pouvoir = null, nomFixe = null, baseFixe = null; const ens = opt.ens && ENSEMBLES[opt.ens];

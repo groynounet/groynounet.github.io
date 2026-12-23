@@ -229,9 +229,10 @@ const BETES = {
   },
 };
 export const TYPES_BETES = Object.keys(BETES);
-export function creeBete(type, biome = 'neige', elite = false) {
+const geoP = new Map();
+export function creeBete(type, biome = 'neige', elite = false, petit = false) {
   const D = BETES[type], pal = D.pal[biome] || D.pal[Object.keys(D.pal)[0]], g = grp(), mat = matiere({ rim: elite ? 0xffb03a : 0xbfd4ff, rimF: elite ? 0.8 : 0.2, gr: 0.35, ech: 1.6 }), R = { type, D, g, mat, pattes: [], genoux: [], bras: [], coudes: [], jambes: [], h: D.h, rayon: D.r, quad: D.quad, flotte: D.flotte, vole: D.vole, saute: D.saute, lent: D.lent, base: D.base };
-  const pose = (n, p, mir) => { const m = new THREE.Mesh(peins(sculpte(type + '.' + n, D.parts[n], D.pas * (D.pas < 0.035 ? 1.2 : 1.08)), pal), mat); m.castShadow = m.receiveShadow = true; if (mir) m.scale.x = -1; p.add(m); return m; };
+  const pose = (n, p, mir) => { let geo; if (petit) { const k = type + '.' + n + '.' + biome; geo = geoP.get(k); if (!geo) { geo = peins(sculpte(type + '.' + n + '.p', D.parts[n], D.pas * 1.95), pal); geo.userData.garde = 1; geoP.set(k, geo); } } else geo = peins(sculpte(type + '.' + n, D.parts[n], D.pas * (D.pas < 0.035 ? 1.2 : 1.08)), pal); const m = new THREE.Mesh(geo, mat); m.castShadow = !petit || n === 'corps'; m.receiveShadow = !petit; if (mir) m.scale.x = -1; p.add(m); return m; };
   const c = (R.corps = grp(0, D.base, 0)); g.add(c); pose('corps', c); R.tete = grp(...D.tete); c.add(R.tete); pose('tete', R.tete); if (D.queue) { R.queue = grp(...D.queue); c.add(R.queue); pose('queue', R.queue); }
   if (D.pattes) for (const [x, y, z, k] of D.pattes) { const p = grp(x, y, z), q = grp(D.genou[k][0] * (x < 0 ? -1 : 1), D.genou[k][1], D.genou[k][2]); p.add(q); c.add(p); pose(k + 'H', p, x < 0); pose(k + 'B', q, x < 0); R.pattes.push(p); R.genoux.push(q); }
   if (D.bras) for (const s of [-1, 1]) { const [x, y, l] = D.bras, b = grp(s * x, y, 0), q = grp(0, -l, 0); b.add(q); c.add(b); pose('brasH', b, s < 0); pose(s < 0 && D.parts.brasG ? 'brasG' : 'brasB', q, s < 0); R.bras.push(b); R.coudes.push(q); if (s > 0 && D.parts.arme) { R.arme = grp(0, type === 'garde' || type === 'squelette' ? -0.3 : -0.62, 0.04); q.add(R.arme); pose('arme', R.arme); } }

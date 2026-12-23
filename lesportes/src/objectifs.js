@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import * as L from './loot.js';
 import * as Fo from './formes.js';
 import { hasard, portail, coffre } from './world.js';
-import { creeObjetQuete, autelPacte } from './mondes.js';
+import { creeObjetQuete, autelPacte, totem } from './mondes.js';
 import { creePnj } from './pnj.js';
 import { NOMS } from './histoire.js';
 const { sin, cos, atan2, hypot, min, max, random, floor, PI, round, abs } = Math, un = (l) => l[floor(random() * l.length)];
@@ -15,6 +15,7 @@ export const OBJECTIFS = {
   voleurs: { nom: 'Au voleur !', txt: 'Trois chapardeurs filent avec des sacs pleins. Rattrape-les : chaque coup fait tomber du butin.' },
   sceaux: { nom: 'Les trois sceaux', txt: 'Reste sur chaque sceau pour le refermer, pendant qu’on essaie de t’en chasser.' },
   traque: { nom: 'La bête égarée', txt: 'Le boss d’un autre monde s’est glissé ici. Suis ses traces.' },
+  terres: { nom: 'Les Terres mortes', txt: 'Libère les quatre camps pour réveiller le boss de monde.' },
   tour: { nom: 'La tour sans fin', txt: 'Quatre étages à nettoyer, un don à choisir à chaque palier, et le boss au sommet.' },
 };
 const ORDRE = ['vagues', 'voleurs', 'sceaux', 'escorte', 'tour', 'traque', 'cles'];
@@ -61,7 +62,7 @@ export function creeObjectifs(G) {
   // Des ennemis surgissent autour d'un point
   function surgit(x, z, n, { r = 5, elite = 0, biome, vise, types } = {}) {
     const zo = Z(), T = types || (biome ? AILLEURS[biome] : [...new Set(zo.apparitions.map((a) => a.t))].filter((t) => !['renard', 'voleur'].includes(t))), l = []; const S = T.length ? T : ['loup'];
-    for (let i = 0; i < n; i++) { const a = i / n * 6.283 + random(), p = { x: x + sin(a) * r * (0.8 + random() * 0.4), z: z + cos(a) * r * (0.8 + random() * 0.4) }; if (zo.sdf(p.x, p.z) > -0.6) { p.x = x + (p.x - x) * 0.35; p.z = z + (p.z - z) * 0.35; } zo.corrige(p, 0.6); const e = G.ajouteE({ t: un(S), x: p.x, z: p.z, elite: i < elite, biome }); e.suit = 1; e.etat = 'chasse'; e.ang = atan2(h.x - e.x, h.z - e.z); e.cd = 1 + random(); e.vise = vise || null; l.push(e); fx.part(e.x, 0.6, e.z, { n: 18, c: COUL_B[biome] || '#c8b8e0', v: 1.8, vy: 3.5, r: 0.5, d: 0.7 }); }
+    for (let i = 0; i < n; i++) { const a = i / n * 6.283 + random(), p = { x: x + sin(a) * r * (0.8 + random() * 0.4), z: z + cos(a) * r * (0.8 + random() * 0.4) }; if (zo.sdf(p.x, p.z) > -0.6) { p.x = x + (p.x - x) * 0.35; p.z = z + (p.z - z) * 0.35; } zo.corrige(p, 0.6); const e = G.ajouteE({ t: un(S), x: p.x, z: p.z, elite: i < elite, biome }); e.suit = 1; e.etat = 'chasse'; e.ang = atan2(h.x - e.x, h.z - e.z); e.cd = 1 + random(); e.vise = vise || null; l.push(e); if (i % 2 === 0 && !e.elite && e.t !== 'golem') { const k = G.ennemis.length; G.horde(e, 2); l.push(...G.ennemis.slice(k)); } fx.part(e.x, 0.6, e.z, { n: 18, c: COUL_B[biome] || '#c8b8e0', v: 1.8, vy: 3.5, r: 0.5, d: 0.7 }); }
     son.lance(); return l;
   }
   const pose = (m, x, z) => { m.position.set(x, 0, z); Z().g.add(m); return m; };
@@ -69,7 +70,7 @@ export function creeObjectifs(G) {
 
   /* --- dons du voyage --- */
   function tireDons() {
-    const s = [...DONS].filter((d) => !R.dons.some((q) => q.nom === d.nom)), l = []; while (l.length < 2 && s.length) l.push(s.splice(floor(random() * s.length), 1)[0]);
+    let s = [...DONS].filter((d) => !R.dons.some((q) => q.nom === d.nom)); if (s.length < 3) s = [...DONS]; const l = []; while (l.length < 2 && s.length) l.push(s.splice(floor(random() * s.length), 1)[0]);
     const p = POUV.filter((k) => L.nomPouvoir(k) && !G.S.pouvoirs.has(k)); if (p.length) { const k = un(p), q = L.nomPouvoir(k); l.push({ nom: 'Écho ' + q.nom, txt: q.txt, rare: 1, f: (o) => o.pouvoirs.add(k) }); } else if (s.length) l.push(un(s)); return l;
   }
   function offre(titre, apres) { R.attente = 1; const l = tireDons(); G.ui.dons(titre, l, (d) => { R.dons.push(d); R.attente = 0; G.maj(); h.pv = min(G.S.vieMax, h.pv + G.S.vieMax * 0.35); fx.anneau(h.x, h.z, 4, '#ffe29a', 0.7); fx.part(h.x, 0.6, h.z, { n: 40, c: '#ffe29a', v: 2, vy: 4, r: 0.6, d: 0.9 }); son.niveau(); if (apres) apres(); }); }
@@ -117,6 +118,21 @@ export function creeObjectifs(G) {
   };
   const TRACES = { cerf: ['Du givre, en plein milieu du chemin', 'Un bois cassé, encore froid', 'Le Cerf-Roi n’est pas chez lui'], peager: ['Des pièces brûlantes, en tas de trois', 'Une barrière plantée de travers', 'Le Péager a changé de route'], veuve: ['Des plumes noires, toutes tournées vers toi', 'Une montre arrêtée à sept heures', 'La Veuve cherche quelqu’un'], vase: ['Des empreintes pleines d’eau', 'Une odeur de marais', 'La Mère des Vases a débordé'], batisseur: ['Une équerre gravée dans la pierre', 'Une porte dessinée à la craie', 'Le Bâtisseur prend des mesures'] };
 
+  O.terres = {
+    debut(e) {
+      const z = Z(); e.t = 40; e.rep = 0; if (!e.g) e.g = z.camps.map((c) => pose(totem(), c.x, c.z)); e.c = z.camps.map((c, i) => { const g = e.g[i]; g.visible = true; const l = []; for (let k = 0; k < 5; k++) { const a = k * 1.257, q = G.ajouteE({ t: un(['loup', 'ecorce', 'garde', 'squelette', 'spectre']), x: c.x + sin(a) * 5, z: c.z + cos(a) * 5, elite: k === 0, biome: un(['cendre', 'envers', 'neant']) }), n = G.ennemis.length; l.push(q); if (k) G.horde(q, 2); l.push(...G.ennemis.slice(n)); } return { ...c, l, g }; });
+      if (!e.cr) { e.cr = z.cryptes.map((c) => { const p = portail('#8a1a20'); pose(p, c.x, c.z - 1); z.portails.push(p); z.bloque(c.x - 1.6, c.z - 1, 0.5); z.bloque(c.x + 1.6, c.z - 1, 0.5); z.inter.push({ x: c.x, z: c.z + 0.6, r: 2, id: 'ev', nom: 'Descendre dans la crypte', f: () => G.entre({ nom: 'porte', porte: un(['foret', 'bourg', 'marais', 'citadelle']), rang: G.H.rang, obj: 'tour', niv: G.niv + 1 }) }); return c; }); for (let i = 0, n = 0; i < 400 && n < 11; i++) { const p = un(cases), a = z.arene; if (hypot(p[0] - z.depart.x, p[1] - z.depart.z) < 13 || z.sdf(p[0], p[1]) > -3 || hypot(p[0] - a.x, p[1] - a.z) < a.r + 4 || G.ennemis.some((q) => hypot(q.x - p[0], q.z - p[1]) < 13)) continue; n++; const t = un(['loup', 'ecorce', 'garde', 'squelette', 'spectre', 'epouvantail']), b = un(['cendre', 'envers', 'neant']), q = G.ajouteE({ t, x: p[0], z: p[1], elite: n % 4 === 0, biome: b }); G.horde(q, 4 + floor(random() * 4)); } for (let i = 0; i < 4; i++) EV[un(['marchand', 'maudit', 'pacte', 'invasion', 'follets'])](); }
+    },
+    texte: (e) => (R.fini ? (G.bossSpawn ? 'Le boss de monde est éveillé' : 'Rejoins l’arène, au nord') : `Camps libérés : ${e.c.filter((c) => c.ok).length} sur 4\nCryptes et rencontres en chemin`), cibles: (e) => e.c.filter((c) => !c.ok),
+    pas(e, dt) {
+      for (const c of e.c) if (!c.ok && !vit(c.l).length) { c.ok = 1; c.g.visible = false; fx.part(c.x, 2, c.z, { n: 80, c: '#ff4a3a', v: 5, r: 1, d: 1.2 }); son.nova(); butin(c, 4, 180, 1); G.H.eclats += 12 + G.niv; G.evt('elite'); G.ui.annonce('Camp libéré', `${e.c.filter((q) => q.ok).length} sur 4`, 2.2); if (e.c.every((q) => q.ok)) reussi('Les Terres respirent'); }
+    },
+    toujours(e, dt) {
+      e.t -= dt; if (e.t < 0) { e.t = 16; if (vit(G.ennemis).length < 70) { const p = un(cases), d = hypot(p[0] - h.x, p[1] - h.z), a = Z().arene; if (d > 26 && Z().sdf(p[0], p[1]) < -2 && hypot(p[0] - a.x, p[1] - a.z) > a.r + 4) { const q = G.ajouteE({ t: un(['loup', 'ecorce', 'garde', 'squelette', 'spectre', 'golem']), x: p[0], z: p[1], elite: random() < 0.2, biome: un(['cendre', 'envers', 'neant']) }); G.horde(q, 3 + floor(random() * 4)); } } }
+      if (Z().sortie) { e.rep += dt; if (e.rep > 25 && !G.ennemis.some((q) => q.d.boss)) { const g = e.g, cr = e.cr, dons = R.dons; G.finCycle(); R.fini = false; R.dons = dons; Object.assign(R.e, { g, cr }); O.terres.debut(R.e); G.ui.annonce('Les camps sont retombés', 'Un nouveau boss de monde attend son heure', 2.8); } }
+    },
+  };
+
   /* --- événements en route --- */
   const EV = {
     marchand() { const p = coin(), g = creePnj('marchand'), z = Z(); g.g.userData.r0 = random() * 6; pose(g.g, p.x, p.z); z.bloque(p.x, p.z, 0.5); const l = []; for (let i = 0; i < 4; i++) { const o = L.creeObjet(G.niv + (i === 3 ? 2 : 1), i === 3 ? 3 : i ? 2 : 1); l.push({ o, prix: round([14, 30, 34, 95][i] * (1 + G.niv * 0.09)) }); } z.anims.push((t, dt) => g.anime(t, dt, h.x - p.x, h.z - p.z)); z.inter.push({ ...p, r: 2.3, id: 'ev', nom: 'Marchander', f: () => G.ui.marchand(l) }); return { ...p, c: '#8ff0a4' }; },
@@ -131,8 +147,8 @@ export function creeObjectifs(G) {
     applique(s) { for (const d of [...R.dons, ...R.pactes]) d.f(s); return s; },
     // garde : on monte d'un étage, les dons restent
     reset(garde) { const d = garde ? { dons: R.dons, pactes: R.pactes } : {}; R = Object.assign(vide(), d); cases = null; pris.length = 0; },
-    prepare(l) { R.obj = l.obj; explore(); if (l.obj !== 'cles') G.sansAutel(); if (l.obj === 'vagues' || l.obj === 'escorte') { const e = G.ennemis; for (let i = e.length - 1; i >= 0; i--) if (!e[i].elite && i % 3 === 0) { G.retireE(e[i]); e.splice(i, 1); } } O[l.obj].debut && O[l.obj].debut(R.e); if (l.obj !== 'tour') { const k = Object.keys(EV), r = hasard(G.H.essais * 97 + 5); for (let i = 0; i < 2; i++) R.evs.push(EV[k.splice(floor(r() * k.length), 1)[0]]()); } },
-    pas(dt) { if (!R.obj || h.mort) return; const o = O[R.obj]; if (o.pas && (!R.fini || R.obj === 'escorte')) o.pas(R.e, dt); for (let i = R.suite.length - 1; i >= 0; i--) if (R.suite[i](dt)) R.suite.splice(i, 1); const a = Z().arene; if (R.fini && !R.attente && R.obj !== 'cles' && !G.bossSpawn && hypot(h.x - a.x, h.z - a.z) < a.r - 3 && (R.dons.length || R.rate || R.obj === 'tour')) G.apparaitBoss(); },
+    prepare(l) { R.obj = l.obj; explore(); if (l.obj !== 'cles') G.sansAutel(); if (l.obj === 'vagues' || l.obj === 'escorte') { const e = G.ennemis; for (let i = e.length - 1; i >= 0; i--) if (!e[i].elite && i % 3 === 0) { G.retireE(e[i]); e.splice(i, 1); } } O[l.obj].debut && O[l.obj].debut(R.e); if (l.obj !== 'tour' && l.obj !== 'terres') { const k = Object.keys(EV), r = hasard(G.H.essais * 97 + 5); for (let i = 0; i < 2; i++) R.evs.push(EV[k.splice(floor(r() * k.length), 1)[0]]()); } },
+    pas(dt) { if (!R.obj || h.mort) return; const o = O[R.obj]; if (o.toujours) o.toujours(R.e, dt); if (o.pas && (!R.fini || R.obj === 'escorte')) o.pas(R.e, dt); for (let i = R.suite.length - 1; i >= 0; i--) if (R.suite[i](dt)) R.suite.splice(i, 1); const a = Z().arene; if (R.fini && !R.attente && R.obj !== 'cles' && !G.bossSpawn && hypot(h.x - a.x, h.z - a.z) < a.r - 3 && (R.dons.length || R.rate || R.obj === 'tour')) G.apparaitBoss(); },
     menace: (q, dt) => O.escorte.menace(q, dt), texte() { if (Z().sortie) return 'Ramasse ton butin et rentre'; return R.follet ? `Feu follet : ${R.follet.n} sur 8\nIl s’éteint dans ${Math.ceil(R.follet.t)} s` : O[R.obj].texte && (R.fini && R.obj !== 'cles' && !(R.obj === 'traque') && !(R.obj === 'tour') ? 'Va affronter le boss' : O[R.obj].texte(R.e)); },
     cibles() { if (!R.obj) return []; if (R.follet) return [R.follet]; return R.fini && R.obj !== 'cles' ? (G.bossSpawn ? [] : [Z().arene]) : O[R.obj].cibles(R.e); },
     get compagnon() { return R.obj === 'escorte' && !R.e.fin ? R.e : null; },
