@@ -12,7 +12,7 @@ import { creePnj } from './pnj.js';
 import { hall, foret, route, uHeros, hasard } from './world.js';
 import { bourg, marais, citadelle, entredeux, envers, creeObjetQuete, tourMonde } from './mondes.js';
 import { CHAPITRES, PORTES, NOMS, QUETES } from './histoire.js';
-import { SK, CLASSES, place, rang as rangTal, peutPrendre, pointsLibres, apprises } from './classes.js';
+import { SK, CLASSES, place, rang as rangTal, peutPrendre, pointsLibres, apprises, arbreComplet } from './classes.js';
 import * as Fo from './formes.js';
 import { creeObjectifs, objectifDe, OBJECTIFS } from './objectifs.js';
 import { Fx } from './fx.js';
@@ -119,7 +119,7 @@ let invocs = [], pieges = [], corpsL = [], ours = null, chrono = 0;
 const pnjs = [], objs = []; let lieu = { nom: 'hall' }, foyer = null, tornades = [];
 let S = L.stats(H), zone = null, ennemis = [], projs = [], butins = [], orbes = [], zonesFeu = [], temps = 0, pause = true, gel = 0, lent = 0, secousse = 0, fleaux = [], bossActif = null, nivZone = 1, transition = false, demarre = false, camZoom = 0, camZ = 0, enCombat = 0, bossSpawn = false;
 const touches = {}, joy = { x: 0, y: 0, id: null }, cmd = { att: false };
-const jeu = { H, neuf, get S() { return S; }, get zone() { return zone; }, get rendu() { return rendu; }, h, sauve, equipe, desequipe, ameliore, recycle, entre, maj, pauseJeu, etape, chapitre, get lieu() { return lieu; }, focus(p) { foyer = p; }, avanceEtape, cibles, ADM, ecrisAdm, choisitClasse, prendTalent, resetTalents, placeComp, heros, prendHeros, effaceHeros, get actif() { return actif; }, queteDe, accepteQuete, rendQuete, defiSemaine, get chrono() { return chrono; }, apercu, admin, son: A.son, audio: A, get ennemis() { return ennemis; }, get bossActif() { return bossActif; }, get fleaux() { return fleaux; }, get OB() { return OB; }, achete(a) { if (a.vendu || H.eclats < a.prix || H.sac.length >= SAC) return false; H.eclats -= a.prix; a.vendu = 1; prend(a.o); A.son.equipe(); return true; } };
+const jeu = { H, neuf, get S() { return S; }, get zone() { return zone; }, get rendu() { return rendu; }, h, sauve, equipe, desequipe, ameliore, recycle, entre, maj, pauseJeu, etape, chapitre, get lieu() { return lieu; }, focus(p) { foyer = p; }, avanceEtape, cibles, ADM, ecrisAdm, choisitClasse, prendTalent, prendMaitrise, resetTalents, placeComp, heros, prendHeros, effaceHeros, get actif() { return actif; }, queteDe, accepteQuete, rendQuete, defiSemaine, get chrono() { return chrono; }, apercu, admin, son: A.son, audio: A, get ennemis() { return ennemis; }, get bossActif() { return bossActif; }, get fleaux() { return fleaux; }, get OB() { return OB; }, achete(a) { if (a.vendu || H.eclats < a.prix || H.sac.length >= SAC) return false; H.eclats -= a.prix; a.vendu = 1; prend(a.o); A.son.equipe(); return true; } };
 const ui = new UI(jeu);
 const OB = creeObjectifs({ H, h, fx, son: A.son, ui, ajouteE: (a) => ajouteE(a), retireE: (e) => retireE(e), planifie: (d, f) => planifie(d, f), lache: (s, o) => lache(s, o), gagneXp: (n) => gagneXp(n), maj: () => maj(), entre: (l) => entre(l), evt: (a, d) => evt(a, d), zoneDeg: (...a) => zoneDeg(...a), apparaitBoss: () => apparaitBoss(), sansAutel: () => sansAutel(), chanceRang: () => chanceRang(H.rang), nomBoss: (b) => TYPES[b].nom, get S() { return S; }, get zone() { return zone; }, get ennemis() { return ennemis; }, get temps() { return temps; }, get niv() { return nivZone; }, get eclats() { return orbes.filter((o) => o.k === 'cle'); }, get lieu() { return lieu; }, get bossSpawn() { return bossSpawn; } });
 
@@ -142,6 +142,7 @@ function apercu(c, fille) { apercuC = c; if (!c) { habilleH(); HM.equipe(H.equip
 function prendTalent(b, n) {
   if (!peutPrendre(H, b, n)) return false; H.tal[b + n] = (H.tal[b + n] || 0) + 1; if (n[0] === 's' && H.tal[b + n] === 1) { const k = CLASSES[H.classe].br[b][n], i = H.comp.indexOf(null); if (i >= 0) H.comp[i] = k; } A.son.niveau(); maj(); return true;
 }
+function prendMaitrise(k, n = 1) { if (!arbreComplet(H)) return; n = min(n, pointsLibres(H)); if (n < 1) return; H.tal['m_' + k] = (H.tal['m_' + k] || 0) + n; A.son.niveau(); maj(); }
 function resetTalents() { H.tal = { '0s1': 1 }; H.comp = [CLASSES[H.classe].br[0].s1, null, null]; A.son.equipe(); maj(); }
 function placeComp(k, i) { const j = H.comp.indexOf(k); if (j >= 0) H.comp[j] = H.comp[i]; H.comp[i] = k; h.cd[i] = max(h.cd[i], 0); A.son.equipe(); maj(); }
 function heros() { return [...Array(PLACES)].map((_, i) => { const d = i === actif ? H : lis(i); return d && d.niv && (d.classe || d.intro) ? { i, classe: d.classe, fille: d.fille, niv: d.niv, chap: d.chap, actif: i === actif } : { i, vide: true, actif: i === actif }; }); }

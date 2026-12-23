@@ -108,6 +108,13 @@ export const MAX_TAL = 57;
 export const rang = (H, b, n) => (H.tal || {})[b + n] || 0;
 export const dansBranche = (H, b) => NOEUDS.reduce((a, [n]) => a + rang(H, b, n), 0);
 export const depense = (H) => Object.values(H.tal || {}).reduce((a, b) => a + b, 0);
+// Une fois l'arbre complet, chaque point renforce une maîtrise, sans limite
+export const MAITRISES = {
+  deg: { nom: 'Force', u: '% de dégâts', v: 2, s: { deg: 2 } }, comp: { nom: 'Savoir', u: '% de dégâts des compétences', v: 3, s: { comp: 3 } }, crit: { nom: 'Précision', u: '% de dégâts critiques', v: 4, s: { dcrit: 4 } }, boss: { nom: 'Traque', u: '% de dégâts aux élites et aux boss', v: 3, s: { elite: 3, boss: 3 } },
+  vie: { nom: 'Vigueur', u: '% de vie', v: 2, s: { vieP: 2 } }, arm: { nom: 'Cuirasse', u: '% d’armure', v: 3, s: { armP: 3 } }, chance: { nom: 'Fortune', u: '% de chance de butin', v: 4, s: { chance: 4 } },
+};
+export const maitrise = (H, k) => (H.tal || {})['m_' + k] || 0;
+export const arbreComplet = (H) => !!H.classe && [0, 1, 2].every((b) => NOEUDS.every(([n, , m]) => rang(H, b, n) >= m));
 // Un point de départ, un par niveau, plus ceux que donnent les chapitres et les quêtes
 export const pointsLibres = (H) => 1 + (H.niv - 1) + (H.bonusTal || 0) - depense(H);
 export const peutPrendre = (H, b, n) => { const d = NOEUDS.find((x) => x[0] === n); return H.classe && pointsLibres(H) > 0 && rang(H, b, n) < d[2] && dansBranche(H, b) >= d[3] && (n[0] !== 'u' || rang(H, b, 's' + n[1]) > 0); };
@@ -117,6 +124,6 @@ export const apprises = (H) => (H.classe ? CLASSES[H.classe].br.flatMap((x, b) =
 // Caractéristiques et clés données par la classe et les talents
 export function bonusClasse(H) {
   const s = {}, cles = [], C = CLASSES[H.classe]; if (!C) return { s, cles }; const plus = (o, n = 1) => { for (const k in o) s[k] = (s[k] || 0) + o[k] * n; }; plus(C.s);
-  C.br.forEach((x, b) => { plus(x.p1[2], rang(H, b, 'p1')); plus(x.p2[2], rang(H, b, 'p2')); if (rang(H, b, 'cle')) cles.push(x.cle); }); return { s, cles };
+  C.br.forEach((x, b) => { plus(x.p1[2], rang(H, b, 'p1')); plus(x.p2[2], rang(H, b, 'p2')); if (rang(H, b, 'cle')) cles.push(x.cle); }); for (const k in MAITRISES) plus(MAITRISES[k].s, maitrise(H, k)); return { s, cles };
 }
 export const nomClasse = (H) => (H.fille ? CLASSES[H.classe].fem : CLASSES[H.classe].nom);
