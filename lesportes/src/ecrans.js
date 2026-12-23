@@ -6,7 +6,7 @@ import { icone, icPassif } from './icones.js';
 import { CHAPITRES, QUETES, NOMS, PORTES } from './histoire.js';
 import { FLEAUX, ECHOS, nivEcho, conseil } from './game.js';
 const $ = (s) => document.querySelector(s), val = (p, r) => p[1].replace('#', Object.values(p[2])[0] * Math.max(1, r)), DIF = ['', 'Facile à prendre en main', 'Demande un peu de technique', 'Pour joueurs patients'];
-export const BOSS_NOM = { cerf: 'le Cerf-Roi', peager: 'le Péager', veuve: 'la Veuve aux Corbeaux', vase: 'la Mère des Vases', batisseur: 'le Bâtisseur', reflet: 'ton Reflet', cierges: 'la Sœur des Cierges', sonneur: 'le Sonneur de Sept Heures', dessous: 'Celui d’en Dessous', sansseuil: 'le Sans-Seuil' };
+export const BOSS_NOM = { cerf: 'le Cerf-Roi', peager: 'le Péager', veuve: 'la Veuve aux Corbeaux', vase: 'la Mère des Vases', batisseur: 'le Bâtisseur', reflet: 'ton Reflet', souveraine: 'la Souveraine de Verre', relieur: 'le Relieur', cierges: 'la Sœur des Cierges', sonneur: 'le Sonneur de Sept Heures', dessous: 'Celui d’en Dessous', sansseuil: 'le Sans-Seuil' };
 const ICE = $('#cAtt span').innerHTML, MAJ = (t) => t[0].toUpperCase() + t.slice(1);
 
 // Le code admin n'est pas dans le jeu : seulement son empreinte
@@ -18,7 +18,7 @@ export const ecrans = {
   },
   /* --- titre et héros --- */
   titre(msg) {
-    const { H, ADM } = this.j; $('#jouer').textContent = H.intro ? 'Continuer' : 'Jouer'; $('#version').textContent = msg || `Version d’essai 7${ADM.on ? ' · Admin' : ''}`;
+    const { H, ADM } = this.j; $('#jouer').textContent = H.intro ? 'Continuer' : 'Jouer'; $('#version').textContent = msg || `Version d’essai 8${ADM.on ? ' · Admin' : ''}`;
     $('#heroT').innerHTML = H.classe ? `${nomClasse(H)}, niveau ${H.niv}` : ''; const b = $('#bHeros'); b.hidden = !H.classe; b.onclick = () => this.heros(true);
   },
   heros(titre) {

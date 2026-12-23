@@ -12,6 +12,7 @@ import { creeBete, animeBete } from './betes.js';
 import { creePnj } from './pnj.js';
 import { hall, foret, route, uHeros, hasard, portail } from './world.js';
 import { bourg, marais, citadelle, entredeux, envers, creeObjetQuete, tourMonde, gothique, terres } from './mondes.js';
+import { desert, biblioInfinie } from './mondes2.js';
 import { CHAPITRES, PORTES, NOMS, QUETES } from './histoire.js';
 import { SK, CLASSES, place, rang as rangTal, peutPrendre, pointsLibres, apprises, arbreComplet } from './classes.js';
 import * as Fo from './formes.js';
@@ -48,7 +49,7 @@ const TYPES = {
   sansseuil: { nom: 'Le Sans-Seuil', pv: 3000, deg: 14, vit: 2.4, xp: 600, boss: true },
   batisseur: { nom: 'Le Bâtisseur', pv: 2600, deg: 14, vit: 2.4, xp: 420, boss: true },
 };
-const NOMS_BIOME = { neant: { loup: 'Loup du vide', garde: 'Sentinelle vide', golem: 'Îlot éveillé', sylphe: 'Égarée' }, envers: { garde: 'Garde de salon', golem: 'Cheminée vivante', sylphe: 'Dame du lustre', squelette: 'Ancien héritier' }, cendre: { loup: 'Chien de cendre', ecorce: 'Calciné', sylphe: 'Braisière', golem: 'Golem de scories' }, bourg: { loup: 'Chien errant', sylphe: 'Pleureuse' }, marais: { ecorce: 'Noueux', garde: 'Chevalier noyé', golem: 'Golem de tourbe' }, citadelle: { sylphe: 'Vestale', golem: 'Atlante', corbeau: 'Gargouille' } };
+const NOMS_BIOME = { verre: { garde: 'Sentinelle vitrifiée', golem: 'Bloc fulguré', corbeau: 'Vautour', sylphe: 'Souffleuse perdue', loup: 'Chacal des dunes' }, encre: { garde: 'Gardien de salle', golem: 'Tas de volumes', crapaud: 'Tache vivante', corbeau: 'Page volante', spectre: 'Lecteur oublié', loup: 'Chien d’encre' }, neant: { loup: 'Loup du vide', garde: 'Sentinelle vide', golem: 'Îlot éveillé', sylphe: 'Égarée' }, envers: { garde: 'Garde de salon', golem: 'Cheminée vivante', sylphe: 'Dame du lustre', squelette: 'Ancien héritier' }, cendre: { loup: 'Chien de cendre', ecorce: 'Calciné', sylphe: 'Braisière', golem: 'Golem de scories' }, bourg: { loup: 'Chien errant', sylphe: 'Pleureuse' }, marais: { ecorce: 'Noueux', garde: 'Chevalier noyé', golem: 'Golem de tourbe' }, citadelle: { sylphe: 'Vestale', golem: 'Atlante', corbeau: 'Gargouille' } };
 // Boss : gestes, couleurs, attaques par phase
 const BOSS = {
   cerf: { col: '#8fdcff', dit: 'Le premier hiver marche encore', ph: ['La meute répond', 'Le blizzard se referme'], g: { cone: 'bois', cercle: 'cabre', charge: 'vise', pluie: 'brame', spirale: 'brame', appel: 'brame' }, a: [['cone', 'cercle', 'charge', 'pluie'], ['cone', 'cercle', 'charge', 'pluie', 'appel'], ['cone', 'cercle', 'charge', 'pluie', 'spirale', 'spirale']], appel: 'loup', cercle: true },
@@ -213,8 +214,8 @@ function admin(a, v) {
 /* ---------- Changement de lieu ---------- */
 function rangeInvocs() { for (const v of invocs) finInvoc(v, true); invocs = []; for (const p of pieges) scene.remove(p.m); pieges = []; corpsL = []; if (ours) ours.g.visible = false; HM.g.visible = true; HM.g.scale.setScalar(1); }
 function videZone() { rangeInvocs(); for (const f of zonesFeu) if (f.m) scene.remove(f.m);  for (const e of ennemis) retireE(e); ennemis = []; for (const p of projs) scene.remove(p.m); projs = []; for (const b of butins) enleveB(b); butins = []; for (const o of orbes) scene.remove(o.m); orbes = []; zonesFeu = []; fx.vide(); bossActif = null; bossSpawn = false; if (zone) { scene.remove(zone.g); zone.libere(); } }
-const LIEUX = { route, bourg, marais, citadelle, entredeux, envers };
-export const ECHOS = { cerf: ['foret', 3], peager: ['route', 6], veuve: ['bourg', 11], vase: ['marais', 16], batisseur: ['citadelle', 21], reflet: ['entredeux', 26], sansseuil: ['envers', 31] };
+const LIEUX = { route, bourg, marais, citadelle, entredeux, envers, desert, biblio: biblioInfinie };
+export const ECHOS = { cerf: ['foret', 3], peager: ['route', 6], veuve: ['bourg', 11], vase: ['marais', 16], batisseur: ['citadelle', 21], reflet: ['entredeux', 26], sansseuil: ['envers', 31], souveraine: ['desert', 36], relieur: ['biblio', 41] };
 export const nivEcho = (b, t) => ECHOS[b][1] + 5 * t;
 const sansAutel = () => { if (zone.autel) { zone.autel.m.visible = false; zone.obst = zone.obst.filter((o) => o !== zone.autel.obs); zone.inter = zone.inter.filter((o) => o.id !== 'autel'); zone.autel = null; } };
 export function chapitre() { return CHAPITRES[H.chap - 1] || null; }
@@ -231,7 +232,7 @@ function charge(l) {
   else if (l.nom === 'terres') { H.essais++; l.obj = 'terres'; nivZone = nivTerres(); zone = terres({ graine: H.essais * 131 }); } else if (l.nom === 'histoire') { const c = CHAPITRES[l.chap - 1]; nivZone = c.niv; zone = LIEUX[c.lieu]({}); }
   else if (l.nom === 'defi') { const d = defiSemaine(); H.essais++; fleaux = d.fleaux; nivZone = d.niv; const g = d.n * 13; zone = d.porte === 'foret' ? foret(g) : LIEUX[d.porte]({ graine: g, porte: true }); sansAutel(); chrono = 0; h.tuesD = 0; }
   else if (l.nom === 'echo') { const b = ECHOS[l.boss][0]; nivZone = nivEcho(l.boss, l.n); zone = b === 'foret' ? foret(4242) : LIEUX[b]({}); sansAutel(); zone.apparitions = []; zone.pnj = []; zone.inter = zone.inter.filter((o) => o.id === 'retour'); zone.depart = { x: zone.arene.x, z: zone.arene.z + zone.arene.r - 3 }; } else { zone = hall(H.portes, H.chap); aile(zone, H, portail); }
-  if (zone.nom !== 'hall' && zone.nom !== 'tour') gothique(zone, hasard(H.essais * 7 + 3), zone.nom === 'terres' ? 1.9 : 1); sombre(zone); SANG.count = SANG.userData.n = 0;
+  if (zone.nom !== 'hall' && zone.nom !== 'tour' && !zone.sobre) gothique(zone, hasard(H.essais * 7 + 3), zone.nom === 'terres' ? 1.9 : 1); sombre(zone); SANG.count = SANG.userData.n = 0;
   L.setMajeur(L.tauxMajeur(S.chance, l.nom === 'terres' ? H.monde || 0 : 0)); scene.add(zone.g);
   for (const p of zone.pnj) { const q = creePnj(p.k); q.g.position.set(p.x, 0, p.z); q.g.rotation.y = q.g.userData.r0 = p.r; zone.g.add(q.g); pnjs.push(q); zone.bloque(p.x, p.z, 0.45); zone.inter.push({ x: p.x, z: p.z, r: 2.2, id: 'pnj', k: p.k, nom: 'Parler à ' + NOMS[p.k].split(',')[0].replace('Un colporteur', 'lui') }); }
   if (l.nom === 'histoire') poseObjets();
@@ -242,7 +243,7 @@ function charge(l) {
   for (const a of zone.apparitions) { ajouteE(a); if (a.t === 'loup' && fleaux.includes('meute') && !a.elite) ajouteE({ ...a, x: a.x + 0.8, z: a.z + 0.6 }); }
   if (fleaux.includes('colere')) ennemis.filter((e) => !e.elite && e.t !== 'renard' && e.t !== 'voleur').filter((_, i) => i % 6 === 0).forEach((e) => { const k = ennemis.indexOf(e); retireE(e); ennemis.splice(k, 1); ajouteE({ t: e.t, x: e.x, z: e.z, elite: true }); });
   if (l.nom === 'echo' || l.nom === 'secret') { bossSpawn = true; planifie(1.1, apparaitBoss); }
-  if (l.nom !== 'echo') for (const e of [...ennemis]) if (!e.elite && !e.petit && !['renard', 'voleur', 'golem'].includes(e.t)) horde(e, 2);
+  if (l.nom !== 'echo') for (const e of [...ennemis]) if (!e.elite && !e.petit && !['renard', 'voleur', 'golem', 'mirage'].includes(e.t)) horde(e, 2);
   if (l.nom === 'abime') OB.peuple(13); if (l.nom === 'porte' || l.nom === 'terres') OB.prepare(l); if (planifieU.length) { const b = planifieU; planifieU = []; planifie(2.6, () => ui.prise('Tu bois : ' + b.map((k) => PLANTES[k].nom).join(', '), PLANTES[b[0]].c)); } repeuple(); A.ambiance(zone.ambiance); camPos(true); ui.nouvelleZone(); ui.hud(true); ecris();
 }
 function entre(l) {
@@ -252,10 +253,11 @@ function entre(l) {
 
 /* ---------- Histoire ---------- */
 const enCours = () => lieu.nom === 'histoire' && lieu.chap === H.chap;
+const PRIS = ['page', 'engrenage', 'clef', 'lentille', 'livre'];
 function poseObjets() {
   const c = CHAPITRES[lieu.chap - 1]; c.etapes.forEach((e, k) => {
-    if (e.t !== 'objet') return; const passe = lieu.chap < H.chap || k < H.etape, act = enCours() && k === H.etape; if (!passe && !act && ['page', 'engrenage', 'clef'].includes(e.id)) return;
-    zone.objets[e.id].forEach((p, i) => { const g = creeObjetQuete(e.id), fait = passe || (act && H.faits.includes(i)), o = { g, x: p.x, z: p.z, r: 2.2, id: 'quete', k, i, nom: e.nom, fait, t: 0 }; if (fait && ['page', 'engrenage', 'clef'].includes(e.id)) return; g.position.set(p.x, 0, p.z); g.rotation.y = e.id === 'sceau' || e.id === 'cage' ? 0 : i * 1.3; zone.g.add(g); if (!['page', 'engrenage', 'clef'].includes(e.id)) { o.obs = zone.bloque(p.x, p.z, e.id === 'cage' ? 1.15 : 0.7); if (e.id === 'cage') o.r = 2.6; } if (g.userData.pnj && !fait) { const q = creePnj(g.userData.pnj); g.add(q.g); q.g.userData.r0 = 0; pnjs.push({ ...q, prison: o }); o.pnj = q; } if (fait) { g.userData.anim(1); } objs.push(o); zone.inter.push(o); });
+    if (e.t !== 'objet') return; const passe = lieu.chap < H.chap || k < H.etape, act = enCours() && k === H.etape; if (!passe && !act && PRIS.includes(e.id)) return;
+    zone.objets[e.id].forEach((p, i) => { const g = creeObjetQuete(e.id), fait = passe || (act && H.faits.includes(i)), o = { g, x: p.x, z: p.z, r: 2.2, id: 'quete', k, i, nom: e.nom, fait, t: 0 }; if (fait && PRIS.includes(e.id)) return; g.position.set(p.x, 0, p.z); g.rotation.y = e.id === 'sceau' || e.id === 'cage' ? 0 : i * 1.3; zone.g.add(g); if (!PRIS.includes(e.id)) { o.obs = zone.bloque(p.x, p.z, e.id === 'cage' ? 1.15 : 0.7); if (e.id === 'cage') o.r = 2.6; } if (g.userData.pnj && !fait) { const q = creePnj(g.userData.pnj); g.add(q.g); q.g.userData.r0 = 0; pnjs.push({ ...q, prison: o }); o.pnj = q; } if (fait) { g.userData.anim(1); } objs.push(o); zone.inter.push(o); });
   });
 }
 function avanceEtape() {
@@ -320,9 +322,10 @@ function blesse(e, m, o = {}) {
   if (e.t === 'garde' && !e.stun && !e.acte && o.direct && abs(ecartA(atan2(h.x - e.x, h.z - e.z), e.ang)) < 1) { k *= 0.45; if (random() < 0.4) fx.texte(e.x, 2.4, e.z, 'Paré', { c: '#c9d2e2', e: 0.8 }); }
   if (e.d.spec) k *= SP.recu(e, o); if (e.d.boss) k *= 1 + S.boss / 100; k = max(1, round(k)); if (tue) k = Math.ceil(e.pv) + 1; e.pv -= k; e.flash = 1;
   fx.texte(e.x, e.R.h * (e.elite ? 1.2 : 1) * 0.85, e.z, L.court(k), { c: coulDeg[crit ? 'c' : o.el || 'n'], e: crit ? 1.55 : o.petit ? 0.8 : 1 });
-  const c = { cendre: '#ff8a4a', bourg: '#d9b457', marais: '#a8d06a', citadelle: '#e8dcc0' }[zone.biome] || (e.t === 'ecorce' ? '#c99a6a' : '#bfe6ff'); fx.part(e.x, e.R.h * 0.5, e.z, { n: crit ? 12 : 6, c, v: 3.4, vy: 2.6, r: 0.25, d: 0.45, t: 0.2 });
+  const c = { cendre: '#ff8a4a', bourg: '#d9b457', marais: '#a8d06a', citadelle: '#e8dcc0', verre: '#a8f0e8', encre: '#5a6aa8' }[zone.biome] || (e.t === 'ecorce' ? '#c99a6a' : '#bfe6ff'); fx.part(e.x, e.R.h * 0.5, e.z, { n: crit ? 12 : 6, c, v: 3.4, vy: 2.6, r: 0.25, d: 0.45, t: 0.2 });
   if (!o.muet) { A.son[crit ? 'crit' : 'touche'](); if (crit) { gel = max(gel, 0.05); secousse = max(secousse, 0.18); } }
   if (o.recul && !e.d.boss) { const f = o.recul * (e.elite || e.t === 'golem' ? 0.35 : 1), a = atan2(e.x - h.x, e.z - h.z); e.kx += sin(a) * f; e.kz += cos(a) * f; if (e.acte && !e.elite && e.t !== 'golem' && random() < 0.35) annule(e); }
+  if (crit && S.pouvoirs.has('plume') && !o.petit && (e.encre = (e.encre || 0) + 1) >= 5) { e.encre = 0; planifie(0.1, () => explose(e.x, e.z, 3, '#5affa0', S.att * 5, { petit: 1, pasCrit: 1 })); }
   if (crit) { if (S.pouvoirs.has('fissure')) e.fele = 4; if (S.cles.has('s_lames')) for (let i = 0; i < 3; i++) h.cd[i] = max(0, h.cd[i] - 0.4); if (S.cles.has('d_tempete') && !o.chaine && o.el !== 'e' && random() < 0.34) { const q = e; planifie(0.05, () => { if (!q.mort) foudre(q, S.att * 1.1); }); } }
   if (o.lent) e.lent = max(e.lent, o.lent); if (o.saigne) { e.saigne = 4; e.saigneD = max(e.saigneD || 0, o.saigne); } if (o.brule) { e.feu = max(e.feu, o.brule); }
   if (o.direct) {
@@ -345,7 +348,7 @@ function meurt(e) {
   evt('tuer', { type: e.t }); if (e.elite) evt('elite'); if (lieu.nom === 'defi' && !e.d.boss && !e.invoque && !bossSpawn) { h.tuesD++; if (h.tuesD === 18) ui.annonce('Le boss t’attend', 'Suis la flèche jusqu’à l’arène', 2.4); }
   if (cl.has('m_brasier') && !e.d.boss) planifie(0.1, () => explose(e.x, e.z, 2.9, '#ff8a3a', S.att * 1.2, { el: 'f', petit: 1, muet: 1, brule: 2 })); if (cl.has('n_os')) for (let i = 0; i < 3; i++) allie('#e8dfc8', e.x, e.z, i * 2.1 + random(), S.att * 0.6, 12, 1.6); if (cl.has('n_morts') && !e.d.boss && random() < 0.25) invoque('squelette', 1, 12, 0.5, { x: e.x, z: e.z }); if (po.has('obole')) h.obole = min(20, h.obole + 1); if (po.has('chasse')) h.chasse = 4; if (po.has('moisson')) for (let i = 0; i < 3; i++) h.cd[i] = max(0, h.cd[i] - 1);
   if (po.has('marque')) { const m = min(e.pvM * 0.15, S.att * 6); fx.anneau(e.x, e.z, 3, '#ffb04a', 0.35); planifie(0.08, () => zoneDeg(e.x, e.z, 2.9, m, { petit: 1, muet: 1, pasCrit: 1, el: 'f' })); } if (po.has('follet')) { const c = proche(e.x, e.z, 14, new Set([e])); if (c) allie('#9fffd0', e.x, e.z, atan2(c.x - e.x, c.z - e.z), S.att * 1.2, 11, 2.2); }
-  { const q = etape(); if (enCours() && q && q.t === 'tuer' && !e.d.boss && !e.invoque && (!q.elite || e.elite)) { H.compte++; if (H.compte >= q.n) { ui.annonce('Objectif atteint', '', 2); avanceEtape(); } } } const b = e.d.boss; A.son.mort(); fx.part(e.x, 0.8, e.z, { n: b ? 90 : 20, c: { cendre: '#ff7a3a', bourg: '#d9b457', marais: '#9fce5a', citadelle: '#ffe2a0' }[zone.biome] || '#cfeaff', v: b ? 7 : 3, vy: 4, r: e.ry, d: b ? 1.6 : 0.7, t: 0.3 });
+  { const q = etape(); if (enCours() && q && q.t === 'tuer' && !e.d.boss && !e.invoque && (!q.elite || e.elite)) { H.compte++; if (H.compte >= q.n) { ui.annonce('Objectif atteint', '', 2); avanceEtape(); } } } const b = e.d.boss; A.son.mort(); fx.part(e.x, 0.8, e.z, { n: b ? 90 : 20, c: { cendre: '#ff7a3a', bourg: '#d9b457', marais: '#9fce5a', citadelle: '#ffe2a0', verre: '#a8f0e8', encre: '#5affa0' }[zone.biome] || '#cfeaff', v: b ? 7 : 3, vy: 4, r: e.ry, d: b ? 1.6 : 0.7, t: 0.3 });
   gagneXp(round(e.d.xp * Math.pow(1.24, e.niv - 1) * (e.elite ? 3 : e.petit ? 0.4 : 1)));
   if (S.pouvoirs.has('eclats')) { fx.anneau(e.x, e.z, 3, '#8fdcff', 0.35); A.son.givre(); const m = S.att * 0.9; setTimeout(() => { if (!pause) zoneDeg(e.x, e.z, 2.8, m, { el: 'g', muet: 1, petit: 1 }); }, 60); }
   if (S.pouvoirs.has('aube') && ++h.aube >= 12) { h.aube = 0; fx.anneau(h.x, h.z, 10, '#ff9ac8', 0.9); fx.anneau(h.x, h.z, 7, '#ffd08a', 0.7); A.son.nova(); secousse = 0.5; zoneDeg(h.x, h.z, 9, S.att * 5, { stun: 1 }); }
@@ -378,6 +381,7 @@ function subit(d, n, o = {}) {
   if (cl.has('g_roc') && !o.sur) { h.rage = min(5, h.rage + 1); h.rageT = 6; } if (cl.has('d_terre') && !o.sur) zoneDeg(h.x, h.z, 3, S.att * 2, { lent: 3, petit: 1 });
   if (po.has('epines') && !o.sur) { fx.anneau(h.x, h.z, 3.4, '#8fce5a', 0.35); zoneDeg(h.x, h.z, 3.2, S.att * 1.5, { recul: 5 }); } h.pv -= k; h.touche = 1; h.inv = max(h.inv, o.sur ? 0 : 0.55);
   fx.texte(h.x, 2.1, h.z, '-' + L.court(k), { c: '#ff7a70', e: 1.1 }); if (!o.sur) { A.son.blesse(); secousse = max(secousse, 0.25); } const v = $('#vignette'); v.classList.add('mal'); clearTimeout(v.t); v.t = setTimeout(() => v.classList.remove('mal'), 130);
+  if (po.has('miroirs') && !o.sur) for (let i = 0; i < 10; i++) allie('#a8f0e8', h.x, h.z, i * 0.628, S.att * 0.9, 13, 0.7); if (h.pv > 0 && h.pv < S.vieMax * 0.3 && po.has('marquepage') && !(h.mpT > temps)) { h.mpT = temps + 45; h.pv = round(S.vieMax * 0.8); h.inv = 1; fx.anneau(h.x, h.z, 5, '#5affa0', 0.7); A.son.nova(); ui.annonce('Page précédente', '', 1.3); }
   if (h.pv > 0 && h.pv < S.vieMax * 0.35 && po.has('voute') && h.domeCd <= 0) { h.domeCd = 40; h.dome = 3; fx.anneau(h.x, h.z, 4, '#ffd890', 0.8); A.son.nova(); }
   if (h.pv <= 0 && po.has('ens_veilleur') && h.veilleT <= 0) { h.veilleT = 90; h.pv = S.vieMax; h.inv = 1.5; fx.anneau(h.x, h.z, 6, L.VERT, 0.9); A.son.nova(); ui.annonce('Le Veilleur veille', '', 1.4); }
   if (h.pv <= 0) { if (S.pouvoirs.has('sursis') && h.sursis <= 0) { h.sursis = 60; h.pv = round(S.vieMax * 0.4); h.inv = 1.5; fx.anneau(h.x, h.z, 5, '#ffd98a', 0.7); A.son.nova(); ui.annonce('Sursis', '', 1.2); zoneDeg(h.x, h.z, 4, S.att, { stun: 1.2 }); } else { h.pv = 0; h.mort = 0.001; lent = 0.7; A.son.defaite(); cmd.att = false; setTimeout(() => ui.defaite(), 1500); } }
@@ -541,10 +545,10 @@ function acte(e, nom, d, frappe, mk = []) { e.acte = { nom, t: 0, d, fait: false
 const auHeros = (x, z, r) => hypot(h.x - x, h.z - z) < r;
 function ligne(e, x, z, g, lg, la, d, m) { fx.danger(x, z, lg, d, { forme: 2, ang: g, large: la }); planifie(d, () => { if (e.mort) return; for (let i = 1; i < lg; i += 1.6) fx.part(x + sin(g) * i, 0.4, z + cos(g) * i, { n: 5, c: e.B.col, v: 1, vy: 4, r: 0.5, d: 0.5 }); A.son.choc(); secousse = max(secousse, 0.3); const X = h.x - x, Z = h.z - z, u = X * sin(g) + Z * cos(g), v = abs(X * cos(g) - Z * sin(g)); if (u > -0.3 && u < lg && v < la / 2 + 0.2) subit(e.deg * m, e.niv); }); }
 function boss(e, dt) {
-  const vx = h.x - e.x, vz = h.z - e.z, d = hypot(vx, vz), a = atan2(vx, vz), ph = e.pv / e.pvM < 0.33 ? 3 : e.pv / e.pvM < 0.66 ? 2 : 1, rap = 1 + (e.phase - 1) * 0.14 + (e.echo ? 0.12 + min(0.2, e.echo * 0.02) : 0), ar = zone.arene, B = e.B, col = B.col, pousse = (f) => { h.dx = vx / d * f; h.dz = vz / d * f; h.dash = 0.22; };
+  const vx = h.x - e.x || 0.01, vz = h.z - e.z || 0.01, d = hypot(vx, vz), a = atan2(vx, vz), ph = e.pv / e.pvM < 0.33 ? 3 : e.pv / e.pvM < 0.66 ? 2 : 1, rap = 1 + (e.phase - 1) * 0.14 + (e.echo ? 0.12 + min(0.2, e.echo * 0.02) : 0), ar = zone.arene, B = e.B, col = B.col, pousse = (f) => { h.dx = vx / d * f; h.dz = vz / d * f; h.dash = 0.22; };
   if (ph > e.phase) { e.phase = ph; annule(e); e.inv = 1.6; e.cd = 1.7; e.stun = 0; e.charge = null; e.spirale = 0; e.R.g.visible = true; A.son.brame(); secousse = 0.8; fx.anneau(e.x, e.z, 9, col, 0.9); if (d < 5) pousse(14); e.acte = { nom: 'brame', t: 0, d: 1.5, fait: true, mk: [] }; ui.annonce(B.ph[ph - 2], '', 1.8); if (B.appel && ph === 2) planifie(1, () => appel(e)); return; }
   if (B.cercle && e.phase === 3) { ar.sur = max(9, (ar.sur || ar.r) - dt * 0.8); if (hypot(h.x - ar.x, h.z - ar.z) > ar.sur) { e.bliz = (e.bliz || 0) + dt; if (e.bliz > 0.6) { e.bliz = 0; subit(e.deg * 0.3, e.niv, { sur: true }); } } }
-  if (SECRETS.includes(e.t) && SP.meca(e, dt)) return;
+  if (SP.meca(e, dt)) return;
   if (e.charge) { const c = e.charge; c.t -= dt; e.x += sin(e.ang) * 19 * dt; e.z += cos(e.ang) * 19 * dt; e.v = 9; fx.part(e.x, 0.3, e.z, { n: 3, c: col, v: 2, vy: 2, r: 0.8, d: 0.6 }); if (!c.touche && auHeros(e.x, e.z, e.ry + 0.7) && subit(e.deg * 1.4, e.niv)) { c.touche = true; pousse(15); } if (e.phase >= 2 && (c.k = (c.k || 0) + dt) > 0.12) { c.k = 0; zonesFeu.push({ x: e.x, z: e.z, r: 1.1, t: 3, ennemi: true, deg: e.deg * 0.28, niv: e.niv, c: col }); } if (c.t <= 0 || hypot(e.x - ar.x, e.z - ar.z) > ar.r - 0.6) { e.charge = null; e.cd = 1.1 / rap; A.son.choc(); secousse = 0.4; } return; }
   if (e.spirale > 0) { e.spirale -= dt; e.sp = (e.sp || 0) + dt; if (e.sp > 0.15) { e.sp = 0; e.spa = (e.spa || 0) + 0.42; for (let i = 0; i < 3; i++) eclatTir(e, e.spa + i * 2.094, 5.4, 0.55); } if (e.spirale <= 0) e.cd = 1.3; return; }
   if (e.bond) { const b = e.bond, k = min(1, e.acte ? max(0, (e.acte.t / e.acte.d - 0.45) / 0.35) : 1); e.x = b.x0 + (b.x1 - b.x0) * k; e.z = b.z0 + (b.z1 - b.z0) * k; if (!e.acte) e.bond = null; }
@@ -568,7 +572,7 @@ function boss(e, dt) {
 function appel(e) { for (const k of [-1, 1]) { const q = ajouteE({ t: e.B.appel, x: e.x + cos(e.ang) * k * 3, z: e.z - sin(e.ang) * k * 3, invoque: true }); q.etat = 'chasse'; } }
 function chute(x, z, col) { const m = new THREE.Mesh(gLan, new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(2), transparent: true })); m.rotation.x = PI / 2; m.position.set(x, 0.8, z); fx.objet(m, 0.35, (k) => { m.position.y = 0.8; m.material.opacity = 1 - k; }); fx.part(x, 0.2, z, { n: 10, c: col, v: 3, vy: 3, d: 0.5 }); }
 const gEcl = new THREE.OctahedronGeometry(0.22); gEcl.scale(0.7, 0.7, 1.7);
-function eclatTir(e, a, v, m) { const g = new THREE.Mesh(gEcl, new THREE.MeshBasicMaterial({ color: e.B ? new THREE.Color(e.B.col).multiplyScalar(2) : { cendre: new THREE.Color(3, 1.1, 0.3), bourg: new THREE.Color(1.8, 0.9, 3), citadelle: new THREE.Color(3, 2.2, 0.6) }[zone.biome] || new THREE.Color(0.8, 1.9, 3) })); tir({ m: g, x: e.x + sin(a) * e.ry, z: e.z + cos(a) * e.ry, a, v, d: 2.6, r: 0.55, ami: false, deg: e.deg * m, niv: e.niv, y: 1 }); }
+function eclatTir(e, a, v, m) { const g = new THREE.Mesh(gEcl, new THREE.MeshBasicMaterial({ color: e.B ? new THREE.Color(e.B.col).multiplyScalar(2) : { cendre: new THREE.Color(3, 1.1, 0.3), bourg: new THREE.Color(1.8, 0.9, 3), citadelle: new THREE.Color(3, 2.2, 0.6), verre: new THREE.Color(0.8, 3, 2.7), encre: new THREE.Color(0.6, 3, 1.4) }[zone.biome] || new THREE.Color(0.8, 1.9, 3) })); tir({ m: g, x: e.x + sin(a) * e.ry, z: e.z + cos(a) * e.ry, a, v, d: 2.6, r: 0.55, ami: false, deg: e.deg * m, niv: e.niv, y: 1 }); }
 // Récompenses propres à l'Abîme, aux tours, aux boss de monde et aux boss secrets
 function finPlus(e, b) {
   const cle = (n, d = 3.2) => { H.clesA = (H.clesA || 0) + n; if (H.chap >= 4) planifie(d, () => ui.prise(`+${n} clé${n > 1 ? 's' : ''} d’Abîme`, '#ff7aa8')); };
@@ -608,7 +612,7 @@ function finMiroir(e, b) {
 
 /* ---------- Comportement ordinaire ---------- */
 function pense(e, dt) {
-  const vx = h.x - e.x, vz = h.z - e.z, d = hypot(vx, vz), a = atan2(vx, vz), T = e.t; e.v = 0;
+  const vx = h.x - e.x, vz = h.z - e.z, d = hypot(vx, vz), a = atan2(vx, vz), T = e.d.comme || e.t; e.v = 0;
   if (e.etat === 'dort') { if (d < (e.d.boss ? 9 : (e.rentre ? 3.5 : 7.8) * (S.pouvoirs.has('sansnom') ? 0.5 : 1)) && !h.mort) { reveilleE(e); e.rentre = false; } else if (e.rentre) { const rx = e.ox - e.x, rz = e.oz - e.z, q = hypot(rx, rz); if (q < 1) { e.rentre = false; e.pv = e.pvM; } else { e.ang += ecartA(atan2(rx, rz), e.ang) * min(1, 5 * dt); e.x += rx / q * e.vit * 0.7 * dt; e.z += rz / q * e.vit * 0.7 * dt; e.v = e.vit * 0.7; } } return; }
   if (T === 'voleur') { if (e.pv / e.pvM < (e.seuil || 0.75) && e.seuil > 0.1) { e.seuil -= 0.25; e.sonne = 0.7; lache(e, L.creeObjet(nivZone, L.tireRarete(S.chance + chanceRang(H.rang)))); orbe(e, 'eclat'); fx.part(e.x, 1, e.z, { n: 22, c: '#ffd060', v: 3, vy: 4, d: 0.8 }); } if (e.sonne > 0) { e.sonne -= dt; return; } const g = a + PI + sin(temps * 1.7 + e.ph) * 0.8 + (e.cale > 0.35 ? (e.ph > 4.5 ? 1.5 : -1.5) : 0), v = d < 9 ? e.vit * (e.lent > 0 ? 0.65 : 1) * (0.86 + 0.14 * sin(temps * 0.9 + e.ph)) : d < 14 ? 2.4 : 0; e.cale = v > 4 && e.px !== undefined && hypot(e.x - e.px, e.z - e.pz) < v * dt * 0.4 ? (e.cale || 0) + dt : max(0, (e.cale || 0) - dt * 0.5); e.px = e.x; e.pz = e.z; e.ang += ecartA(g, e.ang) * min(1, 7 * dt); e.x += sin(e.ang) * v * dt; e.z += cos(e.ang) * v * dt; e.v = v; if (v && random() < 0.12) fx.part(e.x, 0.8, e.z, { c: '#ffd060', v: 0.8, vy: 1.6, r: 0.2, d: 0.7 }); return; }
   if (T === 'renard') { e.fuite = (e.fuite || 22) - dt; const g = a + PI + sin(temps * 1.3 + e.ph) * 0.9; e.ang += ecartA(g, e.ang) * min(1, 6 * dt); const v = d < 7 ? e.vit * (e.lent > 0 ? 0.7 : 1) : 1.5; e.x += sin(e.ang) * v * dt; e.z += cos(e.ang) * v * dt; e.v = v; if (random() < 0.3) fx.part(e.x, 0.6, e.z, { c: '#ffc870', v: 0.5, vy: 1, r: 0.2, d: 0.8, g: 0.5 }); if (e.fuite < 0) { e.mort = 9; fx.part(e.x, 0.6, e.z, { n: 30, c: '#ffc870', v: 3 }); } return; }
@@ -639,6 +643,7 @@ function pas(dt) {
   h.calme += dt; if (S.pouvoirs.has('passepartout') && h.pv > S.vieMax * 0.8) for (let i = 0; i < 3; i++) if (h.cd[i] > 0) h.cd[i] -= dt;
   if (h.dome > 0 && random() < 0.6) { const a = random() * 6.28; fx.part(h.x + sin(a) * 1.3, 0.2, h.z + cos(a) * 1.3, { c: '#ffd890', v: 0.2, vy: 3, d: 0.6, g: 0 }); }
   if (lieu.nom === 'porte' || lieu.nom === 'terres') OB.pas(dt);
+  if (S.pouvoirs.has('sablier') && enCombat && !h.mort && (h.saT = (h.saT ?? 6) - dt) <= 0 && h.cd.some((c) => c > 0)) { h.saT = 15; h.cd = [0, 0, 0]; h.res = 100; fx.anneau(h.x, h.z, 3, '#ffd890', 0.5); A.son.lanterne(); }
   if (S.pouvoirs.has('cierge') && enCombat && !h.mort && (h.ciT = (h.ciT ?? 2) - dt) <= 0) { const c = cible(11); if (c) { h.ciT = 5; const X = c.x, Z = c.z; pilierL(X, Z, 2.8, S.att * 3.2, '#ffb04a', 0.6); } }
   if (lieu.nom === 'abime' && !h.mort) { if (!zone.sortie) chrono += dt; if (!bossSpawn) { if (h.jauge >= 100) { if (!lieu.plein) { lieu.plein = 1; A.son.niveau(); ui.annonce('Le gardien s’éveille', 'Rejoins l’arène', 2.4); } if (hypot(h.x - zone.arene.x, h.z - zone.arene.z) < zone.arene.r - 3) apparaitBoss(); } else if (vivants().length < 14 && (lieu.deb -= dt) < 0) { lieu.deb = 5; OB.peuple(3, 1); } } }
   if (lieu.nom === 'defi') { if (!zone.sortie) chrono += dt; if (!bossSpawn && h.tuesD >= 18 && !h.mort && hypot(h.x - zone.arene.x, h.z - zone.arene.z) < zone.arene.r - 3) apparaitBoss(); }
@@ -763,7 +768,7 @@ function boucle(t) {
   if (br < 200) { moy += (br - moy) * 0.04; if (++nT > 120 && moy > 25) { nT = 0; if (bloom.enabled) bloom.enabled = false; else if (soleil.shadow.mapSize.x > 1024) { soleil.shadow.mapSize.set(1024, 1024); soleil.shadow.map?.dispose(); soleil.shadow.map = null; } else if (dpr > 1.4) { dpr = max(1.4, dpr - 0.3); taille(); } } }
   avance(dt); dessine(dt); ui.hud(); A.musique();
 }
-function avance(dt) { if (pause) { temps += dt; return; } if (gel > 0) { gel -= dt; return; } if (lent > 0) { lent -= dt; dt *= 0.35; } pas(dt); interactions(); }
+function avance(dt) { if (pause) { temps += dt; return; } if (gel > 0) { gel -= dt; return; } if (lent > 0) { lent -= dt; dt *= 0.35; } const X = h.x, Z = h.z; pas(dt); if (!isFinite(h.x + h.z)) { h.x = X; h.z = Z; h.dx = h.dz = h.ex = h.ez = h.dash = 0; } for (const e of ennemis) if (!isFinite(e.x + e.z)) { e.x = zone.arene ? zone.arene.x : h.x; e.z = zone.arene ? zone.arene.z : h.z + 2; } interactions(); }
 
 /* ---------- Commandes ---------- */
 const jEl = $('#joy'), jB = $('#joy i');

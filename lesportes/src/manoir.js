@@ -19,6 +19,7 @@ export const PLANTES = {
 const B = (k, nom, txt, s) => ({ k, nom, txt, s });
 export const TROPHEES = [
   B('cerf', 'Ramure du Cerf-Roi', '% de dégâts', { deg: 3 }), B('peager', 'Heaume du Péager', '% de chance de butin', { chance: 5 }), B('veuve', 'Plume de la Veuve', '% de dégâts critiques', { dcrit: 5 }), B('vase', 'Œil de la Mère des Vases', '% de vie', { vieP: 3 }), B('batisseur', 'Équerre du Bâtisseur', '% d’armure', { armP: 4 }), B('reflet', 'Éclat de miroir', '% de dégâts des compétences', { comp: 4 }), B('sansseuil', 'Poignée du Sans-Seuil', '% de dégâts aux boss', { boss: 5 }),
+  B('souveraine', 'Larme de verre', '% de dégâts critiques', { dcrit: 5 }), B('relieur', 'Page blanche', '% de dégâts des compétences', { comp: 5 }),
   B('cierges', 'Couronne de cire', '% de dégâts', { deg: 4 }), B('sonneur', 'Battant de cloche', '% de vie', { vieP: 4 }), B('dessous', 'Noirceur en bocal', '% de dégâts aux boss', { boss: 6 }),
   B('elite', 'Tableau de chasse', '% de dégâts aux élites', { elite: 4 }), B('voleur', 'Sac du Chapardeur', '% de chance de butin', { chance: 5 }), B('coffre', 'Clé tordue', '% de chance de butin', { chance: 4 }), B('tour', 'Pierre du sommet', '% d’armure', { armP: 4 }), B('abime', 'Fragment d’Abîme', '% de dégâts', { deg: 4 }),
 ];
@@ -45,6 +46,8 @@ const FORMES = {
   batisseur: (c) => [P(boite(), c, [-0.18, 0.45, 0], r0, [0.11, 0.85, 0.09]), P(boite(), c, [0.08, 0.1, 0], r0, [0.62, 0.11, 0.09]), P(tore(0.12), '#ffe08a', [0.12, 0.45, 0], r0, 0.16, 0.6)],
   reflet: (c) => [P(cris(), '#b8a8e8', [0, 0.45, 0], [0, 0.4, 0.15], [0.2, 0.46, 0.07], 0.7), P(tore(0.1), c, [0, 0.1, 0], [PI / 2, 0, 0], 0.24)],
   sansseuil: (c) => [P(cyl(0.22, 0.22, 14), c, [0, 0.42, 0], [PI / 2, 0, 0], [1, 0.07, 1]), P(boule(10), c, [0, 0.42, 0.17], r0, 0.12), P(cyl(0.04, 0.04, 6), c, [0, 0.42, 0.08], [PI / 2, 0, 0], [1, 0.16, 1]), P(boite(), '#1a1014', [0, 0.22, 0.05], r0, [0.05, 0.12, 0.04])],
+  souveraine: (c) => [P(cris(), '#a8f0e8', [0, 0.5, 0], [0, 0.4, 0.1], [0.17, 0.46, 0.14], 0.9), P(cris(), c, [0.17, 0.24, 0.05], [0, 0, -0.5], [0.08, 0.22, 0.07]), P(cris(), c, [-0.17, 0.24, 0.03], [0, 0, 0.5], [0.08, 0.22, 0.07])],
+  relieur: (c) => [P(boite(), c, [-0.2, 0.3, 0], [0.5, 0, 0.18], [0.4, 0.05, 0.54]), P(boite(), c, [0.2, 0.3, 0], [0.5, 0, -0.18], [0.4, 0.05, 0.54]), P(boite(), '#efe4c8', [-0.19, 0.34, 0.01], [0.5, 0, 0.18], [0.36, 0.05, 0.48]), P(boite(), '#efe4c8', [0.19, 0.34, 0.01], [0.5, 0, -0.18], [0.36, 0.05, 0.48]), P(cyl(0.14, 0.2, 8), '#4a3022', [0, 0.1, 0], r0, [1, 0.2, 1])],
   cierges: (c) => [P(tore(0.09), c, [0, 0.14, 0], [PI / 2, 0, 0], 0.27), ...[0, 1, 2, 3, 4, 5].flatMap((i) => { const a = i * 1.047, h = 0.25 + (i % 3) * 0.08; return [P(cyl(0.045, 0.05, 7), '#efe4c8', [cos(a) * 0.27, 0.14 + h / 2, sin(a) * 0.27], r0, [1, h, 1]), P(boule(6), '#ffb04a', [cos(a) * 0.27, 0.2 + h, sin(a) * 0.27], r0, [0.03, 0.06, 0.03], 3)]; })],
   sonneur: (c) => [P(cyl(0.16, 0.36, 14), c, [0, 0.45, 0], r0, [1, 0.55, 1]), P(tore(0.12), c, [0, 0.2, 0], [PI / 2, 0, 0], 0.35), P(tore(0.2), c, [0, 0.8, 0], r0, 0.09), P(boule(8), '#3a2a20', [0, 0.12, 0], r0, 0.09)],
   dessous: (c) => [P(cyl(0.24, 0.24, 14), '#1c3a38', [0, 0.35, 0], r0, [1, 0.6, 1]), P(boule(10), '#3affd0', [0, 0.35, 0], r0, [0.12, 0.16, 0.12], 2), P(cyl(0.2, 0.26, 12), c, [0, 0.7, 0], r0, [1, 0.12, 1])],
@@ -77,7 +80,7 @@ export function aile(z, H, portail) {
   z.bornes = [-12, -15, 12, 26]; z.sdf = (x, y) => Math.max(Math.abs(x) - 11, Math.abs(y - 6) - 18.9);
   z.vivant = null; majAile(z, H);
 }
-const place = (i) => [-9.9 + (i % 5) * 1.95, [15.8, 21.4, 23.6][floor(i / 5)]];
+const place = (i) => [-10 + (i % 6) * 1.64, [15.8, 21.4, 23.6][floor(i / 6)]];
 export function majAile(z, H) {
   if (z.vivant) { z.g.remove(z.vivant); z.vivant.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } const M = man(H), F = [], n = nbPlots(M.jardin);
   PL.forEach(([x, y], i) => { const ok = i < n; F.push(P(boite(), ok ? '#6a4a32' : '#3a3230', [x, 0.22, y], r0, [1.7, 0.44, 1.5]), P(boite(), ok ? '#2c1e18' : '#28242a', [x, 0.45, y], r0, [1.5, 0.08, 1.3])); const p = ok && M.plots[i]; if (p) for (const q of pousse(p.k, min(1, 0.15 + 0.85 * p.n / PLANTES[p.k].n))) F.push({ ...q, p: [q.p[0] + x, q.p[1], q.p[2] + y] }); });

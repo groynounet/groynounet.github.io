@@ -147,6 +147,10 @@ export const ENSEMBLES = {
 };
 const SLOTS_ENS = ['casque', 'armure', 'gants', 'bottes', 'cape'];
 Object.assign(POUVOIRS_BOSS, {
+  miroirs: { de: 'souveraine', nom: 'Robe aux Mille Éclats', slot: 'armure', base: 'tunique', txt: 'Quand un coup te touche, dix éclats de verre jaillissent autour de toi.' },
+  sablier: { de: 'souveraine', nom: 'Sablier de Mirande', slot: 'anneau', base: 'alliance', txt: 'Toutes les 15 secondes en combat, tes trois compétences se rechargent d’un coup.' },
+  plume: { de: 'relieur', nom: 'La Plume du Relieur', slot: 'arme', base: 'sceptre', txt: 'Tes critiques écrivent sur l’ennemi. Au cinquième, la phrase explose.' },
+  marquepage: { de: 'relieur', nom: 'Le Marque-Page', slot: 'talisman', base: 'prisme', txt: 'Sous 30 % de vie, tu reviens à la page précédente : 80 % de ta vie. Une fois toutes les 45 secondes.' },
   cierge: { de: 'cierges', nom: 'Le Dernier Cierge', slot: 'talisman', base: 'clochette', txt: 'Toutes les 5 secondes en combat, un cierge tombe sur l’ennemi le plus proche et explose.' },
   glas: { de: 'sonneur', nom: 'Le Glas', slot: 'casque', base: 'heaume', txt: 'Tous les 10 ennemis vaincus, le glas sonne : les ennemis proches perdent 30 % de leur vie.' },
   abysse: { de: 'dessous', nom: 'Anneau sans Fond', slot: 'anneau', base: 'jonc', txt: 'Ton esquive ouvre un gouffre qui aspire et blesse les ennemis proches.' },
