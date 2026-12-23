@@ -78,6 +78,6 @@ export const ecransGemmes = {
   },
   actionG(a, v) {
     const j = this.j, H = j.H; if (a === 'gemmes') this.gemmes(); if (a === 'gchoix') this.sertir(this.obj, +v); if (a === 'gsert') { const o = this.obj; if (sertis(H, o, this.gi, v)) { j.son.equipe(); j.maj(); } this.fiche(o); }
-    if (a === 'gfus') { const q = fusionne(H, v); if (q) { j.son.niveau(); j.sauve(); this.gemmes('Tu obtiens : ' + nomG(q)); } } if (a === 'gtout') { const n = toutFusionner(H); j.son.niveau(); j.sauve(); this.gemmes(`${n} fusion${n > 1 ? 's' : ''} réussie${n > 1 ? 's' : ''}`); }
+    if (a === 'gfus') { const q = fusionne(H, v); if (q) { if (!estRune(v)) j.evt('fusion'); j.son.niveau(); j.sauve(); this.gemmes('Tu obtiens : ' + nomG(q)); } } if (a === 'gtout') { const n = toutFusionner(H); for (let i = 0; i < n; i++) j.evt('fusion'); j.son.niveau(); j.sauve(); this.gemmes(`${n} fusion${n > 1 ? 's' : ''} réussie${n > 1 ? 's' : ''}`); }
   },
 };
