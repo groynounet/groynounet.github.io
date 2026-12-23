@@ -146,6 +146,11 @@ export const ENSEMBLES = {
   envers: { nom: 'du Sans-Seuil', noms: ['Capuche', 'Tunique', 'Mitaines', 'Bottines', 'Lambeaux'], bases: ['capuche', 'tunique', 'mitaines', 'bottines', 'dechiree'], s: { dcrit: 35, crit: 5 }, t2: '+5 % de critique, +35 % de dégâts critiques.', t4: 'Après une esquive, +70 % de dégâts pendant 3 secondes.' },
 };
 const SLOTS_ENS = ['casque', 'armure', 'gants', 'bottes', 'cape'];
+Object.assign(POUVOIRS_BOSS, {
+  cierge: { de: 'cierges', nom: 'Le Dernier Cierge', slot: 'talisman', base: 'clochette', txt: 'Toutes les 5 secondes en combat, un cierge tombe sur l’ennemi le plus proche et explose.' },
+  glas: { de: 'sonneur', nom: 'Le Glas', slot: 'casque', base: 'heaume', txt: 'Tous les 10 ennemis vaincus, le glas sonne : les ennemis proches perdent 30 % de leur vie.' },
+  abysse: { de: 'dessous', nom: 'Anneau sans Fond', slot: 'anneau', base: 'jonc', txt: 'Ton esquive ouvre un gouffre qui aspire et blesse les ennemis proches.' },
+});
 export const nomPouvoir = (k) => (MYTHIQUES[k] || POUVOIRS_BOSS[k] || POUVOIRS_CLASSE[k] || POUVOIRS[k]);
 export const NB_POUVOIRS = Object.keys(POUVOIRS).length + Object.keys(POUVOIRS_BOSS).length + Object.keys(MYTHIQUES).length + Object.keys(POUVOIRS_CLASSE).length;
 export const coulObjet = (o) => (o.ens ? VERT : RARETES[o.rar].coul);
@@ -247,8 +252,9 @@ export const facteurAm = (o) => 1 + 0.07 * (o.am || 0);
 export const coutAm = (o) => Math.round((4 + o.rar * 4) * (1 + o.am) * (1 + o.niv * 0.12));
 export const recyclage = (o) => Math.round([1, 2, 5, 14, 60][o.rar] * (1 + o.niv * 0.08));
 
+let bonusM = null; export const setBonusMaison = (f) => { bonusM = f; };
 export function stats(heros) {
-  const s = { deg: 0, crit: 5, dcrit: 50, vitatt: 0, vie: 0, arm: 0, dep: 0, rech: 0, feu: 0, givre: 0, vol: 0, boss: 0, chance: 0, comp: 0, elite: 0, resi: 0, potion: 0, esq: 0, invoc: 0, vieP: 0, armP: 0 }, B = bonusClasse(heros), ens = {}; for (const k in B.s) s[k] += B.s[k];
+  const s = { deg: 0, crit: 5, dcrit: 50, vitatt: 0, vie: 0, arm: 0, dep: 0, rech: 0, feu: 0, givre: 0, vol: 0, boss: 0, chance: 0, comp: 0, elite: 0, resi: 0, potion: 0, esq: 0, invoc: 0, vieP: 0, armP: 0 }, B = bonusClasse(heros), ens = {}; for (const k in B.s) s[k] += B.s[k]; if (bonusM) { const m = bonusM(heros); for (const k in m) s[k] += m[k]; }
   let tir = null, att = 4, vit = 1, portee = 2.3, pouvoirs = new Set(), arm = 0;
   for (const sl of EMPLACEMENTS) {
     const o = heros.equip[sl.id]; if (!o) continue;

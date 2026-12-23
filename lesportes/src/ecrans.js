@@ -1,11 +1,12 @@
 // Écrans ajoutés : choix de classe, arbre de talents, héros, quêtes, grand miroir, mode admin.
+import { SECRETS } from './specialistes.js';
 import * as L from './loot.js';
 import { CLASSES, SK, FAMILLES, NOEUDS, rang, dansBranche, MAITRISES, maitrise, arbreComplet, pointsLibres, peutPrendre, apprises, place, nomClasse } from './classes.js';
 import { icone, icPassif } from './icones.js';
 import { CHAPITRES, QUETES, NOMS, PORTES } from './histoire.js';
 import { FLEAUX, ECHOS, nivEcho, conseil } from './game.js';
 const $ = (s) => document.querySelector(s), val = (p, r) => p[1].replace('#', Object.values(p[2])[0] * Math.max(1, r)), DIF = ['', 'Facile à prendre en main', 'Demande un peu de technique', 'Pour joueurs patients'];
-export const BOSS_NOM = { cerf: 'le Cerf-Roi', peager: 'le Péager', veuve: 'la Veuve aux Corbeaux', vase: 'la Mère des Vases', batisseur: 'le Bâtisseur', reflet: 'ton Reflet', sansseuil: 'le Sans-Seuil' };
+export const BOSS_NOM = { cerf: 'le Cerf-Roi', peager: 'le Péager', veuve: 'la Veuve aux Corbeaux', vase: 'la Mère des Vases', batisseur: 'le Bâtisseur', reflet: 'ton Reflet', cierges: 'la Sœur des Cierges', sonneur: 'le Sonneur de Sept Heures', dessous: 'Celui d’en Dessous', sansseuil: 'le Sans-Seuil' };
 const ICE = $('#cAtt span').innerHTML, MAJ = (t) => t[0].toUpperCase() + t.slice(1);
 
 // Le code admin n'est pas dans le jeu : seulement son empreinte
@@ -17,7 +18,7 @@ export const ecrans = {
   },
   /* --- titre et héros --- */
   titre(msg) {
-    const { H, ADM } = this.j; $('#jouer').textContent = H.intro ? 'Continuer' : 'Jouer'; $('#version').textContent = msg || `Version d’essai 6.1${ADM.on ? ' · Admin' : ''}`;
+    const { H, ADM } = this.j; $('#jouer').textContent = H.intro ? 'Continuer' : 'Jouer'; $('#version').textContent = msg || `Version d’essai 7${ADM.on ? ' · Admin' : ''}`;
     $('#heroT').innerHTML = H.classe ? `${nomClasse(H)}, niveau ${H.niv}` : ''; const b = $('#bHeros'); b.hidden = !H.classe; b.onclick = () => this.heros(true);
   },
   heros(titre) {
@@ -69,15 +70,15 @@ export const ecrans = {
   /* --- mode admin --- */
   admin(o) {
     this.oa = o = o || this.oa || 'jeu'; const { H, ADM } = this.j, tab = (k, n) => `<button data-a="adm" data-v="${k}" class="${o === k ? 'on' : ''}">${n}</button>`, b = (n, a, v = '', on) => `<button class="pt ${on ? 'on' : ''}" data-a="ad" data-v="${a}|${v}">${n}</button>`; let c = '';
-    if (o === 'jeu') c = `<div class="adg">${b('Invincible', 't', 'inv', ADM.inv)}${b('Un coup suffit', 't', 'tue', ADM.tue)}${b('Sans recharge', 't', 'cd', ADM.cd)}${b('Vitesse × 2', 't', 'vite', ADM.vite)}${b('Tout soigner', 'soin')}${b('Vaincre tout, boss compris', 'tuer')}</div><h3 class="sst">Héros : niveau ${H.niv}</h3><div class="adg">${b('Niveau −1', 'niv', -1)}${b('Niveau +1', 'niv', 1)}${b('Niveau +10', 'niv', 10)}${b('+10 talents', 'tal', 10)}${b('+500 éclats', 'eclats', 500)}${b('+9 clés', 'cles', 9)}${b('Changer de classe', 'classe')}</div>`;
+    if (o === 'jeu') c = `<div class="adg">${b('Invincible', 't', 'inv', ADM.inv)}${b('Un coup suffit', 't', 'tue', ADM.tue)}${b('Sans recharge', 't', 'cd', ADM.cd)}${b('Vitesse × 2', 't', 'vite', ADM.vite)}${b('Tout soigner', 'soin')}${b('Vaincre tout, boss compris', 'tuer')}</div><h3 class="sst">Héros : niveau ${H.niv}</h3><div class="adg">${b('Niveau −1', 'niv', -1)}${b('Niveau +1', 'niv', 1)}${b('Niveau +10', 'niv', 10)}${b('+10 talents', 'tal', 10)}${b('+500 éclats', 'eclats', 500)}${b('+9 clés', 'cles', 9)}${b('+5 clés d’Abîme', 'clesA', 5)}${b('+10 cœurs', 'coeurs', 10)}${b('Abîme : palier +10', 'abime', 10)}${b('Faire mûrir le jardin', 'murir')}${b('3 cierges noirs', 'secrets')}${b('Changer de classe', 'classe')}</div>`;
     if (o === 'hist') c = `<h3 class="sst">Chapitre ${H.chap}, étape ${H.etape + 1}</h3><div class="adg">${CHAPITRES.map((x) => b('Chapitre ' + x.n, 'chap', x.n, H.chap === x.n)).join('')}${b('Histoire finie', 'chap', CHAPITRES.length + 1, H.chap > CHAPITRES.length)}${b('Passer l’étape', 'etape')}${b('Finir mes quêtes', 'quetes')}</div><h3 class="sst">Portes : rang ${H.rangMax}</h3><div class="adg">${b('Ouvrir les portes', 'portes')}${b('Rang +1', 'rang', 1)}${b('Rang +10', 'rang', 10)}${b('Nouveau défi', 'defi')}</div>`;
-    if (o === 'lieu') c = `<h3 class="sst">Aller dans un lieu</h3><div class="adg">${b('Manoir', 'va', 'hall')}${CHAPITRES.map((x) => b(x.titre, 'va', 'h' + x.n)).join('')}${Object.keys(PORTES).map((p) => b(PORTES[p].nom, 'va', 'p' + p)).join('')}</div><h3 class="sst">Affronter un boss</h3><div class="adg">${Object.keys(ECHOS).map((x) => b(MAJ(BOSS_NOM[x]), 'va', 'e' + x)).join('')}</div>`;
+    if (o === 'lieu') c = `<h3 class="sst">Aller dans un lieu</h3><div class="adg">${b('Manoir', 'va', 'hall')}${CHAPITRES.map((x) => b(x.titre, 'va', 'h' + x.n)).join('')}${Object.keys(PORTES).map((p) => b(PORTES[p].nom, 'va', 'p' + p)).join('')}</div><h3 class="sst">Affronter un boss</h3><div class="adg">${Object.keys(ECHOS).map((x) => b(MAJ(BOSS_NOM[x]), 'va', 'e' + x)).join('')}${SECRETS.map((x) => b(MAJ(BOSS_NOM[x]), 'va', 's' + x)).join('')}</div>`;
     if (o === 'obj') c = `<h3 class="sst">Objet au hasard, niveau ${H.niv + 1}</h3><div class="adg">${L.RARETES.map((r) => b(`<span style="color:${r.coul}">${r.nom}</span>`, 'rar', r.id)).join('')}</div><h3 class="sst">Ensembles complets</h3><div class="adg">${Object.keys(L.ENSEMBLES).map((k) => b(MAJ(L.ENSEMBLES[k].nom), 'ens', k)).join('')}</div>${[['Mythiques', L.MYTHIQUES, 4], ['Trésors de boss', L.POUVOIRS_BOSS, 3], ['Légendaires de classe', Object.fromEntries(Object.entries(L.POUVOIRS_CLASSE).filter(([, p]) => p.cl === H.classe)), 3], ['Légendaires', L.POUVOIRS, 3]].map(([t, l, r]) => `<h3 class="sst">${t}</h3><div class="adg">${Object.keys(l).map((k) => b(`<span style="color:${L.RARETES[r].coul}">${MAJ(l[k].nom)}</span>`, 'pou', k + ':' + r)).join('')}</div>`).join('')}<div class="adg" style="margin-top:14px">${b('Codex complet', 'codex')}</div>`;
     this.ouvre(`${this.tete('Mode Admin')}<div class="onglets large">${tab('jeu', 'Héros')}${tab('hist', 'Histoire')}${tab('lieu', 'Lieux')}${tab('obj', 'Objets')}</div><div class="defile">${c}</div>`, 'plein');
   },
   actionAdmin(a, v) {
     const j = this.j, { H, ADM } = j; if (a === 't') { ADM[v] = !ADM[v]; j.ecrisAdm(); return this.admin(); } if (a === 'classe') return this.classes(H.classe, 1);
-    if (a === 'va') { this.p.hidden = true; this.verrou = false; return j.entre(v === 'hall' ? { nom: 'hall' } : v[0] === 'h' ? { nom: 'histoire', chap: +v.slice(1) } : v[0] === 'p' ? { nom: 'porte', porte: v.slice(1), rang: Math.min(H.rang, H.rangMax) } : { nom: 'echo', boss: v.slice(1), n: 1 }); }
+    if (a === 'va') { this.p.hidden = true; this.verrou = false; return j.entre(v === 'hall' ? { nom: 'hall' } : v[0] === 'h' ? { nom: 'histoire', chap: +v.slice(1) } : v[0] === 'p' ? { nom: 'porte', porte: v.slice(1), rang: Math.min(H.rang, H.rangMax) } : v[0] === 's' ? { nom: 'secret', boss: v.slice(1) } : { nom: 'echo', boss: v.slice(1), n: 1 }); }
     if (a === 'rar') j.admin('objet', { rar: +v }); else if (a === 'ens') for (const s of ['casque', 'armure', 'gants', 'bottes', 'cape']) j.admin('objet', { rar: 3, opt: { ens: v, slot: s } }); else if (a === 'pou') { const [k, r] = v.split(':'); j.admin('objet', { rar: +r, opt: { pouvoir: k } }); } else { if (a === 'chap' || a === 'etape') { this.p.hidden = true; j.pauseJeu(false); } j.admin(a, v === '' ? undefined : +v); if (a === 'chap' || a === 'etape') { if ($('#dialogue').hidden && this.p.hidden && a === 'chap') this.admin('hist'); return; } }
     if (['rar', 'ens', 'pou'].includes(a)) this.prise('Ajouté au sac', '#ffe36a'); this.admin();
   },

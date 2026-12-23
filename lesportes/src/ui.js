@@ -5,6 +5,7 @@ import { creeButin } from './heros.js';
 import { OBJECTIFS, objectifDe } from './objectifs.js';
 import { FLEAUX, MONDES, nivTerres, ressource, coutComp, fleauxDe, conseil, niveauRang, chanceRang, compAuNiveau, cdComp, SAC } from './game.js';
 import { ecrans, BOSS_NOM } from './ecrans.js';
+import { ecransManoir, DUREE } from './manoir.js';
 import { pointsLibres, CLASSES } from './classes.js';
 import { CHAPITRES, PORTES, NOMS, MAUD_LIBRE, BLA } from './histoire.js';
 
@@ -52,6 +53,7 @@ export class UI {
     const { H, zone: z, lieu: l, h } = this.j; if (!z || this.j.bossActif) return ''; const t = (a, b) => `<b>${a}</b>${b}`; if (h.rappel > 0) return t('Retour au manoir…', 'Appuie encore pour annuler');
     if (l.nom === 'porte') { const n = (z.lanternes || []).filter((o) => o.fait).length; return t(OBJECTIFS[l.obj].nom, `${this.j.OB.texte()}${n && n < 4 ? `\nLanternes : ${n} sur 4` : ''}`); }
     if (l.nom === 'terres') return t(`Terres mortes · ${MONDES[H.monde || 0][0]}`, this.j.OB.texte());
+    if (l.nom === 'secret') return t(z.titre, z.sortie ? 'Ramasse ton butin et rentre' : ''); if (l.nom === 'abime') { const r = Math.max(0, DUREE - this.j.chrono); return t(`Abîme · palier ${l.p}`, z.sortie ? 'Ramasse ton butin et rentre' : `${r > 0 ? `${Math.floor(r / 60)}:${String(Math.floor(r % 60)).padStart(2, '0')}` : 'Temps écoulé'}\n${h.jauge < 100 ? `Jauge : ${Math.floor(h.jauge)} %` : 'Rejoins l’arène du gardien'}`); }
     if (l.nom === 'defi') return t('Défi de la semaine', `${this.temps(this.j.chrono)}\n${h.tuesD < 18 ? `Ennemis vaincus : ${h.tuesD} sur 18` : 'Va affronter le boss'}`); if (l.nom === 'echo') return t(z.titre, z.sortie ? 'Ramasse ton butin et rentre' : `Palier ${l.n}`);
     const c = this.j.chapitre(), e = this.j.etape(); if (!c) return t('L’histoire est à jour', z.nom === 'hall' ? 'Le grand miroir et les portes n’ont pas de fin.' : 'Tu rejoues un ancien chapitre');
     if (l.nom === 'histoire' && l.chap !== H.chap) return t(z.titre, 'Tu rejoues un ancien chapitre'); const n = e.t === 'objet' ? ` (${H.faits.length} sur ${e.n})` : e.t === 'tuer' ? ` (${H.compte} sur ${e.n})` : '';
@@ -61,9 +63,9 @@ export class UI {
   carte() {
     const { zone: z, h } = this.j, c = $('#carte'), x = c.getContext('2d'), e = 3.6; x.clearRect(0, 0, 220, 220); if (!z) return; x.save(); x.translate(110, 110); x.scale(e, e); x.translate(-h.x, -h.z); x.lineCap = 'round';
     const d = this.vu[this.vu.length - 1]; if (!d || Math.hypot(d[0] - h.x, d[1] - h.z) > 4) { this.vu.push([h.x, h.z]); if (this.vu.length > 260) this.vu.shift(); }
-    if (z.capsules) { x.beginPath(); for (const v of this.vu) { x.moveTo(v[0] + 14, v[1]); x.arc(v[0], v[1], 14, 0, 7); } x.save(); x.clip(); x.strokeStyle = '#d9e4ffb0'; for (const s of z.capsules) { x.lineWidth = s[4] * 1.8; x.beginPath(); x.moveTo(s[0], s[1]); x.lineTo(s[2] + 0.01, s[3]); x.stroke(); } x.restore(); } else { x.fillStyle = '#d9e4ff70'; x.fillRect(-11, -13, 22, 25); }
+    if (z.capsules) { x.beginPath(); for (const v of this.vu) { x.moveTo(v[0] + 14, v[1]); x.arc(v[0], v[1], 14, 0, 7); } x.save(); x.clip(); x.strokeStyle = '#d9e4ffb0'; for (const s of z.capsules) { x.lineWidth = s[4] * 1.8; x.beginPath(); x.moveTo(s[0], s[1]); x.lineTo(s[2] + 0.01, s[3]); x.stroke(); } x.restore(); } else { x.fillStyle = '#d9e4ff70'; x.fillRect(-11, -13, 22, 38); }
     const pt = (a, b, k, r = 1.1) => { x.fillStyle = k; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); }, vu = (o) => !z.capsules || this.vu.some((v) => Math.hypot(v[0] - o.x, v[1] - o.z) < 15);
-    for (const o of z.inter) if (!o.fait && vu(o)) pt(o.x, o.z, o.id === 'quete' && !(o.k === this.j.H.etape && this.j.lieu.chap === this.j.H.chap) ? '#0000' : { coffre: '#ffb040', lanterne: '#ffe2a0', autel: '#58c8ff', terres: '#ff3a2a', miroir: '#d8a8ff', retour: '#ffd49a', pnj: '#8ff0a4', quete: '#ffe36a', porte: o.ok ? '#58b8ff' : '#777', route: '#ff7a3a', ev: '#ff9ae0' }[o.id] || '#777', 1.3);
+    for (const o of z.inter) if (!o.fait && vu(o)) pt(o.x, o.z, o.id === 'quete' && !(o.k === this.j.H.etape && this.j.lieu.chap === this.j.H.chap) ? '#0000' : { coffre: '#ffb040', lanterne: '#ffe2a0', autel: '#58c8ff', terres: '#ff3a2a', jardin: '#7ae08a', trophees: '#ffd06a', abime: '#ff4a8a', miroir: '#d8a8ff', retour: '#ffd49a', pnj: '#8ff0a4', quete: '#ffe36a', porte: o.ok ? '#58b8ff' : '#777', route: '#ff7a3a', ev: '#ff9ae0' }[o.id] || '#777', 1.3);
     for (const n of this.j.ennemis) if (!n.mort && Math.hypot(n.x - h.x, n.z - h.z) < 15) pt(n.x, n.z, n.elite || n.d.boss ? '#ff9a3a' : n.t === 'renard' || n.t === 'voleur' ? '#ffe36a' : '#ff5a55', n.d.boss ? 2 : n.elite ? 1.5 : 0.9);
     for (const q of this.j.cibles()) { const dx = q.x - h.x, dz = q.z - h.z, l = Math.hypot(dx, dz); if (l > 27) pt(h.x + dx / l * 26.5, h.z + dz / l * 26.5, '#ffc85c', 1.9); else if (this.carteT % 20 < 12) pt(q.x, q.z, '#ffc85c', 1.9); }
     x.restore(); x.save(); x.translate(110, 110); x.rotate(-h.ang + Math.PI); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, -11); x.lineTo(7, 8); x.lineTo(0, 4); x.lineTo(-7, 8); x.fill(); x.restore();
@@ -130,7 +132,7 @@ export class UI {
   }
   terres() {
     const { H, S } = this.j, max = H.chap >= 7 ? 3 : H.chap >= 5 ? 2 : H.chap >= 4 ? 1 : 0; H.monde = Math.min(H.monde || 0, max);
-    this.ouvre(`${this.tete('Les Terres mortes')}<div class="defile"><p>Une région entière, sans murs : quatre camps à libérer, deux cryptes, des rencontres, des hordes qui reviennent, et un boss de monde. Les ennemis suivent ta puissance.</p><div class="choix">${MONDES.map(([n, d, c], i) => `<button data-a="monde" data-v="${i}" class="${H.monde === i ? 'on' : ''}" ${i > max ? 'disabled' : ''} style="--c:#d8442a"><i></i><span>${n}<small style="display:block;font-weight:500">${i > max ? `Chapitre ${[0, 4, 5, 7][i] - 1} à terminer` : `Niveau ${nivTerres(i)}${c ? `, butin +${c} %` : ''}`}</small></span></button>`).join('')}</div></div><div class="bas"><button class="prim" data-a="terresok">Entrer</button></div>`);
+    this.ouvre(`${this.tete('Les Terres mortes')}<div class="defile"><p>Une région entière, sans murs : quatre camps à libérer, deux cryptes, des rencontres, des hordes qui reviennent, et un boss de monde. Les ennemis suivent ta puissance.</p><div class="choix">${MONDES.map(([n, d, c], i) => `<button data-a="monde" data-v="${i}" class="${H.monde === i ? 'on' : ''}" ${i > max ? 'disabled' : ''} style="--c:#d8442a"><i></i><span>${n}<small style="display:block;font-weight:500">${i > max ? `Chapitre ${[0, 4, 5, 7][i] - 1} à terminer` : `Ennemis de niveau ${nivTerres(i)}${c ? `, butin +${c} %` : ''}`}</small></span></button>`).join('')}</div></div><div class="bas"><button class="prim" data-a="terresok">Entrer</button></div>`);
   }
   trempe(o) { const { H } = this.j, c = this.j.coutTrempe(o); this.ouvre(`<div class="tete"><button class="ferme" data-a="fret">Retour</button><h2>Tremper</h2></div><div class="defile"><p>Choisis la caractéristique à remplacer par une autre, au hasard. Coût : <b>${c} éclats</b> sur ${H.eclats}. Le prix monte à chaque trempe.</p>${o.caracs.map((x, i) => `<button class="don" data-a="tremp" data-v="${i}" style="--c:#d8a860" ${H.eclats < c ? 'disabled' : ''}><b>${val(x, L.facteurAm(o))} ${L.CARACS[x.k].nom}</b></button>`).join('')}</div>`, 'dons'); }
   graver(o) { const { H } = this.j, c = 30 + o.niv * 5; this.ouvre(`<div class="tete"><button class="ferme" data-a="fret">Retour</button><h2>Graver un pouvoir</h2></div><div class="defile"><p>Le pouvoir est gravé pour de bon et remplace celui de l’objet. Coût : <b>${c} éclats</b> sur ${H.eclats}.</p>${this.j.gravables(o).map((k) => `<button class="don" data-a="gravok" data-v="${k}" style="--c:#ff9a3a" ${H.eclats < c ? 'disabled' : ''}><b>${MAJ(L.nomPouvoir(k).nom.replace(/^(du|de l’|des|aux|de la) ?/i, ''))}${H.asp[k] > 1 ? ` ×${H.asp[k]}` : ''}</b><span>${L.nomPouvoir(k).txt}</span></button>`).join('')}</div>`, 'dons'); }
@@ -158,6 +160,7 @@ export class UI {
   finChapitre(c, s) { this.verrou = true; this.ouvre(`<div class="fin"><h2>Chapitre ${c.n} terminé</h2><p>${c.n === 1 ? 'La forêt du manoir gagne des rangs.' : c.gain ? `Une porte du manoir s’ouvre : <b>${PORTES[c.gain].nom}</b>.` : ''} Tu peux monter les portes jusqu’au rang ${1 + 2 * c.n}, et tu gagnes 2 points de talent.</p>${c.n === 2 ? '<p><b>Le grand miroir</b> s’éveille au manoir : défi de la semaine et boss renforcés.</p>' : ''}<p>${{ 1: 'Bastien s’installe au manoir.', 2: 'Odile et Lise s’installent au manoir.', 3: 'Gaspard s’installe au manoir.', 5: 'Aurélien est rentré.', 6: 'Isaure est rentrée.' }[c.n] || ''}</p><p>${s ? `La suite : <b>${s.titre}</b>. ${s.resume}` : '<b>Fin de l’histoire.</b> La maison a de nouveau un seuil, et quelqu’un pour le garder. Les portes et le grand miroir, eux, n’ont pas de fin.'}</p></div><div class="bas"><button class="prim" data-a="ferme">Continuer</button></div>`); }
 
   action(a, v) {
+    this.actionManoir(a, v);
     const j = this.j, H = j.H, o = this.obj, tous = () => [...H.sac, ...Object.values(H.equip).filter(Boolean)]; if (a !== 'raz') this.sur = false; if (a !== 'rok') this.sur2 = false;
     if (a === 'ferme') { this.verrou = false; this.ferme(); } if (a === 'onglet') { this.onglet = v; this.sac(); } if (a === 'obj') { const x = tous().find((q) => q.id === +v); if (x) { delete x.neuf; this.fiche(x); } } if (a === 'retour') this.sac();
     if (a === 'equipe') { j.equipe(o); this.sac(); } if (a === 'retire') { j.desequipe(o); this.sac(); } if (a === 'am') { j.ameliore(o); this.fiche(o); } if (a === 'rec') { this.prise(`+${j.recycle([o])} éclats`, '#9fd8ff'); this.sac(); }
@@ -172,4 +175,4 @@ export class UI {
     if (a !== 'raz') this.actionE(a, v); if (a === 'raz') { if (!this.sur) { this.sur = true; this.menu(); } else { this.sur = false; this.r = 1; j.effaceHeros(j.actif); this.icones(true); this.classes('guerrier', 0); } }
   }
 }
-Object.assign(UI.prototype, ecrans);
+Object.assign(UI.prototype, ecrans, ecransManoir);
