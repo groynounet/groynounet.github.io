@@ -169,7 +169,7 @@ function admin(a, v) {
   if (a === 'etape') { const e = etape(); if (e) { if (e.t === 'boss' && bossActif) return; avanceEtape(); } }
   if (a === 'objet') { const o = L.creeObjet(v.niv || H.niv + 1, v.rar, v.opt || {}); o.neuf = 1; if (H.sac.length < SAC + 40) H.sac.unshift(o); if (o.pouvoir) H.decouv[o.pouvoir] = 1; }
   if (a === 'quetes') for (const q of QUETES) { const e = H.quetes[q.id]; if (e && !e.fini) e.n = q.n; }
-  if (a === 'soin') { h.pv = S.vieMax; h.pot = potMax(); h.cd = [0, 0, 0]; h.charges = chMax(); } if (a === 'tuer') for (const e of vivants()) if (!e.d.boss) blesse(e, 1e9, { sur: 1, muet: 1 }); if (a === 'codex') for (const k of [...Object.keys(L.POUVOIRS), ...Object.keys(L.POUVOIRS_BOSS), ...Object.keys(L.POUVOIRS_CLASSE), ...Object.keys(L.MYTHIQUES)]) H.decouv[k] = 1;
+  if (a === 'soin') { h.pv = S.vieMax; h.pot = potMax(); h.cd = [0, 0, 0]; h.charges = chMax(); } if (a === 'tuer') for (const e of vivants()) blesse(e, 1, { adm: 1, muet: 1 }); if (a === 'codex') for (const k of [...Object.keys(L.POUVOIRS), ...Object.keys(L.POUVOIRS_BOSS), ...Object.keys(L.POUVOIRS_CLASSE), ...Object.keys(L.MYTHIQUES)]) H.decouv[k] = 1;
   if (a === 'defi') H.defi = {}; maj(); ecris();
 }
 
@@ -270,11 +270,11 @@ function force(e) { const p = S.pouvoirs; let k = 1; if (e.elite) k *= 1 + S.eli
   if (c.size) { const st = e.stun > 0 || e.lent > 0; if (st && c.has('m_givre')) k *= 1.4; if (st && c.has('a_piege')) k *= 1.45; if (c.has('a_oeil') && hypot(e.x - h.x, e.z - h.z) > 6) k *= 1.5; if (c.has('p_lumiere') && h.pv >= S.vieMax) k *= 1.2; if (c.has('d_bete')) k *= 1 + 0.06 * invocs.length + (b.ours > 0 ? 0.15 : 0); }
   return k; }
 function blesse(e, m, o = {}) {
-  if (e.mort || e.inv > 0) return 0;
+  const tue = ADM.on && (o.adm || (ADM.tue && !o.petit)); if (e.mort || (e.inv > 0 && !tue)) return 0;
   if (e.etat === 'dort') reveilleE(e);
-  let k = m * (0.92 + random() * 0.16) * force(e); const froid = o.direct && S.pouvoirs.has('sangfroid') && h.calme > 4; const neuf = !e.vuH; e.vuH = 1; const sang = neuf && S.cles.has('s_ombre') && !o.petit, crit = !o.pasCrit && (froid || o.sur || sang || h.voil > 0 || h.buffs.fumee > 0 || random() * 100 < S.crit); if (crit) k *= (1 + S.dcrit / 100) * (froid || sang ? 2 : 1); if (neuf && S.pouvoirs.has('sansnom') && !o.petit) k *= 3; if (ADM.on && ADM.tue && !o.petit) k = 1e9; if (froid) h.calme = 0;
+  let k = m * (0.92 + random() * 0.16) * force(e); const froid = o.direct && S.pouvoirs.has('sangfroid') && h.calme > 4; const neuf = !e.vuH; e.vuH = 1; const sang = neuf && S.cles.has('s_ombre') && !o.petit, crit = !o.pasCrit && (froid || o.sur || sang || h.voil > 0 || h.buffs.fumee > 0 || random() * 100 < S.crit); if (crit) k *= (1 + S.dcrit / 100) * (froid || sang ? 2 : 1); if (neuf && S.pouvoirs.has('sansnom') && !o.petit) k *= 3; if (froid) h.calme = 0;
   if (e.t === 'garde' && !e.stun && !e.acte && o.direct && abs(ecartA(atan2(h.x - e.x, h.z - e.z), e.ang)) < 1) { k *= 0.45; if (random() < 0.4) fx.texte(e.x, 2.4, e.z, 'Paré', { c: '#c9d2e2', e: 0.8 }); }
-  if (e.d.boss) k *= 1 + S.boss / 100; k = max(1, round(k)); e.pv -= k; e.flash = 1;
+  if (e.d.boss) k *= 1 + S.boss / 100; k = max(1, round(k)); if (tue) k = Math.ceil(e.pv) + 1; e.pv -= k; e.flash = 1;
   fx.texte(e.x, e.R.h * (e.elite ? 1.2 : 1) * 0.85, e.z, k, { c: coulDeg[crit ? 'c' : o.el || 'n'], e: crit ? 1.55 : o.petit ? 0.8 : 1 });
   const c = { cendre: '#ff8a4a', bourg: '#d9b457', marais: '#a8d06a', citadelle: '#e8dcc0' }[zone.biome] || (e.t === 'ecorce' ? '#c99a6a' : '#bfe6ff'); fx.part(e.x, e.R.h * 0.5, e.z, { n: crit ? 12 : 6, c, v: 3.4, vy: 2.6, r: 0.25, d: 0.45, t: 0.2 });
   if (!o.muet) { A.son[crit ? 'crit' : 'touche'](); if (crit) { gel = max(gel, 0.05); secousse = max(secousse, 0.18); } }
