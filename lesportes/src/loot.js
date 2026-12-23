@@ -157,6 +157,13 @@ export const portable = (o) => o.slot !== 'arme' || armesDe().some((b) => b.id =
 export function adapte(o, r = Math.random) { if (portable(o)) return o; const a = BASES.arme.find((b) => b.id === o.base), l = armesDe(), b = l[Math.floor(r() * l.length)]; o.att = +(o.att * b.deg / (a ? a.deg : 1)).toFixed(1); if (a && o.nom.startsWith(a.nom)) o.nom = b.nom + o.nom.slice(a.nom.length); o.base = b.id; return o; }
 
 export const TAUX_MYTHIQUE_BOSS = 0.02;
+// La chance de butin compte aussi pour les mythiques des boss et les affixes majeurs
+export const tauxMythique = (bonus) => Math.min(0.2, TAUX_MYTHIQUE_BOSS * (1 + bonus / 250));
+let pMajeur = 0.06; export const tauxMajeur = (bonus, monde = 0) => Math.min(0.35, 0.06 + bonus / 7000 + monde * 0.03);
+export const setMajeur = (p) => { pMajeur = p; };
+export const majeurs = (o) => (o.caracs || []).filter((c) => c.sup).length;
+// Grands nombres abrégés : 1,15 Md plutôt que 1154084470
+export function court(n) { const a = Math.abs(n); if (a < 1e5) return String(Math.round(n)); const u = ['k', 'M', 'Md', 'Bn', 'Bd', 'Tn', 'Td', 'Qn', 'Qd'], i = Math.min(u.length, Math.floor(Math.log10(a) / 3)), v = n / 10 ** (3 * i); return `${v.toFixed(v < 10 ? 2 : v < 100 ? 1 : 0).replace('.', ',')} ${u[i - 1]}`; }
 export const GARANTIE_MYTHIQUE = 60;
 
 export const expo = (n) => Math.pow(1.13, n - 1);
@@ -168,10 +175,10 @@ const pioche = (a, r) => a[Math.floor(r() * a.length)];
 let compteur = 1;
 export const setCompteur = (n) => { compteur = Math.max(compteur, n); };
 
-function tireCarac(cle, niv, r, haut) {
+function tireCarac(cle, niv, r, haut, rar = 3) {
   const c = CARACS[cle];
   const t = haut ? 0.9 + 0.1 * r() : r();
-  const sup = haut || r() < 0.06; // caractéristique supérieure : x1,5
+  const sup = haut || r() < (rar >= 2 ? pMajeur : 0.03); // affixe majeur : x1,5
   let v = c.min + (c.max - c.min) * t;
   v *= c.crois === 'exp' ? expo(niv) : 1 + c.crois * (niv - 1);
   if (sup) v *= 1.5;
@@ -179,7 +186,7 @@ function tireCarac(cle, niv, r, haut) {
 }
 
 // Retire une caractéristique au profit d'une autre
-export function retire(o, i, r = Math.random) { const pris = o.caracs.map((c) => c.k), l = Object.keys(CARACS).filter((k) => CARACS[k].sur.includes(o.slot) && !pris.includes(k) && (!CARACS[k].cl || CARACS[k].cl.includes(classe))); return tireCarac(l.length ? pioche(l, r) : o.caracs[i].k, o.niv, r, o.rar === 4); }
+export function retire(o, i, r = Math.random) { const pris = o.caracs.map((c) => c.k), l = Object.keys(CARACS).filter((k) => CARACS[k].sur.includes(o.slot) && !pris.includes(k) && (!CARACS[k].cl || CARACS[k].cl.includes(classe))); return tireCarac(l.length ? pioche(l, r) : o.caracs[i].k, o.niv, r, o.rar === 4, o.rar); }
 export function creeObjet(niv, rar, opt = {}, r = Math.random) {
   let slot = opt.slot || pioche(EMPLACEMENTS, r).id;
   let pouvoir = null, nomFixe = null, baseFixe = null; const ens = opt.ens && ENSEMBLES[opt.ens];
@@ -201,7 +208,7 @@ export function creeObjet(niv, rar, opt = {}, r = Math.random) {
   const caracs = [];
   while (caracs.length < nb && dispo.length) {
     const k = dispo.splice(Math.floor(r() * dispo.length), 1)[0];
-    caracs.push(tireCarac(k, niv, r, rar === 4));
+    caracs.push(tireCarac(k, niv, r, rar === 4, rar));
   }
   const mult = [1, 1.08, 1.18, 1.3, 1.55][rar] * (0.94 + 0.12 * r());
   const o = { id: compteur++, slot, base: base.id, rar, niv, caracs, pouvoir, am: 0 };
@@ -228,7 +235,7 @@ export function tireRarete(bonus = 0, plancher = 0, r = Math.random) {
 // Butin du Cerf-Roi. « serie » = combats gagnés depuis le dernier mythique
 export function butinBoss(niv, serie, bonus = 0, r = Math.random, de = 'cerf') {
   const l = [];
-  const mythique = serie + 1 >= GARANTIE_MYTHIQUE || r() < TAUX_MYTHIQUE_BOSS;
+  const mythique = serie + 1 >= GARANTIE_MYTHIQUE || r() < tauxMythique(bonus);
   if (mythique) l.push(creeObjet(niv + 2, 4, {}, r));
   if (r() < 0.35) l.push(creeObjet(niv + 1, 3, { boss: de }, r));
   if (r() < 0.4) l.push(creeObjet(niv + 1, 3, {}, r));
