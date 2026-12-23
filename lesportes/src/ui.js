@@ -8,6 +8,7 @@ import { ecrans, BOSS_NOM } from './ecrans.js';
 import { ecransManoir, DUREE } from './manoir.js';
 import { pointsLibres, CLASSES } from './classes.js';
 import { CHAPITRES, PORTES, NOMS, MAUD_LIBRE, BLA } from './histoire.js';
+import { ecransGemmes, chasses, image as imgG } from './gemmes.js';
 import { ecransCompagnons, COMPAGNONS, dispo } from './compagnons.js';
 
 const $ = (s) => document.querySelector(s), html = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -33,7 +34,7 @@ export class UI {
     this.sc.remove(g); const cv = document.createElement('canvas'); cv.width = cv.height = 112; const x = cv.getContext('2d'), im = x.createImageData(112, 112); for (let y = 0; y < 112; y++) for (let i = 0; i < 112; i++) { const p = ((111 - y) * 112 + i) * 4, q = (y * 112 + i) * 4; for (let n = 0; n < 3; n++) im.data[q + n] = 255 * Math.pow(px[p + n] / 255, 1 / 2.2); im.data[q + 3] = px[p + 3]; } x.putImageData(im, 0, 0);
     const u = cv.toDataURL(); this.vig.set(k, u); return u;
   }
-  puis(o) { const e = this.j.H.equip, v = e[o.slot]; if (v === o) return 0; e[o.slot] = o; const p = L.stats(this.j.H).puissance; e[o.slot] = v; return p - this.j.S.puissance; }
+  puis(o) { const e = this.j.H.equip, v = e[o.slot]; if (v === o) return 0; const g = o.ge, n = !g && v && v.ge && chasses(o); if (n) o.ge = v.ge.slice(0, n); e[o.slot] = o; const p = L.stats(this.j.H).puissance; e[o.slot] = v; if (n) delete o.ge; return p - this.j.S.puissance; }
 
   /* --- affichage permanent --- */
   set(k, v, f) { if (this.v[k] !== v) { this.v[k] = v; f(v); } }
@@ -88,7 +89,7 @@ export class UI {
   ferme() { this.p.hidden = true; this.p.innerHTML = ''; this.obj = null; this.j.pauseJeu(false); this.j.H.sac.forEach((o) => delete o.neuf); }
   echap() { if ($('#titre').classList.contains('off') && $('#dialogue').hidden) { if (this.p.hidden) this.menu(); else if (!this.verrou) this.ferme(); } }
   tete(t) { return `<div class="tete"><h2>${t}</h2><button class="ferme" data-a="ferme">Fermer</button></div>`; }
-  case(o, cl = '') { if (!o) return ''; const d = this.puis(o); return `<button class="case ${o.rar === 4 ? 'r4 ' : ''}${o.neuf ? 'neuf ' : ''}${cl}" style="--c:${coul(o)}" data-a="obj" data-v="${o.id}" aria-label="${html(o.nom)}"><img src="${this.image(o)}" alt=""><span class="n">${o.niv}${o.am ? ' +' + o.am : ''}</span>${L.majeurs(o) ? `<span class="maj">${'★'.repeat(L.majeurs(o))}</span>` : ''}${d > 0 ? '<span class="up"></span>' : ''}${o.ver ? '<span class="ver"><svg viewBox="0 0 16 16"><path d="M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z"/></svg></span>' : ''}</button>`; }
+  case(o, cl = '') { if (!o) return ''; const d = this.puis(o); return `<button class="case ${o.rar === 4 ? 'r4 ' : ''}${o.neuf ? 'neuf ' : ''}${cl}" style="--c:${coul(o)}" data-a="obj" data-v="${o.id}" aria-label="${html(o.nom)}"><img src="${this.image(o)}" alt=""><span class="n">${o.niv}${o.am ? ' +' + o.am : ''}</span>${o.ge ? `<span class="gc">${o.ge.filter(Boolean).map((k) => imgG(k, 15)).join('')}</span>` : ''}${L.majeurs(o) ? `<span class="maj">${'★'.repeat(L.majeurs(o))}</span>` : ''}${d > 0 ? '<span class="up"></span>' : ''}${o.ver ? '<span class="ver"><svg viewBox="0 0 16 16"><path d="M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z"/></svg></span>' : ''}</button>`; }
   sac() {
     if (!$('#dialogue').hidden || this.j.h.mort) return; this.verrou = false; const { H, S } = this.j, o = this.onglet, tab = (k, n) => `<button data-a="onglet" data-v="${k}" class="${o === k ? 'on' : ''}">${n}</button>`, plT = H.classe ? pointsLibres(H) : 0;
     let c = '';
@@ -96,7 +97,7 @@ export class UI {
       const l = H.sac.filter((x) => !this.filtre || x.slot === this.filtre);
       c = `<div class="porte huit">${L.EMPLACEMENTS.map((e) => (H.equip[e.id] ? this.case(H.equip[e.id]) : `<div class="case">${e.nom}</div>`)).join('')}</div>
       <div class="barre"><span>Puissance ${L.court(S.puissance)}</span><span class="sp"></span><span>${H.sac.length} / ${SAC} · ${H.eclats} éclats</span></div>
-      <div class="barre"><button class="pt" data-a="tri">Trier</button><button class="pt" data-a="recycler">Recycler…</button></div>
+      <div class="barre"><button class="pt" data-a="tri">Trier</button><button class="pt" data-a="recycler">Recycler…</button><button class="pt" data-a="gemmes">Gemmes et runes</button></div>
       <div class="defile"><div class="grille">${l.map((x) => this.case(x)).join('') || '<p style="grid-column:1/-1">Ton sac est vide. Les ennemis, les coffres et les boss laissent des équipements.</p>'}</div></div>`;
     } else if (o === 'tal') c = `<div class="defile">${this.talents()}</div>`; else if (o === 'stats') {
       const r = (n, v) => `<div><span>${n}</span><b>${v}</b></div>`, f = Math.round;
@@ -112,7 +113,7 @@ export class UI {
     this.obj = o; const { H, S } = this.j, eq = H.equip[o.slot], porte = eq === o, d = this.puis(o), f = L.facteurAm(o), li = (n, v, c = '') => `<li class="${c}"><span>${n}</span><b>${v}</b></li>`;
     const corps = (x) => { const g = L.facteurAm(x); return `${x.pouvoir ? `<div class="pouv" style="--c:${coul(x)}">${L.textePouvoir(x)}</div>` : ''}${x.ens ? `<div class="pouv" style="--c:${L.VERT}"><b>Ensemble ${L.ENSEMBLES[x.ens].nom}</b> (${S.ens[x.ens] || 0} porté${(S.ens[x.ens] || 0) > 1 ? 's' : ''})<br>2 pièces : ${L.ENSEMBLES[x.ens].t2}<br>4 pièces : ${L.ENSEMBLES[x.ens].t4}</div>` : ''}<ul>${x.att ? li('Dégâts de l’arme', L.court(x.att * g)) : ''}${x.armure ? li('Armure', L.court(x.armure * g)) : ''}${x.pdeg ? li('Dégâts', '+' + Math.round(x.pdeg * g) + ' %') : ''}${Object.entries((L.BASES[x.slot].find((b) => b.id === x.base) || {}).b || {}).map(([k, v]) => li(L.CARACS[k].nom + ' (modèle)', val({ k, v }))).join('')}${x.caracs.map((c) => li((c.sup ? '★ ' : '') + L.CARACS[c.k].nom, val(c, g), c.sup ? 'sup' : '')).join('')}</ul>`; };
     const ca = L.coutAm(o), cp = eq && !porte ? `<details><summary style="padding:10px 0;font-weight:700">Comparer avec l’objet porté</summary><div class="fiche" style="--c:${coul(eq)}"><h3 style="font-size:22px">${html(eq.nom)}</h3>${corps(eq)}</div></details>` : '';
-    this.ouvre(`<div class="tete"><button class="ferme" data-a="retour">Retour</button><button class="ferme" data-a="ferme">Fermer</button></div><div class="defile fiche" style="--c:${coul(o)}"><h3>${html(o.nom)}${o.am ? ' +' + o.am : ''}</h3><div class="sous">${L.RARETES[o.rar].nom}${o.ens ? ' · Ensemble' : ''}${L.POUVOIRS_BOSS[o.pouvoir] ? ' · Trésor : ' + BOSS_NOM[L.POUVOIRS_BOSS[o.pouvoir].de] : ''} · ${slotNom[o.slot]} · Niveau ${o.niv}</div>${porte ? '' : `<div class="delta ${d >= 0 ? 'plus' : 'moins'}">Puissance ${d >= 0 ? '+' : ''}${L.court(d)}</div>`}${corps(o)}${o.caracs.some((c) => c.sup) ? '<p style="color:var(--doux);font-size:15px">★ Affixe majeur : une fois et demie la valeur normale.</p>' : ''}${cp}</div>
+    this.ouvre(`<div class="tete"><button class="ferme" data-a="retour">Retour</button><button class="ferme" data-a="ferme">Fermer</button></div><div class="defile fiche" style="--c:${coul(o)}"><h3>${html(o.nom)}${o.am ? ' +' + o.am : ''}</h3><div class="sous">${L.RARETES[o.rar].nom}${o.ens ? ' · Ensemble' : ''}${L.POUVOIRS_BOSS[o.pouvoir] ? ' · Trésor : ' + BOSS_NOM[L.POUVOIRS_BOSS[o.pouvoir].de] : ''} · ${slotNom[o.slot]} · Niveau ${o.niv}</div>${porte ? '' : `<div class="delta ${d >= 0 ? 'plus' : 'moins'}">Puissance ${d >= 0 ? '+' : ''}${L.court(d)}</div>`}${corps(o)}${this.chassesHtml(o)}${o.caracs.some((c) => c.sup) ? '<p style="color:var(--doux);font-size:15px">★ Affixe majeur : une fois et demie la valeur normale.</p>' : ''}${cp}</div>
       <div class="bas"><button class="prim" data-a="${porte ? 'retire' : 'equipe'}">${porte ? 'Retirer' : 'Équiper'}</button><button data-a="am" ${o.am >= 5 || H.eclats < ca ? 'disabled' : ''}>${o.am >= 5 ? 'Amélioré au maximum' : `Améliorer (${ca} éclats)`}</button>${porte ? '' : `<button data-a="rec" ${o.ver ? 'disabled' : ''}>Recycler (+${L.recyclage(o)})</button>`}${o.caracs.length ? '<button data-a="tremper">Tremper</button>' : ''}${this.j.gravables(o).length ? '<button data-a="graver">Graver un pouvoir</button>' : ''}${!porte && this.j.extractible(o) ? `<button data-a="extraire" ${H.eclats < 15 + o.niv * 3 ? 'disabled' : ''}>${this.surX === o.id ? 'Confirmer : l’objet est détruit' : `Extraire le pouvoir (${15 + o.niv * 3})`}</button>` : ''}<button data-a="ver">${o.ver ? 'Déverrouiller' : 'Verrouiller'}</button></div>`, 'sac', true);
   }
   aRecycler() { return this.j.H.sac.filter((o) => !o.ver && !(this.garde && (o.ens || L.majeurs(o) > 1)) && this.rec.has(o.rar) && !(this.garde && this.puis(o) > 0)); }
@@ -174,7 +175,7 @@ export class UI {
     if (a === 'obs') { H.oo = ((H.oo || 0) + 1) % 7; j.sauve(); this.rangs(); } if (a === 'don') { const d = this.lD[+v]; this.verrou = false; this.ferme(); this.fD(d); } if (a === 'pacte') { const d = this.lP[+v]; this.ferme(); this.fP(d); } if (a === 'achat') { j.achete(this.lM[+v]); this.marchand(this.lM); }
     if (a === 'rm') { this.r--; this.rangs(); } if (a === 'rp') { this.r++; this.rangs(); } if (a === 'partir') { this.p.hidden = true; j.entre({ nom: 'porte', porte: this.po, rang: this.r }); } if (a === 'appel') { this.ferme(); this.fA(); }
     if (a === 'muet') { H.muet = !H.muet; j.audio.muter(H.muet); j.sauve(); this.menu(); } if (a === 'auto') { H.autoRec = H.autoRec >= 2 ? -1 : H.autoRec + 1; j.sauve(); this.menu(); } if (a === 'hall') { this.p.hidden = true; this.verrou = false; j.entre({ nom: 'hall' }); }
-    if (a !== 'raz') this.actionE(a, v); if (a.startsWith('co')) this.actionC(a, v); if (a === 'raz') { if (!this.sur) { this.sur = true; this.menu(); } else { this.sur = false; this.r = 1; j.effaceHeros(j.actif); this.icones(true); this.classes('guerrier', 0); } }
+    if (a !== 'raz') this.actionE(a, v); if (a.startsWith('co')) this.actionC(a, v); if (a[0] === 'g') this.actionG(a, v); if (a === 'raz') { if (!this.sur) { this.sur = true; this.menu(); } else { this.sur = false; this.r = 1; j.effaceHeros(j.actif); this.icones(true); this.classes('guerrier', 0); } }
   }
 }
-Object.assign(UI.prototype, ecrans, ecransManoir, ecransCompagnons);
+Object.assign(UI.prototype, ecrans, ecransManoir, ecransCompagnons, ecransGemmes);
