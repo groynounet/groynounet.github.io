@@ -10,11 +10,13 @@ export const uHeros = { value: new THREE.Vector3(0, 0, 10) };
 export const seg = (px, pz, c) => { const [ax, az, bx, bz, r] = c, dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz || 1; let t = ((px - ax) * dx + (pz - az) * dz) / l; t = t < 0 ? 0 : t > 1 ? 1 : t; return Math.hypot(px - ax - dx * t, pz - az - dz * t) - r; };
 
 // melange(x, z, d) renvoie les poids des quatre matières ; relief en bordure
+const min9 = (v) => Math.min(9, v);
 export function sol(z, noms, melange, talus) {
   const [x0, z0, x1, z1] = z.bornes, w = x1 - x0, h = z1 - z0, nx = Math.round(w * 1.7), nz = Math.round(h * 1.7);
   const g = new THREE.PlaneGeometry(w, h, nx, nz); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
   const p = g.attributes.position, c = new Float32Array(p.count * 4), o = [0, 0, 0, 0];
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getZ(i), d = z.sdf(x, y); p.setY(i, d > 0 ? Math.min(1, d / 5) ** 1.3 * talus * (0.8 + 0.35 * bruit(x * 0.6, y * 0.6)) : 0); melange(x, y, d, o); c.set(o, i * 4); }
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getZ(i), d = z.sdf(x, y); p.setY(i, z.vide ? (d > 0.9 ? -min9((d - 0.9) * 8) : 0) : d > 0 ? Math.min(1, d / 5) ** 1.3 * talus * (0.8 + 0.35 * bruit(x * 0.6, y * 0.6)) : 0); melange(x, y, d, o); c.set(o, i * 4); }
+  if (z.vide) { const I = g.index.array, k = []; for (let i = 0; i < I.length; i += 3) if (z.sdf(p.getX(I[i]), p.getZ(I[i])) < 2.2) k.push(I[i], I[i + 1], I[i + 2]); g.setIndex(k); }
   g.setAttribute('mel', new THREE.BufferAttribute(c, 4)); g.computeVertexNormals();
   const m = new THREE.Mesh(g, matiereSol(noms)); m.receiveShadow = true; z.g.add(m); return m;
 }
@@ -119,7 +121,7 @@ export function hall(ouvertes = {}, chap = 1) {
 export function plante(z, r, st, libre, chemins) {
   const L = {}, met = (k, o) => (L[k] = L[k] || []).push(o), [x0, z0, x1, z1] = z.bornes, pas = 2.3, choix = (a) => a[Math.floor(r() * a.length)];
   const degage = (x, y, m) => libre.every((q) => Math.hypot(q[0] - x, q[1] - y) > q[2] + m) && chemins.every((c) => seg(x, y, c) > m);
-  for (let x = x0; x < x1; x += pas) for (let y = z0; y < z1; y += pas) {
+  if (st.arbre.length) for (let x = x0; x < x1; x += pas) for (let y = z0; y < z1; y += pas) {
     const X = x + (r() - 0.5) * 1.8, Y = y + (r() - 0.5) * 1.8, d = z.sdf(X, Y); if (d < 0.7 || d > 15 || (d > 8 && r() < 0.35)) continue; const bas = z.sdf(X, Y - 3.4) < 0.2 && r() < 0.62, h = Math.min(1, d / 5) ** 1.3 * 0.9 * z.talus;
     if (bas) met(choix(r() < 0.5 ? st.roc : st.buis), { x: X, z: Y, y: h * 0.7, s: 0.8 + r() * 0.6, m: r() < 0.5, v: 0.9 + r() * 0.15 }); else met(choix(r() < st.rare ? st.nu : st.arbre), { x: X, z: Y, y: h * 0.8, s: 0.85 + r() * 0.5, m: r() < 0.5, v: 0.86 + r() * 0.2 });
   }

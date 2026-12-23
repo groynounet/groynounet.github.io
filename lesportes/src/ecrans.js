@@ -17,7 +17,7 @@ export const ecrans = {
   },
   /* --- titre et héros --- */
   titre(msg) {
-    const { H, ADM } = this.j; $('#jouer').textContent = H.intro ? 'Continuer' : 'Jouer'; $('#version').textContent = msg || `Version d’essai 4.1${ADM.on ? ' · Admin' : ''}`;
+    const { H, ADM } = this.j; $('#jouer').textContent = H.intro ? 'Continuer' : 'Jouer'; $('#version').textContent = msg || `Version d’essai 5${ADM.on ? ' · Admin' : ''}`;
     $('#heroT').innerHTML = H.classe ? `${nomClasse(H)}, niveau ${H.niv}` : ''; const b = $('#bHeros'); b.hidden = !H.classe; b.onclick = () => this.heros(true);
   },
   heros(titre) {

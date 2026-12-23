@@ -176,3 +176,40 @@ export function envers({ graine = 103 } = {}) {
   z.lumieres = [{ c: 0xff5a4a, i: 26, d: 20, p: [0, 5, z.arene.z - 6] }, { c: 0xffb060, i: 18, d: 14, p: [0, 4, -34] }, { c: 0xb06aff, i: 16, d: 13, p: [0, 3, -74] }];
   return acheve(z, o, { arbre: ['mort0', 'mort1'], nu: ['mort1'], rare: 0.3, buis: ['rose0', 'rose1'], roc: ['rocM', 'rocM1'], souche: 'rocM1', touffe: ['touffe2'], fleur: ['champ0'], bosquets: 0 }, false);
 }
+
+/* ---------- La tour : un étage par niveau, une forme et un décor par monde ---------- */
+const TOURS = {
+  foret: { sol: ['neige', 'terre', 'herbe', 'dalle'], mur: '#8a93a8', lu: '#8fdcff', fond: 0x1d2740, ciel: [0xb8ccf0, 0x3a4664, 1.2], sol2: [0xd8e8ff, 1.3], neige: 1, bi: 'neige', boss: 'cerf', am: 'foret' },
+  bourg: { sol: ['feuilles', 'terre', 'terre', 'dalle'], mur: '#a89478', lu: '#ffc070', fond: 0x2c2030, ciel: [0xd8b8a8, 0x5a4048, 1.15], sol2: [0xffc890, 1.5], neige: 3, bi: 'bourg', boss: 'veuve', am: 'bourg' },
+  marais: { sol: ['boue', 'mousse', 'boue', 'dalle'], mur: '#7a8a80', lu: '#6affc8', fond: 0x16282a, ciel: [0xa8dccc, 0x2c4a44, 1.2], sol2: [0xc8ffe0, 1.2], neige: 4, bi: 'marais', boss: 'vase', am: 'marais' },
+  citadelle: { sol: ['terre', 'dalle', 'dalle', 'marbre'], mur: '#cfc3ab', lu: '#7fe0ff', fond: 0x343048, ciel: [0xdfe4ff, 0x807060, 1.1], sol2: [0xffe8c0, 1.6], neige: 5, bi: 'citadelle', boss: 'batisseur', am: 'citadelle' },
+};
+const FORMES = [
+  [[0, 0, 0, 0, 7], [0, -6, 0, -10, 6], [0, -21, 0, -21, 14]], [[0, 0, 0, 0, 7], [0, -8, 0, -30, 7], [-10, -18, 10, -18, 7.5]],
+  [[0, 0, 0, 0, 7], [0, -6, -9, -14, 6], [-9, -14, -9, -26, 7.5], [-9, -26, 9, -30, 7], [9, -30, 9, -14, 7.5], [9, -14, 0, -6, 6]], [[0, 0, 0, 0, 7], [0, -8, 0, -12, 6], [-8, -20, -8, -20, 9], [8, -28, 8, -28, 9], [-8, -20, 8, -28, 7]],
+];
+export function tourMonde({ graine = 1, porte = 'citadelle', etage = 1, haut = false } = {}) {
+  const T = TOURS[porte], r0g = hasard(graine * 31 + etage * 101), f = haut ? [[0, 0, 0, 0, 7], [0, -6, 0, -12, 6], [0, -25, 0, -25, 16.5]] : FORMES[(Math.floor(r0g() * 4) + etage) % 4], b = Math.min(...f.map((c) => Math.min(c[1], c[3]) - c[4]));
+  const o = { miroir: true, bornes: [-34, b - 8, 34, 14], discs: f, voies: [[0, 4, 0, b + 8, 0]], arene: haut ? { x: 0, z: -25, r: 15 } : { x: 0, z: -20, r: 12 }, pierre: T.mur, lueur: T.lu, nomBoss: '', lv: 2, talus: -3 };
+  const z = ouvre('tour', haut ? 'Le sommet de la tour' : `La tour, étage ${etage}`, graine + etage * 17, o), { r } = z; z.boss = T.boss; z.biome = T.bi; z.depart = { x: 0, z: 2 };
+  Object.assign(z, { fond: T.fond, brume: [22, 54], ciel: T.ciel, lampe: 0.9, soleil: [T.sol2[0], T.sol2[1], [-6, 13, 5]], neige: T.neige, ambiance: T.am }); z.herbe = () => -2; z.vide = true;
+  sol(z, T.sol, (x, y, d, q) => { const c = lisse(-3.4, -1.6, d), n = 0.5 + 0.5 * bruit(x * 0.35, y * 0.35); q[3] = 1 - c; q[2] = 0; q[1] = c * n; q[0] = c * (1 - n); }, z.talus);
+  const dec = (z.dec = matiere({ rim: new THREE.Color(T.lu).getHex(), rimF: 0.16, gr: 0.75, ech: 0.55 })), L = [], pl = [], met = (M, x, y, a, rr) => { if (z.sdf(x, y) > -rr - 0.4 || hypot(x, y) < 5 || pl.some((p) => hypot(p[0] - x, p[1] - y) < p[2] + rr + 2.2)) return false; L.push(...tourne(M, x, y, a)); z.bloque(x, y, rr); z.libre.push([x, y, rr + 1.2]); pl.push([x, y, rr]); return true; };
+  // garde-corps : piliers et torches le long du bord
+  for (let i = 0, n = 0; i < 400 && n < 26; i++) { const x = (r() - 0.5) * 60, y = b + r() * (12 - b), d = z.sdf(x, y); if (d < -0.1 || d > 0.7 || pl.some((p) => hypot(p[0] - x, p[1] - y) < 3.4)) continue; pl.push([x, y, 0.8]); n++; const h = 1.4 + r() * 2.6; L.push(...colonne(x, y, h, T.mur, r() < 0.6)); z.bloque(x, y, 0.8); if (n % 3 === 0) L.push(P(cris(), T.lu, [x, h + 1.0, y], [0, r() * 6, 0], [0.16, 0.32, 0.16], 1.8)); }
+  if (!haut) { const nb = 3 + Math.floor(r() * 3); for (let i = 0, n = 0; i < 160 && n < nb; i++) { const x = (r() - 0.5) * 34, y = -6 + r() * (b + 10), k = Math.floor(r() * 3); if (met(k === 0 ? biblio(2.2, i % 5) : k === 1 ? statue(0, 0, 0) : colonne(0, 0, 1.3 + r() * 1.2, T.mur, true), x, y, (r() - 0.5) * 0.9, k === 2 ? 0.9 : k === 1 ? 1.15 : 1.5)) n++; } }
+  // tapis, médaillon et flaques de lumière
+  const TA = { neige: '#3c5a8a', bourg: '#7a2f3a', marais: '#2f6a5a', citadelle: '#4a3c78' }[T.bi], cx = haut ? 0 : f[f.length - 1][0], cy = haut ? -25 : (f[f.length - 1][1] + f[f.length - 1][3]) / 2, R2 = haut ? 9 : 4.6;
+  L.push(P(cyl(1, 1, 40), TA, [0, 0.015, 0], r0, [3.4, 0.03, 3.4]), P(tore(0.03), '#d0a850', [0, 0.03, 0], [PI / 2, 0, 0], [3.1, 3.1, 1]), P(cyl(1, 1, 48), TA, [cx, 0.02, cy], r0, [R2, 0.04, R2]), P(tore(0.02), '#d0a850', [cx, 0.04, cy], [PI / 2, 0, 0], [R2 * 0.93, R2 * 0.93, 1]), P(tore(0.03), T.lu, [cx, 0.045, cy], [PI / 2, 0, 0], [R2 * 0.55, R2 * 0.55, 1], 0.4));
+  for (let i = 0; i < 8; i++) { const a = i * 0.785; L.push(P(cris(), i % 2 ? '#d0a850' : T.lu, [cx + cos(a) * R2 * 0.74, 0.05, cy + sin(a) * R2 * 0.74], [0, -a, 0], [R2 * 0.13, 0.02, R2 * 0.05], i % 2 ? 0.2 : 0.4)); }
+  // muret continu au bord du vide
+  for (let x = -30; x <= 30; x += 0.9) for (let y = b - 3; y <= 9; y += 0.9) { const d = z.sdf(x, y); if (d < 0.15 || d > 0.95) continue; const e = 0.2, gx = z.sdf(x + e, y) - z.sdf(x - e, y), gy = z.sdf(x, y + e) - z.sdf(x, y - e); L.push(P(boite(), r() < 0.5 ? T.mur : '#5c5868', [x, 0.28 + r() * 0.1, y], [0, Math.atan2(gx, gy), 0], [1.15, 0.6 + r() * 0.35, 0.55])); }
+  z.g.add(maille(L, dec));
+  for (let i = 0; i < 9; i++) { const a = i * 0.698, X = cos(a) * 27, Y = b / 2 + sin(a) * (-b / 2 + 14); if (z.sdf(X, Y) < 4) continue; const g = maille([P(roc(), T.mur, [0, 0, 0], [i, i * 2, 0], [1.6 + (i % 3), 1.3, 1.7]), ...(i % 2 ? cadre(T.mur, 1.6, 3).map((p) => ({ ...p, p: [p.p[0], p.p[1] + 0.9, p.p[2]] })) : [P(cris(), T.lu, [0, 1.9, 0], r0, [0.5, 0.95, 0.5], 1.3)])], dec); g.position.set(X, -2, Y); z.g.add(g); z.anims.push((t) => { g.position.y = -2 + sin(t * 0.5 + i) * 0.8; g.rotation.y = t * 0.08 + i; }); }
+  // sortie au fond, ennemis répartis
+  let s = [0, -18], sm = 9e9; for (let x = -14; x <= 14; x += 2) for (let y = b; y < -8; y += 1) if (z.sdf(x, y) < -2.6 && y < sm && !z.obst.some((q) => hypot(q.x - x, q.z - y) < q.r + 1.8)) { sm = y; s = [x, y]; } z.sortieT = { x: s[0], z: s[1] }; z.libre.push([s[0], s[1], 3]);
+  if (!haut) { const E = { neige: ['loup', 'ecorce', 'sylphe', 'golem'], bourg: ['epouvantail', 'corbeau', 'loup', 'garde'], marais: ['crapaud', 'garde', 'ecorce', 'golem'], citadelle: ['garde', 'sylphe', 'corbeau', 'golem'] }[T.bi], n = 6 + etage; for (let i = 0, k = 0; i < 300 && k < n; i++) { const x = (r() - 0.5) * 34, y = -8 + r() * (b + 10); if (z.sdf(x, y) > -1.4 || z.obst.some((q) => hypot(q.x - x, q.z - y) < q.r + 0.9)) continue; z.apparitions.push({ t: E[k % 7 === 6 ? 3 : Math.floor(r() * 3)], x, z: y, elite: k === 0 && etage > 1 }); k++; } }
+  z.lumieres = [{ c: new THREE.Color(T.lu).getHex(), i: 22, d: 18, p: [0, 5, z.arene.z] }, { c: 0xffc070, i: 12, d: 12, p: [0, 4, -4] }];
+  plante(z, r, { arbre: [], nu: [], rare: 0, buis: [], roc: ['rocM1'], souche: 'rocM1', touffe: ['touffe2'], fleur: ['champ0'], bosquets: 0 }, z.libre, z.voies.map((c) => [c[0], c[1], c[2], c[3], 2])); ombres(z); return z;
+}
+export function autelPacte() { return maille([P(cyl(1.0, 1.25, 9), '#3a2c3a', [0, 0.25, 0], r0, [1, 0.5, 1]), P(cyl(0.6, 0.8, 9), '#4a3644', [0, 0.85, 0], r0, [1, 0.8, 1]), P(cyl(0.95, 0.6, 9), '#5a4250', [0, 1.35, 0], r0, [1, 0.25, 1]), P(cris(), '#ff4a5a', [0, 2.05, 0], r0, [0.28, 0.5, 0.28], 1.8), ...[0, 1, 2, 3].flatMap((i) => { const a = i * 1.571 + 0.785; return [P(cone(5), '#3a2c3a', [cos(a) * 0.85, 1.75, sin(a) * 0.85], [sin(a) * -0.35, 0, cos(a) * 0.35], [0.13, 1.1, 0.13]), P(boule(7), '#ff7a5a', [cos(a) * 1.05, 0.62, sin(a) * 1.05], r0, [0.08, 0.13, 0.08], 2)]; })], matiere({ rim: 0xff6a7a, rimF: 0.35, gr: 0.7, ech: 0.8 })); }
