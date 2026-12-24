@@ -1671,7 +1671,7 @@ const OPP = {u:'d', d:'u', l:'r', r:'l'};
 
 
 // ===== donnees.js =====
-const VERSION = 'Essai 6';
+const VERSION = 'Essai 6.1';
 const BUILD_SIZE = {house:[4,3], shop:[4,3], tour:[6,4]};
 // ---------- objets ----------
 const ITEMS = {
@@ -3776,10 +3776,10 @@ function peintCarte(T){
   } finally { M = M0; }
 }
 // cartes illustrées : l'image, et le passage des cases du jeu aux pixels de l'image (calé sur les maisons et les chemins)
-const PEINTES = {v:0,e:1}, CX = [[0,0],[5,5.3],[14,14.3],[22,21.85],[32,31.4],[38,37.15],[41.5,41],[46,46]], CY = [[0,0],[15,14.9],[18.5,18],[24.5,23.9],[28.6,27.7],[38,38]];
+const PEINTES = {v:0,e:1,c:2,s:2,m:2,n:2,a:2,t:2,ic:2,is:2,im:2,in:2,ia:2,it:2}, CX = [[0,0],[5,5.3],[14,14.3],[22,21.85],[32,31.4],[38,37.15],[41.5,41],[46,46]], CY = [[0,0],[15,14.9],[18.5,18],[24.5,23.9],[28.6,27.7],[38,38]];
 const caleC = (l,v) => { for (let i=1;i<l.length;i++) if (v <= l[i][0]){ const a = l[i-1], b = l[i]; return a[1]+(v-a[0])/(b[0]-a[0])*(b[1]-a[1]); } return v; };
-const surCarte = (id,x,y) => !(id in PEINTES) ? [x,y] : [PEINTES[id] ? 46-caleC(CX,46-x) : caleC(CX,x),caleC(CY,y)];
-async function imageCarte(T,id){ const i = new Image(); i.src = 'img/carte_'+id+'.webp?1'; try { await i.decode(); } catch(_){ return null; } const cv = mkCanvas(T.w*KC,T.h*KC), c = cv.getContext('2d'), W = cv.width, H = cv.height; c.imageSmoothingQuality = 'high'; c.drawImage(i,0,0,W,H); c.strokeStyle = '#d8ac60'; c.lineWidth = 3; c.strokeRect(12,12,W-24,H-24); c.strokeStyle = 'rgba(216,172,96,.4)'; c.lineWidth = 2; c.strokeRect(20,20,W-40,H-40); return cv; }
+const surCarte = (id,x,y) => !(PEINTES[id] < 2) ? [x,y] : [PEINTES[id] ? 46-caleC(CX,46-x) : caleC(CX,x),caleC(CY,y)];
+async function imageCarte(T,id){ const i = new Image(); i.src = 'img/carte_'+id+'.webp?1'; try { await i.decode(); } catch(_){ return null; } const cv = mkCanvas(T.w*KC,T.h*KC), c = cv.getContext('2d'), W = cv.width, H = cv.height; c.imageSmoothingQuality = 'high'; c.drawImage(i,0,0,W,H); if (id === 'n'){ const b = MAPS.n.rows(0); T.rows.forEach((l,y) => [...l].forEach((q,x) => { const e = q === '~', f = b[y][x] === '~'; if (e === f) return; const X = (x+.5)*KC, Y = (y+.5)*KC, g = c.createRadialGradient(X,Y,2,X,Y,KC*.86); const o = e ? '14,86,84' : '206,190,140'; g.addColorStop(0,`rgba(${o},.95)`); g.addColorStop(.6,`rgba(${o},.85)`); g.addColorStop(1,`rgba(${o},0)`); c.fillStyle = g; c.fillRect(X-KC,Y-KC,KC*2,KC*2); })); } c.strokeStyle = '#d8ac60'; c.lineWidth = 3; c.strokeRect(12,12,W-24,H-24); c.strokeStyle = 'rgba(216,172,96,.4)'; c.lineWidth = 2; c.strokeRect(20,20,W-40,H-40); return cv; }
 async function ecranCarte(){
   const id = M.id.split('@')[0], T = M.interior ? buildMap(id) : M; await chargeMap(id); await charge(T.objs.filter(o => o.k === 'tree').slice(0,60).map(o => { const m = M; M = T; const k = arbreDec(o); M = m; return k && DEC[k] ? IDEC[decNom(k)] : null; }));
   const el = panel(`<div class="ptitle">${T.name}</div><div class="cvue"><canvas></canvas></div><div class="cleg"><i class="ct"></i>toi <i class="co"></i>objectif <i class="cm"></i>miroir <i class="cc"></i>coffre <span>glisse pour explorer</span></div>`,'cartep'), v = el.querySelector('.cvue'), cv = el.querySelector('canvas'), ill = id in PEINTES ? await imageCarte(T,id) : null, fond = ill || peintCarte(T), pos = (x,y) => ill ? surCarte(id,x,y) : [x,y], c = cv.getContext('2d'); cv.width = fond.width; cv.height = fond.height;
