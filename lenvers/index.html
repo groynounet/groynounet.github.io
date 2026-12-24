@@ -480,6 +480,7 @@ html,body,body[data-theme]{background:#0d0a10!important}
 #dialog:not(.pensee){background:linear-gradient(#f7ecd6,#e6d4b0)}#dialog .arrow{color:#8c1f30}
 .namee,.namee .ptitle{color:#f3e8d4}#nameIn{background:#1a111e!important;color:#fff3dc!important;border:1px solid #a8834a!important}#nameOk{background:linear-gradient(145deg,#5a3470,#2c1838)!important;color:#ffe9bc!important;border:1px solid #d8ac60!important}
 .boutp .menu.plist .mi{flex-shrink:0;padding-top:calc(var(--u)*2.5)!important;padding-bottom:calc(var(--u)*2.5)!important}
+.menu .mi::before,.menu .mi.sel::before{content:none!important;display:none!important}.menu:not(.plist) .mi{padding-left:calc(var(--u)*5)!important}
 
 </style>
 </head>
@@ -1662,7 +1663,7 @@ const OPP = {u:'d', d:'u', l:'r', r:'l'};
 
 
 // ===== donnees.js =====
-const VERSION = 'Essai 5';
+const VERSION = 'Essai 5.1';
 const BUILD_SIZE = {house:[4,3], shop:[4,3], tour:[6,4]};
 // ---------- objets ----------
 const ITEMS = {
