@@ -4542,7 +4542,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '109 · 25 déc.';
+const GAME_VERSION = '110 · 25 déc.';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
@@ -9658,7 +9658,7 @@ extraNpcs = function(m){
 };
 const _talkHookVecu = talkHook;
 talkHook = async function(n){
-  if (n.look === 'fresque'){ await fresqueTalk(n.fresque); return true; }
+  if (n.look === 'fresque' && n.fresque !== undefined){ await fresqueTalk(n.fresque); return true; }  // les fresques du Prisme (quête d'Iris) ont leur propre onTalk
   if (n.look === 'sanctuaire'){ await sanctuaryTalk(); return true; }
   if (n.look === 'stele'){ await steleTalk(); return true; }
   if (n.look === 'apparition'){ await apparitionTalk(n); return true; }
