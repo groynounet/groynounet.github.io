@@ -1711,7 +1711,7 @@ const OPP = {u:'d', d:'u', l:'r', r:'l'};
 
 
 // ===== donnees.js =====
-const VERSION = 'Essai 11';
+const VERSION = 'Essai 11.1';
 const BUILD_SIZE = {house:[4,3], shop:[4,3], tour:[6,4]};
 // ---------- objets ----------
 const ITEMS = {
@@ -4444,7 +4444,7 @@ MANTEAUX.forEach(([n,x,y,t],i) => { const [a,b] = placeLibre('v',x,y); ajoute('v
 // ---------- effets : prix, force des créatures ----------
 const env6De = k => ((S.env6||{})[k]||{}).fait||0, remise = () => M && !enEnvers() && repEndroit(regDe(M.id)) && env6De(regDe(M.id)) === 2 ? .85 : 1;
 { const f = marchand; marchand = function(l, dit){ const r = remise(); return f(r < 1 ? l.map(([k,p,...q]) => [k,Math.round(p*r),...q]) : l,r < 1 && dit ? [].concat(dit,"On te fait un prix : ici, on se souvient de ce que tu as dénoué.") : dit); }; }
-{ const f = runBattle; runBattle = async function(id, cfg){ cfg = cfg||{}; const k = M && regDe(M.id), l0 = S.libres||0, b0 = S.brises||0; if (k && repEndroit(k) && !enEnvers() && env6De(k) === 1 && !ENNEMIS[id].boss) cfg = Object.assign({doux:.82},cfg); const r = await f(id,cfg);
+{ const f = runBattle; runBattle = async function(id, cfg){ cfg = cfg||{}; if (S.sansMq) await rendMasques(); if (!Object.keys(S.masques).length){ S.masques.loup = {xp:0}; S.porte = 'loup'; } const k = M && regDe(M.id), l0 = S.libres||0, b0 = S.brises||0; if (k && repEndroit(k) && !enEnvers() && env6De(k) === 1 && !ENNEMIS[id].boss) cfg = Object.assign({doux:.82},cfg); const r = await f(id,cfg);
     if (r === 'win' && ENNEMIS[id].fils && !ENNEMIS[id].boss) S.brises = b0+1; if (!cfg.tuto && S.q >= 8){ if (!l0 && (S.libres||0) >= 1 && !(S.repVu||{}).libres) await repercute('libres'); if (b0 < 3 && (S.brises||0) >= 3) await repercute('brises'); } return r; }; }
 // ---------- ce que l'envers a changé quand on y entre ----------
 const ENTREE_REP = {s:() => ({1:["L'ombre marche loin derrière, aujourd'hui. On dirait qu'une main la retient par le col."],2:["L'ombre marche tout près. Elle boite, du côté du cœur."]})[FR().s_mere],n:() => ({1:["L'eau pèse lourd. Quelqu'un a coupé la corde qui tenait ce village près de la surface.","Soupir : Oh. C'était nous, je crois."],2:["Une corde traverse tout le village. Des bulles montent le long. C'est celle que tu n'as pas coupée."],3:["Le sol se balance, très doucement. En haut, au même moment, quelqu'un d'autre se balance aussi."]})[FR().n_corde],a:() => ({1:["Un feu brûle au bord d'une île. L'herbe repousse plus vite, autour.","Braise : Ne me regarde pas comme ça, trésor. Il fait froid, c'est tout."],2:["Des empreintes de pieds nus, partout. Elles dansent."],4:["Un feu brûle au bord d'une île. À côté, des empreintes de pieds nus.","Braise : Je m'entraîne, trésor. Pour plus tard."],3:["Il fait chaud, près d'une petite cage vide. Tu ne sais pas pourquoi tu marches plus vite."]})[FR().a_braise]};
