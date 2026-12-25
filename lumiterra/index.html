@@ -4043,10 +4043,47 @@ function pastePanel(title, note){
     const h = k => { if (k==='B') done(null); }; pushHandler(h);
   });
 }
+async function adminSendItems(){
+  const keys = Object.keys(ITEMS), cart = {};
+  while (true){
+    const list = Object.keys(cart).map(k => `${ITEMS[k].n} ×${cart[k]}`);
+    const el = panel(`<div class="ptitle">Colis à envoyer</div><div class="bdesc">${list.length ? list.join(', ') : 'Vide : choisis un objet puis sa quantité.'}</div>`, 'bag');
+    const desc = el.querySelector('.bdesc');
+    const head = [{label:'✔ Créer le code du colis', right: list.length ? list.length + ' objet' + (list.length > 1 ? 's' : '') : ''}, {label:'Vider le colis'}];
+    const i = await menu(head.concat(keys.map(k => ({label:ITEMS[k].n, right: cart[k] ? '×'+cart[k] : ''}))), {cls:'blist', parent:el, onFocus:s => { if (s >= 2) desc.textContent = ITEMS[keys[s-2]].d; }});
+    el.remove();
+    if (i < 0) return;
+    if (i === 1){ Object.keys(cart).forEach(k => delete cart[k]); continue; }
+    if (i === 0){
+      if (!list.length){ await say('Le colis est vide.'); continue; }
+      const code = encodeCode({k:'items', from:S.name, items:cart, uid:Date.now().toString(36)+Math.random().toString(36).slice(2,7)});
+      await codePanel('Code du colis', code, 'Envoie ce code. La personne le colle dans Échanges → « Recevoir (créature ou objets) ». Tes propres objets ne changent pas. Un colis ne peut être reçu qu\'une fois par partie.');
+      return;
+    }
+    const k = keys[i-2];
+    const v = await numberInput(`Quantité de ${ITEMS[k].n} à envoyer`, cart[k] || 1, 0, 999);
+    if (v === null) continue;
+    if (v > 0) cart[k] = v; else delete cart[k];
+  }
+}
+async function receiveItems(d){
+  S.receivedUids = S.receivedUids || [];
+  if (!d.uid || typeof d.items !== 'object' || !d.items){ await say('Ce code n\'est pas valide.'); return; }
+  if (S.receivedUids.includes(d.uid)){ await say('Tu as déjà reçu ce colis.'); return; }
+  const got = [];
+  for (const [k, q] of Object.entries(d.items)){ const n = Math.max(0, Math.min(999, q|0)); if (ITEMS[k] && n > 0){ S.bag[k] = Math.min(999, (S.bag[k]||0) + n); got.push(`${ITEMS[k].n} ×${n}`); } }
+  if (!got.length){ await say('Ce colis contient des objets inconnus : il vient peut-être d\'une version plus récente du jeu.'); return; }
+  S.receivedUids.push(d.uid);
+  const fl = $('#flash'); fl.style.opacity = 0.8; await wait(150); fl.style.opacity = 0;
+  await say([`${d.from || 'Un proche'} t'envoie un colis !`, `Tu reçois : ${got.join(', ')}.`, 'Les objets sont rangés dans ton sac.']);
+  saveGame();
+}
 async function exchangeMenu(){
   while (true){
-    const c = await menu(['Envoyer une créature','Recevoir une créature','Partager mon équipe (défi)','Affronter une équipe partagée','Retour'], {cls:'side', title:'Échanges en famille'});
+    const adm = ADMIN_ALLOWED && ADMIN_OK;
+    const c = await menu(['Envoyer une créature','Recevoir (créature ou objets)','Partager mon équipe (défi)','Affronter une équipe partagée','Retour'].concat(adm ? ['Envoyer des objets (Admin)'] : []), {cls:'side', title:'Échanges en famille'});
     if (c < 0 || c === 4) return;
+    if (c === 5 && adm){ await adminSendItems(); continue; }
     if (c === 0){
       if (S.party.length <= 1){ await say('Tu dois garder au moins une créature.'); continue; }
       const i = await partyScreen({title:'Envoyer quelle créature ?'}); if (i < 0) continue;
@@ -4059,6 +4096,7 @@ async function exchangeMenu(){
     if (c === 1){
       const txt = await pastePanel('Recevoir une créature', 'Colle le code reçu d\'un proche.'); if (!txt) continue;
       const d = decodeCode(txt);
+      if (d && d.k === 'items'){ await receiveItems(d); continue; }
       if (!d || d.k !== 'mon'){ await say('Ce code n\'est pas valide.'); continue; }
       S.receivedUids = S.receivedUids || [];
       if (d.m.uid && S.receivedUids.includes(d.m.uid)){ await say('Tu as déjà reçu cette créature.'); continue; }
@@ -4504,7 +4542,7 @@ function sparkleFx(side){
     c.beginPath(); for (let j=0;j<8;j++){ const rr = j%2 ? sz*0.25 : sz; const aa = j/8*Math.PI*2; c.lineTo(Math.cos(aa)*rr, Math.sin(aa)*rr); } c.closePath(); c.fill(); }}); }
 }
 
-const GAME_VERSION = '108 · 16 déc. 01:10';
+const GAME_VERSION = '109 · 25 déc.';
 // ====================== PRISMONDE — MOTEUR ======================
 let VW = 240, VH = 176; const SCALE = R;
 const cvs = document.getElementById('game');
