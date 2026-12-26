@@ -33,11 +33,13 @@ export const STORM = { r:230, speed:9, path:[[300,-100],[620,250],[980,560],[500
 export const GOODS = {
   bois:  { name:'Bois d’œuvre', mass:1.0 },
   sel:   { name:'Sel', mass:.8 },
-  bronze:{ name:'Bronze', mass:1.6 }
+  bronze:{ name:'Bronze', mass:1.6 },
+  toile: { name:'Toile', mass:.5 },
+  vivres:{ name:'Vivres', mass:.7 }
 };
 export const MARKET = { // prix de base ; null = non traité dans ce port
-  havre:{ bois:8,  sel:23, bronze:null },
-  ambre:{ bois:18, sel:12, bronze:40 }
+  havre:{ bois:8,  sel:23, bronze:null, toile:null, vivres:null },
+  ambre:{ bois:18, sel:12, bronze:40, toile:34, vivres:11 }
 };
 export const SPREAD = .86; // part du prix affiché versée au joueur quand il vend
 
@@ -54,6 +56,10 @@ export const PARTS = {
   pont:{ label:'Pont', options:{
     cale:  { name:'Grande cale', cost:{}, mass:1, hold:12, text:'Panneau de charge et mât de levage : douze caisses.' },
     cloche:{ name:'Cloche de plongée', cost:{ ecus:60, bois:2, bronze:3 }, mass:4, hold:5, dive:true, text:'Une cloche de bronze et son bossoir. Ouvre les fonds marins, prend la place de la cale.' } } },
+  equip:{ label:'Équipement', options:{
+    rien:    { name:'Rien de particulier', cost:{}, mass:0, text:'Un coffre vide, un navire léger.' },
+    tempete: { name:'Voiles de gros temps', cost:{ toile:4, ecus:20 }, needs:'voilerie', mass:1, stormproof:true, sailK:.95, text:'Toute la toile dans le grain, sans dommage. Un peu lourdes par beau temps.' },
+    doublage:{ name:'Doublage de bronze', cost:{ bronze:3, ecus:40 }, needs:'cale', mass:3, hit:.3, text:'Les talonnages coûtent trois fois moins cher. Alourdit la coque.' } } },
   proue:{ label:'Proue', options:{
     nue:   { name:'Proue nue', cost:{}, mass:0, text:'Un simple beaupré.' },
     aiguille:{ name:'Aiguille de la Fracture', cost:null, mass:1, invert:true, text:'Un éclat tiède venu de l’autre côté. Retourne le courant autour du navire.' } } }
@@ -70,6 +76,7 @@ export const DIVE = { air:4, rooms:{
 export const LEAGUE_NEEDLE_PRICE = 180;
 
 export const QUESTS = {
+  commerce:{ title:'Premier chargement', text:'Achetez du bois à Havre-Sillage et vendez-le à Port-Ambre, à l’est. On accoste avec le bouton rouge, près du ponton.', goal:'ambre' },
   depart: { title:'Rejoindre la balise', text:'Une balise signale une épave au sud de l’Île Muette, au nord-est. Mettez toute la toile : le vent vous y porte.', goal:'epave' },
   bronze: { title:'Obtenir une cloche de plongée', text:'Le chantier de Havre-Sillage peut la fondre : 3 bronze, 2 bois, 60 écus. Achetez le bronze à Port-Ambre, ou arrachez-le à la carcasse des Brisants avec un fond plat.', goal:'havre' },
   plonger:{ title:'Retourner sur l’épave', text:'La cloche est à bord. L’air est compté : vous ne visiterez pas tout.', goal:'epave' },
@@ -78,3 +85,19 @@ export const QUESTS = {
   fracture:{ title:'Approcher la Fracture', text:'Au nord, le courant repousse tout navire. L’Aiguille peut le retourner. Gardez la toile haute.', goal:'fracture' },
   fin:    { title:'Mer libre', text:'Vous avez entendu la cloche de l’autre côté. La traversée viendra avec un navire capable d’y survivre.', goal:null }
 };
+
+// Colonie. `r` : encombrement ; `jobs` : postes ; `make`/`from` : production et matière consommée (`need` par unité) ; `rate` : unités par minute et par travailleur.
+export const BUILDINGS = {
+  maison:  { name:'Maison', r:5.2, cost:{ ecus:10, bois:4 }, text:'Quatre lits. Des habitants arrivent s’il reste des vivres.' },
+  pecherie:{ name:'Pêcherie', r:5.4, cost:{ ecus:15, bois:4 }, shore:true, jobs:2, make:'vivres', rate:1.15, text:'Nourrit la colonie. Le surplus se vend à Port-Ambre.' },
+  scierie: { name:'Scierie', r:6.2, cost:{ ecus:25, bois:3 }, jobs:2, make:'bois', rate:.95, text:'Le bois ne s’achète plus : il se charge.' },
+  lin:     { name:'Champ de lin', r:7.5, cost:{ ecus:15, bois:2 }, jobs:2, make:'lin', rate:1.1, text:'Matière première de la toile.' },
+  voilerie:{ name:'Voilerie', r:5.8, cost:{ ecus:35, bois:6 }, jobs:2, make:'toile', from:'lin', need:2, rate:.4, text:'Tisse le lin. Ouvre les voiles de gros temps au chantier.' },
+  entrepot:{ name:'Entrepôt', r:6, cost:{ ecus:20, bois:6 }, text:'Agrandit le dépôt, d’autant plus qu’il est près du ponton.' },
+  guet:    { name:'Phare de guet', r:4.6, cost:{ ecus:40, bois:5 }, steep:3.6, jobs:1, text:'Suit le grain sur la carte et dévoile la mer alentour. Plus il est haut, plus il voit loin.' },
+  pilotes: { name:'Maison des pilotes', r:5.2, cost:{ ecus:45, bois:6, toile:2 }, jobs:1, text:'Le second apprend à tenir la barre sous toute la toile.' },
+  cale:    { name:'Cale sèche', r:7.5, cost:{ ecus:50, bois:8 }, shore:true, text:'Carène avec le bois du dépôt, sans payer. Ouvre le doublage de bronze.' }
+};
+export const TRADES = { pecherie:'pêche', scierie:'charpente', lin:'culture', voilerie:'tissage', guet:'guet', pilotes:'pilotage' };
+export const STAGES = [ { name:'Campement', at:0 }, { name:'Village côtier', at:7 }, { name:'Bourg maritime', at:15 }, { name:'Ville portuaire', at:26 } ];
+export const NAMES = ['Aubin','Ysaline','Gaspard','Enora','Lubin','Perrine','Malo','Isaure','Ronan','Clervie','Anselme','Nolwenn','Hippolyte','Azélie','Goulven','Philomène','Titouan','Églantine','Mériadec','Apolline','Elouan','Rosalie','Armel','Violaine','Judicaël','Sidonie','Briac','Honorine'];

@@ -44,7 +44,7 @@ export class Bag{constructor(){this.b={}}
 export const box=(w,h,d)=>new T.BoxGeometry(w,h,d), cyl=(a,b,h,n=10,open=false)=>new T.CylinderGeometry(a,b,h,n,1,open);
 export function rod(bag,mat,a,b,r1,r2=r1,o={}){const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),g=cyl(r2,r1,d.length(),o.n||6);const e=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()));const m=A.add(B).multiplyScalar(.5);bag.add(mat,g,{p:m.toArray(),r:[e.x,e.y,e.z],...o})}
 export function lathe(pts,n=16){return new T.LatheGeometry(pts.map(p=>new T.Vector2(...p)),n)}
-export function lumpy(seed,amp=.35,det=2){const g=new T.IcosahedronGeometry(1,det),P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),k=1+amp*2*(noise(x*1.7+9+y*1.3,z*1.7+y*1.9+9,seed)-.5)+amp*.7*(noise(x*4+y*3+20,z*4-y*2+20,seed+3)-.5);P.setXYZ(i,x*k,y*k,z*k)}g.computeVertexNormals();return g}
+export function lumpy(seed,amp=.35,det=2){const g=new T.IcosahedronGeometry(1,det),P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),k=1+amp*2*(noise(x*1.7+9+y*1.3,z*1.7+y*1.9+9,seed)-.5)+amp*.7*(noise(x*4+y*3+20,z*4-y*2+20,seed+3)-.5);P.setXYZ(i,x*k,y*k,z*k)}g.computeVertexNormals();const N=g.attributes.normal,v=new T.Vector3(),q=new T.Vector3();for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).normalize();q.fromBufferAttribute(N,i).multiplyScalar(.28).addScaledVector(v,.72).normalize();N.setXYZ(i,q.x,q.y,q.z)}return g}
 export const SKY=`uniform vec3 uSun,uSunC,uZen,uHor;
 vec3 skyCol(vec3 d){float y=max(d.y,0.);vec3 c=mix(uHor,uZen,pow(smoothstep(0.,.62,y),.62));float s=max(dot(d,uSun),0.);return c+uSunC*(pow(s,6.)*.10+pow(s,48.)*.22);}
 `;
