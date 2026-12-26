@@ -1,4 +1,5 @@
 // SILLAGE — données du jeu (aucune logique ici). Ajouter une île, une pièce ou une marchandise se fait dans ce fichier.
+export const VERSION='0.2.1';
 export const WORLD = { half: 1500, fractureZ: -1250, repelFrom: -900, dayLength: 480, revealRadius: 270 };
 
 export const ISLES = [

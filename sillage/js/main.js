@@ -4,7 +4,7 @@ import { buildOcean, buildSky, buildFracture, buildWind, buildRain } from './oce
 import { buildShip } from './ship.js';
 import { buildIsles } from './isles.js';
 import { buildDive } from './dive.js';
-import { BUILDINGS, STAGES, WORLD, ISLES, SITES, DIVE, QUESTS, PARTS } from './data.js';
+import { VERSION, BUILDINGS, STAGES, WORLD, ISLES, SITES, DIVE, QUESTS, PARTS } from './data.js';
 import { ground, waveY, berth, clamp, lerp, smooth, wrapA } from './world.js';
 import { buildColony } from './colony.js';
 import * as S from './sim.js';import * as A from './audio.js';
@@ -55,7 +55,7 @@ $('build').onclick=async e=>{const b=e.target.closest('button');if(!b||b.disable
   const now=C1.stage(s.col);if(now>was){A.bell(392);A.bell(523,.12,3);toast(`Havre-Sillage devient : ${STAGES[now].name}.`)}bui()};
 function camera(dt,rt){if(mode==='build'){const p=.86,h=Math.cos(p)*BC.d,y=Math.max(0,ground(BC.x,BC.z)),off=W<Ht?.16:.08,ox=Math.sin(BC.yaw)*BC.d*off,oz=-Math.cos(BC.yaw)*BC.d*off,L=new T.Vector3(BC.x-ox,y,BC.z-oz),P=new T.Vector3(L.x-Math.sin(BC.yaw)*h,y+Math.sin(p)*BC.d,L.z+Math.cos(BC.yaw)*h);P.y=Math.max(P.y,ground(P.x,P.z)+12);const k=1-Math.exp(-dt*9);if(C.pos.distanceTo(P)>420){C.pos.copy(P);C.look.copy(L)}C.pos.lerp(P,k);C.look.lerp(L,k);cam.position.copy(C.pos);cam.lookAt(C.look);return}
 const por=W<Ht;let yaw,pitch=C.pitch,dist=C.dist*(por?1.12:1),ty=por?6.5:7,ox=0;
-  if(mode==='title'){yaw=-.72+Math.sin(rt*.05)*.25;pitch=.055;dist=por?46:37;ty=por?8:8.5}
+  if(mode==='title'){yaw=-.72+Math.sin(rt*.05)*.25;pitch=.055;dist=por?46:37;ty=por?8:8.5;if(!por&&Ht<520){ox=-11;dist=41}}
   else if(mode==='port'){C.uy+=dt*.05;yaw=s.h+2.45+C.yaw-.5+Math.sin(C.uy)*.35;pitch=Math.max(C.pitch,.16);dist=Math.min(C.dist,por?52:40);if(por)ty=-5;else ox=9}
   else{C.h+=wrapA(s.h-C.h)*(1-Math.exp(-dt*1.6));yaw=C.h+Math.PI+C.yaw-.12}
   const lx=s.x,lz=s.z,ry=Math.sin(yaw),rz=-Math.cos(yaw),h=Math.cos(pitch)*dist;const look=new T.Vector3(lx-rz*ox*-1,ty,lz+ry*ox*-1),pos=new T.Vector3(lx+ry*h,Math.max(ty*.6,0)+4+Math.sin(pitch)*dist+(por&&mode==='port'?4:0),lz+rz*h);
@@ -111,8 +111,10 @@ const ADM=[['Ressources',{gold:'+500 écus',depot:'Remplir le dépôt',cargo:'Re
  ['Aides',{god:'Coque invincible',quick:'Navire ×3',free:'Tout gratuit',map:'Carte entière'}]];
 const QK=Object.keys(QUESTS),WN=['auto','vers le nord','vers l’est','vers le sud','vers l’ouest'];
 function admUI(){const a=s.adm||{},on={god:a.god,quick:a.quick,free:a.free,calm:a.calm,map:s.flags.allmap};$('aB').innerHTML=ADM.map(([t,o])=>`<h3>${t}</h3>${t==='Histoire'?`<p class="dim">Étape ${QK.indexOf(s.quest)+1}/${QK.length} : ${QUESTS[s.quest].title}</p>`:''}<div class="btns">${Object.keys(o).map(k=>`<button data-a="${k}" ${k in on?`aria-pressed="${!!on[k]}"`:''}>${o[k]}${k==='wind'?' : '+WN[a.wind==null?0:1+Math.round(a.wind/(Math.PI/2))]:''}</button>`).join('')}</div>`).join('')}
-const openAdm=()=>{admUI();$('menu').hidden=true;$('admin').hidden=false},unlock=()=>{adm=true;$('badm').hidden=false;try{localStorage.setItem('sillage.admin','1')}catch{}};try{if(localStorage.getItem('sillage.admin'))unlock()}catch{}
-$('mt').onclick=()=>{if(++tap>=7){tap=0;unlock();openAdm()}};$('badm').onclick=openAdm;$('ax').onclick=()=>{$('admin').hidden=true;refit();if(mode==='port')portPanel(s,tab);save()};
+const openAdm=()=>{admUI();$('menu').hidden=true;$('admin').hidden=false},unlock=()=>{adm=true;$('badm').hidden=$('madm').hidden=false;try{localStorage.setItem('sillage.admin','1')}catch{}};try{if(localStorage.getItem('sillage.admin'))unlock()}catch{}
+let tapT=0;const tap7=f=>e=>{const n=performance.now();tap=n-tapT<1500?tap+1:1;tapT=n;if(tap>=7){tap=0;unlock();f()}};
+$('mt').addEventListener('pointerdown',tap7(()=>setTimeout(openAdm,60)));document.querySelector('#title h1').addEventListener('pointerdown',tap7(()=>{if(store.get()){$('cont').onclick();setTimeout(openAdm,350)}else toast('Admin activé. Commencez une partie, puis touchez Admin.')}));
+$('madm').onclick=openAdm;$('pmenu').onclick=e=>{e.stopPropagation();$('bmenu').onclick()};$('ver').textContent='Version '+VERSION;document.querySelector('.ver').textContent='Version '+VERSION+'.';$('badm').onclick=openAdm;$('ax').onclick=()=>{$('admin').hidden=true;refit();if(mode==='port')portPanel(s,tab);save()};
 function autoTown(){const c=s.col,p=S.C.plaza(),f=s.adm.free;s.adm.free=true;for(const t of['pecherie','scierie','maison','lin','entrepot','voilerie','maison','guet','pilotes','cale','maison']){if(t!=='maison'&&c.b.some(b=>b.t===t))continue;let b=null;for(let r=6;r<230;r+=5)for(let i=0;i<30;i++){const x=p.x+Math.cos(i*.2095)*r,z=p.z+Math.sin(i*.2095)*r,q=S.C.site(c,t,x,z);if(q.ok){const v=q.eff-r*.012;if(!b||v>b.v)b={x,z,v}}}if(b)S.C.build(s,t,b.x,b.z,Math.atan2(p.x-b.x,p.z-b.z))}s.adm.free=f}
 $('admin').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const g=s.adm??={},c=s.col,go=(x,z,h=0)=>{s.docked=null;s.x=x;s.z=z;s.h=h;s.speed=0;s.mark=null;s.mate=false;C.h=h;C.init=false;colony.ghost(null);show('sail');$('admin').hidden=true;save()};
   if(a==='gold')s.ecus+=500;if(a==='heal')s.hull=100;if(a==='depot')for(const k in c.stock)c.stock[k]=S.C.cap(c);if(a==='cargo')s.cargo.bronze+=Math.max(0,S.hold(s)-S.cargoCount(s));
