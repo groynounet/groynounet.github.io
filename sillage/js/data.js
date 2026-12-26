@@ -1,5 +1,5 @@
 // SILLAGE — données du jeu (aucune logique ici). Ajouter une île, une pièce ou une marchandise se fait dans ce fichier.
-export const VERSION='0.2.2';
+export const VERSION='0.3.0';
 export const WORLD = { half: 1500, fractureZ: -1250, repelFrom: -900, dayLength: 480, revealRadius: 270 };
 
 export const ISLES = [
@@ -40,7 +40,7 @@ export const GOODS = {
 };
 export const MARKET = { // prix de base ; null = non traité dans ce port
   havre:{ bois:8,  sel:23, bronze:null, toile:null, vivres:null },
-  ambre:{ bois:18, sel:12, bronze:40, toile:34, vivres:11 }
+  ambre:{ bois:18, sel:12, bronze:28, toile:34, vivres:11 }
 };
 export const SPREAD = .86; // part du prix affiché versée au joueur quand il vend
 
@@ -56,7 +56,7 @@ export const PARTS = {
     plate: { name:'Fond plat à dérives', cost:{ ecus:40, bois:1 }, mass:1, draft:1.4, leeway:.17, turn:1.25, storm:1.3, text:'Passe sur les récifs et vire court. Glisse de travers et souffre dans le gros temps.' } } },
   pont:{ label:'Pont', options:{
     cale:  { name:'Grande cale', cost:{}, mass:1, hold:12, text:'Panneau de charge et mât de levage : douze caisses.' },
-    cloche:{ name:'Cloche de plongée', cost:{ ecus:60, bois:2, bronze:3 }, mass:4, hold:5, dive:true, text:'Une cloche de bronze et son bossoir. Ouvre les fonds marins, prend la place de la cale.' } } },
+    cloche:{ name:'Cloche de plongée', cost:{ ecus:40, bois:2, bronze:3 }, mass:4, hold:5, dive:true, text:'Une cloche de bronze et son bossoir. Ouvre les fonds marins, prend la place de la cale.' } } },
   equip:{ label:'Équipement', options:{
     rien:    { name:'Rien de particulier', cost:{}, mass:0, text:'Un coffre vide, un navire léger.' },
     tempete: { name:'Voiles de gros temps', cost:{ toile:4, ecus:20 }, needs:'voilerie', mass:1, stormproof:true, sailK:.95, text:'Toute la toile dans le grain, sans dommage. Un peu lourdes par beau temps.' },
@@ -74,12 +74,12 @@ export const DIVE = { air:4, rooms:{
     found:'Le journal du « Premier Sillage », daté d’il y a onze ans. Dernière ligne : « Nous sommes revenus. Personne ne nous attendait à la bonne époque. » Une carte des courants y est jointe : ils apparaissent désormais tous sur la vôtre.' },
   soute:  { name:'La soute', air:2, text:'Des caisses encore scellées.', loot:'tresor',
     found:'Des lingots frappés d’un sceau que la Ligue d’Ambre paie sans poser de question : 160 écus.' } } };
-export const LEAGUE_NEEDLE_PRICE = 180;
+export const LEAGUE_NEEDLE_PRICE = 120;
 
 export const QUESTS = {
   commerce:{ title:'Premier chargement', text:'Achetez du bois à Havre-Sillage et vendez-le à Port-Ambre, à l’est. On accoste avec le bouton rouge, près du ponton.', goal:'ambre' },
   depart: { title:'Rejoindre la balise', text:'Une balise signale une épave au sud de l’Île Muette, au nord-est. Mettez toute la toile : le vent vous y porte.', goal:'epave' },
-  bronze: { title:'Obtenir une cloche de plongée', text:'Le chantier de Havre-Sillage peut la fondre : 3 bronze, 2 bois, 60 écus. Achetez le bronze à Port-Ambre, ou arrachez-le à la carcasse des Brisants avec un fond plat.', goal:'havre' },
+  bronze: { title:'Fabriquer la cloche', text:'Réunissez 3 bronze, 2 bois et 40 écus, puis touchez « Fabriquer » dans l’onglet Chantier de Havre-Sillage. Le bronze s’achète à Port-Ambre, ou se récupère aux Brisants avec un fond plat.', goal:'havre' },
   plonger:{ title:'Retourner sur l’épave', text:'La cloche est à bord. L’air est compté : vous ne visiterez pas tout.', goal:'epave' },
   aiguille:{ title:'Récupérer l’Aiguille', text:'La Ligue a pillé l’étrave après votre passage. L’éclat est en vente à Port-Ambre, à prix d’ami.', goal:'ambre' },
   monter: { title:'Monter l’Aiguille en proue', text:'Le chantier de Havre-Sillage peut fixer l’éclat sur le beaupré.', goal:'havre' },
@@ -97,8 +97,13 @@ export const BUILDINGS = {
   entrepot:{ name:'Entrepôt', r:6, cost:{ ecus:20, bois:6 }, text:'Agrandit le dépôt, d’autant plus qu’il est près du ponton.' },
   guet:    { name:'Phare de guet', r:4.6, cost:{ ecus:40, bois:5 }, steep:3.6, jobs:1, text:'Suit le grain sur la carte et dévoile la mer alentour. Plus il est haut, plus il voit loin.' },
   pilotes: { name:'Maison des pilotes', r:5.2, cost:{ ecus:45, bois:6, toile:2 }, jobs:1, text:'Le second apprend à tenir la barre sous toute la toile.' },
+  comptoir:{ name:'Comptoir', r:5.8, cost:{ ecus:35, bois:8 }, jobs:1, text:'Un caboteur vend le surplus du dépôt à Port-Ambre pendant que vous naviguez.' },
   cale:    { name:'Cale sèche', r:7.5, cost:{ ecus:50, bois:8 }, shore:true, text:'Carène avec le bois du dépôt, sans payer. Ouvre le doublage de bronze.' }
 };
-export const TRADES = { pecherie:'pêche', scierie:'charpente', lin:'culture', voilerie:'tissage', guet:'guet', pilotes:'pilotage' };
+export const TRADES = { pecherie:'pêche', scierie:'charpente', lin:'culture', voilerie:'tissage', guet:'guet', pilotes:'pilotage', comptoir:'négoce' };
 export const STAGES = [ { name:'Campement', at:0 }, { name:'Village côtier', at:7 }, { name:'Bourg maritime', at:15 }, { name:'Ville portuaire', at:26 } ];
 export const NAMES = ['Aubin','Ysaline','Gaspard','Enora','Lubin','Perrine','Malo','Isaure','Ronan','Clervie','Anselme','Nolwenn','Hippolyte','Azélie','Goulven','Philomène','Titouan','Églantine','Mériadec','Apolline','Elouan','Rosalie','Armel','Violaine','Judicaël','Sidonie','Briac','Honorine'];
+
+// Caboteur : `keep` = réserve laissée au dépôt ; `load` = caisses par voyage ; `leg` = secondes par traversée ; `share` = part du prix de Port-Ambre versée à la colonie
+export const COASTER = { load:8, leg:95, share:.8, keep:{ bois:8, vivres:10, toile:4 }, goods:['toile','bois','vivres'] };
+export const ADVANCE = 40; // avance de la colonie après le sondage de l'épave
