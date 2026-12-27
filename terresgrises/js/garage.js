@@ -21,6 +21,7 @@ export const LIV = {
   givre: { n: 'Cœur de glace', p: 10, c: [0x3a8ab8, 0xd8f4ff, 0x123a5a], e: 0x1c6a90, b: .8, si: ['k_hiverr', 1, 'Abats le Roi Hiver'], l: 3 },
   lave: { n: 'Magma', p: 11, c: [0x1a1412, 0xff6a14, 0xffd040], e: 0xff5a10, si: ['k_magma', 1, 'Abats le Magmatique'], l: 3 },
   neon: { n: 'Néon de la Mégapole', p: 12, c: [0x101020, 0xff2a9a, 0x20e8ff], e: 0xffffff, need: { puce: 20, noyau: 2, batterie: 4 }, l: 3 },
+  aube: { n: 'Premier matin', p: 13, c: [0xe8704a, 0xf8d08a, 0x6fb8e0], e: 0xff9a5a, b: .6, si: ['cycle', 1, 'Commence un deuxième cycle'], l: 3 },
   galaxie: { n: 'Nuit sans cendre', p: 13, c: [0x100a2a, 0x7a2ab0, 0x2a70e0], e: 0x8a8aff, b: .4, si: ['k_souverain', 1, 'Abats le Souverain'], l: 3 },
 };
 export const PIE = {
