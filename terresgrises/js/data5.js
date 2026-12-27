@@ -61,3 +61,22 @@ export const ENSE = { 2: ['Cuir', 'Tu te déplaces 6 % plus vite.'], 3: ['Acier'
 /** pièces d'armes de la 4.9 : effet sur la fiche de l'arme */
 export const MODS = { mcanon: (d) => { d.reach *= 1.2; d.dmg *= 1.08; }, mcrosse: (d) => { d.crit = .15; }, mlourd: (d) => { d.dmg *= 1.35; d.spd *= 1.15; }, mbarb: (d) => { d.sang = 1; }, mchauf: (d) => { d.brul = .34; }, mnoyau: (d) => { d.gel = 1; }, mvamp: (d) => { d.vol = .04; } };
 Q.push({ t: 'Améliore un établi', h: 'Ouvre un établi, puis Améliorer.', k: 'etabli', n: 1 }, { t: 'Installe un labo de chimie', h: 'Verre et briques : four et taille de pierre de niveau 2.', k: 'b_chimie', n: 1 }, { t: 'Trouve 3 schémas cachés', h: 'Plans, onglet Schémas : chaque coffret est dans une zone.', k: 'schema', n: 3 }, { t: 'Installe une machine', h: 'Pompe, alambic, scierie, foreuse ou raffinerie.', k: 'machine', n: 1 }, { t: 'Trouve les 24 schémas', h: 'Quatre régions à fouiller.', k: 'schema', n: 24 });
+
+// ================= 5.0 : une seconde vie pour les pièces de véhicule et les objets de boss =================
+Object.assign(IT, {
+  scieh: { n: 'Scie à hélice', st: 1, dur: 240, slot: 'arme', dmg: 118, spd: .7, reach: 2.3, zone: 1, d: 'Une hélice de bateau sur un moteur. Fait saigner tout ce qui est devant.' },
+  lancep: { n: 'Lance de rotor', st: 1, dur: 260, slot: 'arme', dmg: 124, spd: .62, reach: 3.1, d: 'Une pale affûtée au bout d’une bielle. La plus longue allonge au corps à corps.' },
+});
+P('scieh', 'Armes', { helice: 1, moteur: 1, engren: 4, bielle: 1 }, 24, 6); P('lancep', 'Armes', { pale: 1, bielle: 2, lamet: 2, corde: 4 }, 27, 6);
+Object.assign(BT, {
+  turbog: { n: 'Groupe à turbine', need: { turbine: 1, chaudiere: 1, piston: 2, cable: 8 }, lv: 30, pt: 5, k: 'st', hp: 320, prod: 45 },
+  radarb: { n: 'Radar de défense', need: { avionique: 2, gouvernail: 1, puce: 4, cable: 4 }, lv: 26, pt: 4, k: 'st', hp: 180, conso: 4, un: 1 },
+  sirene: { n: 'Sirène de la gare', need: { sifflet: 1, chaudiere: 1, cable: 3, fusible: 1 }, lv: 28, pt: 4, k: 'st', hp: 160, un: 1, act: 1 },
+  pharef: { n: 'Phare de la ferme', need: { verriere: 1, avionique: 1, verre: 6, brique: 10 }, lv: 24, pt: 3, k: 'st', hp: 260, conso: 4 },
+  wagonc: { n: 'Wagon-coffre', need: { essieu: 2, bielle: 2, contre: 16, acier: 14 }, lv: 28, pt: 4, k: 'st', hp: 600, sol: 1, cof: 80 },
+  pneumur: { n: 'Barricade de pneus', need: { pneu: 2, roue: 1 }, lv: 8, pt: 1, k: 'st', hp: 700 },
+  vitrine: { n: 'Vitrine aux souvenirs', need: { badge: 1, insigne: 6, cle: 1, cartr: 1, verre: 6 }, lv: 22, pt: 2, k: 'st', hp: 80, sol: 1, un: 1, deco: 1, orne: 1 },
+  hamac: { n: 'Hamac', need: { voile: 2, corde: 6, treuil: 1 }, lv: 14, pt: 1, k: 'st', hp: 50, deco: 1, orne: 1 },
+});
+/** ce que rend le recycleur pour les objets qu'aucun plan ne fabrique */
+export const DEM = { roue: { ferraille: 4, cuir: 1 }, guidon: { lingot: 3, ferraille: 3 }, moteur: { engren: 3, acier: 4 }, reservoir: { lingot: 4, goudron: 1 }, pneu: { goudron: 2, charbon: 2 }, treuil: { acier: 4, engren: 1, cable: 1 }, transmission: { engren: 6, acier: 4 }, helice: { acier: 6, engren: 2 }, gouvernail: { contre: 3, lingot: 3 }, voile: { toile: 3 }, pale: { alliage: 4 }, turbine: { alliage: 8, engren: 4 }, avionique: { puce: 3, cable: 3 }, verriere: { verre: 10, alliage: 2 }, chaudiere: { acier: 12, brique: 6 }, piston: { acier: 5, engren: 1 }, bielle: { acier: 6 }, essieu: { acier: 8, engren: 1 }, sifflet: { lingot: 6, cristal: 2 }, badge: { composant: 2, cristal: 1 }, insigne: { cristal: 1 }, cartb: { composant: 1, cristal: 1 }, cartr: { composant: 2, cristal: 2 }, cle: { alliage: 4, noyau: 1 }, fusible: { givrite: 6, puce: 2 }, tresor: { cristal: 4 }, noyau: { cristal: 8, cable: 2 }, coeurg: { givrite: 10, cristal: 6 } };
