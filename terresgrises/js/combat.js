@@ -1,0 +1,25 @@
+// Effets de combat : traînée de lame, éclair de tir, taches de sang au sol
+import { T, rng } from './gfx.js';
+/** famille de l'arme : tranchant saigne, contondant assomme, perforant traverse la garde, feu brûle, balle repousse */
+export const CLS = { hachette: 'lame', machette: 'lame', sabre: 'lame', katana: 'lame', coutelas: 'lame', tronco: 'lame', pioche: 'pointe', lance: 'pointe', harpon: 'pointe', arc: 'pointe', arbalete: 'pointe', gourdin: 'choc', batte: 'choc', masse: 'choc', lanceflamme: 'feu' };
+const tacheTex = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = rng(12); g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i <= 22; i++) { const a = i / 22 * 6.283, d = 26 + r() * 14; g[i ? 'lineTo' : 'moveTo'](64 + Math.cos(a) * d, 64 + Math.sin(a) * d); } g.fill(); for (let i = 0; i < 24; i++) { const a = r() * 6.28, d = 30 + r() * 30; g.beginPath(); g.arc(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 1 + r() * 4.5, 0, 7); g.fill(); } return new T.CanvasTexture(c); };
+export function effets(sc) {
+  const NT = 70, tm = new T.MeshBasicMaterial({ map: tacheTex(), transparent: true, opacity: .7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), T2 = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), tm, NT), D = new T.Object3D(), C = new T.Color(); D.scale.setScalar(0); D.updateMatrix(); for (let i = 0; i < NT; i++) { T2.setMatrixAt(i, D.matrix); T2.setColorAt(i, C.set(0x6a0c08)); } T2.frustumCulled = false; T2.renderOrder = 1; sc.add(T2); let ti = 0; const L = [...Array(NT)].map(() => null);
+  // traînée : secteur d'anneau qui s'efface
+  const arc = (a0, a1) => { const g = new T.RingGeometry(.62, 1, 30, 4, a0, a1 - a0).rotateX(-Math.PI / 2), n = g.attributes.position.count, al = new Float32Array(n * 3), p = g.attributes.position; for (let i = 0; i < n; i++) { const a = Math.atan2(-p.getZ(i), p.getX(i)), k = Math.min(1, Math.max(0, (a - a0) / (a1 - a0))), d = Math.hypot(p.getX(i), p.getZ(i)); const v = Math.pow(k, 1.6) * (d > .98 ? 0 : d > .88 ? 1 : d > .78 ? .5 : d > .68 ? .16 : 0); al[i * 3] = al[i * 3 + 1] = al[i * 3 + 2] = v; } g.setAttribute('color', new T.BufferAttribute(al, 3)); return g; };
+  const lm = new T.MeshBasicMaterial({ color: 0xfff2d6, vertexColors: true, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }), lame = new T.Mesh(arc(.35, 2.8), lm); lame.visible = false; lame.frustumCulled = false; sc.add(lame); let lt = 0;
+  const st = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.translate(32, 32); for (let i = 0; i < 9; i++) { g.rotate(.698); const q = g.createLinearGradient(0, 0, 0, 30); q.addColorStop(0, 'rgba(255,240,200,.95)'); q.addColorStop(1, 'rgba(255,140,40,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(-5, 0); g.lineTo(0, 18 + (i % 3) * 6); g.lineTo(5, 0); g.fill(); } return new T.CanvasTexture(c); };
+  const ec = new T.Sprite(new T.SpriteMaterial({ map: st(), blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); ec.visible = false; sc.add(ec); let et = 0;
+  const on = new T.Mesh(new T.RingGeometry(.93, 1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, fog: false })); on.visible = false; sc.add(on); let ot = 0, or = 1;
+  return {
+    tache(x, z, s = .7, c = 0x6a0c08) { L[ti] = { x, z, s: s * (.8 + Math.random() * .5), t: 26, a: Math.random() * 6 }; T2.setColorAt(ti, C.set(c)); T2.instanceColor.needsUpdate = true; ti = (ti + 1) % NT; },
+    arc(x, y, z, face, r, sens = 1, fort = 0) { lame.position.set(x, y, z); lame.rotation.set(0, face - Math.PI, 0); lame.scale.set(sens * r, 1, r); lm.color.set(fort ? 0xffb45a : 0xfff2d6); lt = 1; lame.visible = true; },
+    eclair(x, y, z, s = 1) { ec.position.set(x, y, z); ec.scale.setScalar(s * (.8 + Math.random() * .5)); ec.material.rotation = Math.random() * 6; et = 1; ec.visible = true; },
+    onde(x, z, r, c = 0xffd9a0) { on.position.set(x, .08, z); on.material.color.set(c); or = r; ot = 1; on.visible = true; },
+    vide() { for (let i = 0; i < NT; i++) if (L[i]) L[i].t = 0; },
+    tick(dt) {
+      let m = 0; for (let i = 0; i < NT; i++) { const q = L[i]; if (!q) continue; q.t -= dt; const s = q.t <= 0 ? 0 : q.s * Math.min(1, (26 - q.t) * 5 + .3) * Math.min(1, q.t / 3); D.position.set(q.x, .028 + (i % 7) * .0012, q.z); D.rotation.set(0, q.a, 0); D.scale.setScalar(s); D.updateMatrix(); T2.setMatrixAt(i, D.matrix); m = 1; if (q.t <= 0) L[i] = null; } if (m) T2.instanceMatrix.needsUpdate = true;
+      if (lt > 0) { lt -= dt * 6.5; lm.opacity = Math.max(0, lt) * .7; if (lt <= 0) lame.visible = false; } if (et > 0) { et -= dt * 16; if (et <= 0) ec.visible = false; } if (ot > 0) { ot -= dt * 3.2; on.scale.setScalar(or * (1.05 - ot * .8)); on.material.opacity = Math.max(0, ot) * .55; if (ot <= 0) on.visible = false; }
+    },
+  };
+}
