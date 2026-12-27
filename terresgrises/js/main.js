@@ -1,3 +1,4 @@
+import { TRI } from './fiche.js';
 import { ENG, regi, TB } from './data2.js';
 import { monstre, gens, charge, installe, mort, pillard, T, U, MAT, merge, I, B, human, beast, icons, PROP, flame, flamMat, rng } from './gfx.js';
 import { IT, PL, BT, JOB, EN, ZO, LOOT, Q, xpFor, TAL, NOTES, CONTR, TROC, MOTO, NIV, REP, RM, ROBES, TRAITS, NOMS, CADO, SAISON, PALIER, BLIN, BUP, PNJ, TACHE, TEN, ELI, INF } from './data.js';
@@ -34,8 +35,7 @@ const give = (id, n = 1, d) => put(S.inv, cap(), { id, n, d }), take = (id, n) =
 const room = (id) => S.inv.some((a, i) => i < cap() && (!a || (a.id === id && a.n < IT[id].st)));
 function stat(k, n = 1) { S.c[k] = (S.c[k] || 0) + n; let q; while ((q = Q[S.q]) && (S.c[q.k] || 0) >= q.n) { S.q++; UI.toast('Objectif rempli : ' + q.t, 1); A.fx('fait'); xp(25 + S.q * 4); } UI.quest(); }
 function xp(n) { if (S.sai?.id !== mois()) S.sai = { id: mois(), xp: 0, got: {} }; S.sai.xp += n; S.xp += n; let up = 0; while (S.xp >= xpFor(S.lv)) { S.xp -= xpFor(S.lv); S.lv++; S.pts += 3; if (S.lv % 2 === 0) S.skp++; up = 1; } if (up) { S.hp = Math.max(S.hp, hpM()); A.fx('niveau'); UI.toast(`Niveau ${S.lv} : +3 points de plan`, 1); UI.badge(); } }
-const ORD = Object.fromEntries(Object.keys(IT).map((k, i) => [k, i + (IT[k].slot ? (IT[k].slot === 'arme' ? 0 : 200) : IT[k].eat ? 400 : IT[k].mod ? 600 : 800)]));
-function trier(v, lim) { const L = v.slice(0, lim).filter((a) => a), o = []; for (const a of L) { const m = !IT[a.id].dur && !IT[a.id].slot && o.find((b) => b.id === a.id); if (m) m.n += a.n; else o.push(a); } o.sort((a, b) => ORD[a.id] - ORD[b.id] || (b.r || 0) - (a.r || 0)); for (let i = 0; i < lim; i++) v[i] = o[i] || null; }
+function trier(v, lim, par) { const f = TRI[par || S.tri || 'type']; if (par) S.tri = par; const L = v.slice(0, lim).filter((a) => a), o = []; for (const a of L) { const m = !IT[a.id].dur && !IT[a.id].slot && o.find((b) => b.id === a.id); if (m) m.n += a.n; else o.push(a); } o.sort(f); for (let i = 0; i < lim; i++) v[i] = o[i] || null; }
 const tal = (k) => S.tal[k] || 0, hpM = () => 100 + 10 * tal('endurci');
 // caractéristiques réelles d'un objet : rareté et pièces montées
 const eff = (a) => { const d = { ...IT[a.id] }, k = RM[a.r || 0], m = a.m || []; if (d.dmg) d.dmg *= k; if (d.arm) d.arm = Math.round(d.arm * k); if (d.dur) d.dur = Math.round(d.dur * k); for (const x of m) { if (x === 'mvisee') { d.reach *= 1.25; d.dmg *= 1.1; } if (x === 'mcharg') d.spd /= 1.35; if (x === 'msil') d.muet = 1; if (x === 'mlame') d.dmg *= 1.2; if (x === 'mmanche') d.sol = 1; } return d; };
