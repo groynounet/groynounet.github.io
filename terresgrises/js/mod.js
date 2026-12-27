@@ -2,7 +2,7 @@
 import * as T from '../lib/three.module.min.js';
 let H = null, BUF, B0 = 0;
 export async function charge() {
-  const r = await fetch(new URL('../assets/modeles.bin.gz?v=57', import.meta.url)); if (!r.ok) throw new Error('modèles ' + r.status);
+  const r = await fetch(new URL('../assets/modeles.bin.gz?v=58', import.meta.url)); if (!r.ok) throw new Error('modèles ' + r.status);
   let b = await r.arrayBuffer(); const u = new Uint8Array(b, 0, 2);
   if (u[0] === 31 && u[1] === 139) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const n = new DataView(b).getUint32(0, true); H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); BUF = b; B0 = 4 + n;
