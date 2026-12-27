@@ -1,3 +1,4 @@
+import { habille, vagues } from './rendu.js';
 import * as T from '../lib/three.module.min.js';
 import { charge, geo as mgeo, joints, brut, a as aM } from './mod.js';
 export { charge };
@@ -64,13 +65,13 @@ function env(wind, sec, card) {
       transformed.x+=(sin(uT*1.4+ip.x*.5+ip.z*.3)+.4*sin(uT*3.1+ip.x))*w; transformed.z+=sin(uT*1.1+ip.z*.6)*w*.6;
       #endif` : ''}`).replace('#include <project_vertex>', '#include <project_vertex>\n vVP=mvPosition.xyz;');
     s.fragmentShader = (gr ? GRAIN : '') + 'uniform vec3 uPV; uniform float uN; varying vec3 vVP;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      ${gr ? 'if(vG.z>.5) diffuseColor.rgb=grain(diffuseColor.rgb,vG);' : ''}
-      if(uN>0.){ vec3 uw=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); vec3 nn=normalize(vNormal); ${wind ? 'if(dot(nn,vVP)>0.) nn=-nn;' : ''} float sn=${wind === 2 ? '.5' : 'smoothstep(.3,.72,dot(nn,uw))'}*uN; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.67,.74),sn); }`).replace('#include <normal_fragment_begin>', wind === 2 ? 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;' : '#include <normal_fragment_begin>').replace('#include <clipping_planes_fragment>', wind === 2 ? '' : `
+      ${gr ? 'if(vG.z>.5) diffuseColor.rgb=grain(diffuseColor.rgb,vG);' : ''} ${wind === 1 ? '{ vec3 uh=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); vec3 nh=normalize(vNormal); if(dot(nh,vVP)>0.) nh=-nh; float hf=dot(nh,uh); diffuseColor.rgb*=mix(vec3(.62,.70,.74),vec3(1.22,1.16,.98),smoothstep(-.5,.9,hf)); }' : ''}
+      if(uN>0.){ vec3 uw=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); vec3 nn=normalize(vNormal); ${wind ? 'if(dot(nn,vVP)>0.) nn=-nn;' : ''} float sn=${wind === 2 ? '.5' : 'smoothstep(.3,.72,dot(nn,uw))'}*uN; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.51,.58),sn); }`).replace('#include <normal_fragment_begin>', wind === 2 ? 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;' : '#include <normal_fragment_begin>').replace('#include <clipping_planes_fragment>', wind === 2 ? '' : `
       float L=length(uPV); vec3 D=uPV/L; float tt=dot(vVP,D); float dd=length(vVP-D*tt);
       if(tt<L-.9){ float a=smoothstep(1.1,2.3,dd); float n=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))); if(n>a*.88+.12) discard; }`);
   }; m.customProgramCacheKey = () => 'env2' + wind + (sec ? 's' : '') + (card ? 'c' : ''); return m;
 }
-export const MAT = { solid: env(0), home: env(0, 1), leaf: env(1), feuille: env(1, 0, 1), grass: env(2), body: new T.MeshLambertMaterial({ vertexColors: true }), ember: new T.MeshBasicMaterial({ color: 0xff7a2e, fog: false }) };
+export const MAT = { solid: env(0), home: env(0, 1), leaf: env(1), feuille: env(1, 0, 1), grass: env(2), body: habille(new T.MeshLambertMaterial({ vertexColors: true })), perso: habille(new T.MeshLambertMaterial({ vertexColors: true }), 1), ember: new T.MeshBasicMaterial({ color: 0xff7a2e, fog: false }) };
 // ---------- végétation et roches
 const bark = 0x5b4a3b;
 export function chestnut(v) {
@@ -313,7 +314,7 @@ export function human(L) {
   }
   const g = new T.Group(), R = new T.Group(); g.add(R); const bo = {}, bn = (n, p) => { const b = new T.Bone(), q = JP[JN.indexOf(n)], u = p ? JP[JN.indexOf(p)] : [0, 0, 0]; b.position.set(q[0] - u[0], q[1] - u[1], q[2] - u[2]); (p ? bo[p] : R).add(b); return bo[n] = b; };
   bn('hip'); bn('tor', 'hip'); bn('head', 'tor'); for (const s of [1, 0]) { bn('sh' + s, 'tor'); bn('el' + s, 'sh' + s); bn('hd' + s, 'el' + s); bn('th' + s, 'hip'); bn('kn' + s, 'th' + s); }
-  const me = new T.SkinnedMesh(gm, MAT.body); me.castShadow = true; me.frustumCulled = false; R.add(me); R.updateMatrixWorld(true); me.bind(new T.Skeleton(JN.map((n) => bo[n]))); R.scale.x = -1;
+  const me = new T.SkinnedMesh(gm, MAT.perso); me.castShadow = true; me.frustumCulled = false; R.add(me); R.updateMatrixWorld(true); me.bind(new T.Skeleton(JN.map((n) => bo[n]))); R.scale.x = -1;
   const hip = bo.hip, tor = bo.tor, head = bo.head, A = [0, 1].map((i) => ({ sh: bo['sh' + i], el: bo['el' + i], hd: bo['hd' + i] })), Lg = [0, 1].map((i) => ({ th: bo['th' + i], kn: bo['kn' + i] })), HY = JP[0][1], HZ = JP[0][2];
   if (pack) { const c = [0, 0x6d5a3c, 0x4f6a5c, 0x59644a][pack], q = new T.Mesh(PK[pack] ||= mgeo('sacados', { teinte: (_, r, g, b) => { PC.set(c); const f = Math.min(1.7, lum(r, g, b) / .06); return [PC.r * f, PC.g * f, PC.b * f]; } }), MAT.body), e = [0, .8, .95, 1.12][pack]; q.castShadow = true; q.scale.setScalar(e); q.rotation.y = Math.PI; q.position.set(0, .02 - (e - 1) * .1, -.255 - (e - .8) * .14); tor.add(q); }
   const hm = []; if (hat === 'bonnet') hm.push(S(.165, 0x7a4632, 0, .25, -.01, 1, .92, 1.02), C(.166, .166, .06, 12, 0x9a5c40, 0, .24, -.005)); if (hat === 'masque') hm.push(S(.165, 0x3e4735, 0, .2, 0, 1, 1.08, 1), S(.05, 0x9fc4c8, -.06, .23, .13), S(.05, 0x9fc4c8, .06, .23, .13), C(.06, .065, .1, 10, 0x23292a, 0, .1, .17, Math.PI / 2)); if (hat === 'chapka') hm.push(S(.17, 0x6a5238, 0, .26, -.01, 1, .85, 1.05), S(.1, 0xe8e0cc, 0, .27, .12, 1.7, .6, .7), S(.07, 0xe8e0cc, -.15, .15, 0, .6, 1.6, 1), S(.07, 0xe8e0cc, .15, .15, 0, .6, 1.6, 1)); if (hat === 'capuche') hm.push(S(.19, L.cape || 0x3b4a60, 0, .21, -.045, 1, 1.12, 1), C(.17, .22, .1, 11, L.cape || 0x3b4a60, 0, .03, -.02));
@@ -326,9 +327,10 @@ export function human(L) {
     pose(dt, { spd = 0, cr = 0, at = -1, kind = 'swing', dead = 0, hurt = 0, gun = 0, t = 0, mt = 0, lean = 0, roll = 0, rec = 0, chg = 0, et = 0 }) {
       ph += dt * (z ? 2.6 + spd * 1.7 : 2 + spd * 2.05); const m = Math.min(1, spd / 2.2), run = Math.min(1, spd / 4.4), s = Math.sin(ph), c = Math.cos(ph), am = (.38 + run * .42) * m;
       for (let i = 0; i < 2; i++) { const q = i ? -s : s, cc = i ? -c : c; Lg[i].th.rotation.x = -q * am - cr * 1.05; Lg[i].kn.rotation.x = Math.max(0, cc) * (.5 + run * .9) * m + cr * 1.7; Lg[i].th.rotation.z = (i ? 1 : -1) * (.03 + cr * .1); }
-      hip.position.z = HZ; hip.position.y = HY - cr * .33 + Math.abs(c) * .035 * m - run * .03; tor.rotation.set(.03 + run * .2 * m + cr * .5 + Math.sin(t * 1.8) * .012, s * .1 * m, 0); head.rotation.set(-tor.rotation.x * .75, 0, 0);
-      if (z) { tor.rotation.x += .16; tor.rotation.z = Math.sin(ph * .5) * .12; head.rotation.z = .22 + Math.sin(ph * .37) * .12; const up = at >= 0 ? 0 : m; A[0].sh.rotation.set(-.35 - up * .85 + s * .14, 0, -.16); A[1].sh.rotation.set(-.2 - up * 1.05 - s * .14, 0, .14); A[0].el.rotation.x = -.45; A[1].el.rotation.x = -.35; }
-      else for (let i = 0; i < 2; i++) { const q = i ? s : -s; A[i].sh.rotation.set(-q * am * .95 - cr * .3, 0, (i ? 1 : -1) * .13); A[i].el.rotation.x = -.22 - run * .62 * m - cr * .45; }
+      hip.rotation.set(0, -s * .09 * m, -s * .035 * m); const res = Math.sin(t * 1.7 + (z ? seed : 0)), idl = 1 - m; hip.position.z = HZ; hip.position.y = HY - cr * .33 + Math.abs(c) * .035 * m - run * .03; tor.rotation.set(.03 + run * .22 * m + cr * .5 + res * .02, s * .2 * m, s * .03 * m + Math.sin(t * .7) * .016 * idl); head.rotation.set(-tor.rotation.x * .75 - Math.abs(c) * .03 * m, -s * .11 * m + Math.sin(t * .43) * Math.sin(t * .29) * .38 * idl * (at < 0 && !gun ? 1 : 0), 0);
+      if (z) { const al = Math.floor(seed) % 4, up = at >= 0 ? 0 : m, bo2 = al === 1 ? .55 : 1; tor.rotation.x += [.16, .24, .1, .34][al]; tor.rotation.z = Math.sin(ph * .5) * .12 + [0, .12, -.05, 0][al]; head.rotation.z = [.22, -.3, .1, .05][al] + Math.sin(ph * .37) * .12; head.rotation.x += [0, .1, -.16, -.3][al]; if (al === 1) { Lg[1].kn.rotation.x *= .25; Lg[1].th.rotation.x *= .5; hip.position.y -= Math.max(0, s) * .05 * m; }
+        const E = [[-.35, -.85, -.2, -1.05, -.45, -.35], [-.1, -.25, -.4, -1.2, -.1, -.6], [-.3, -1.15, -.3, -1.15, -.25, -.25], [-.5, -.35, -.5, -.4, -.7, -.7]][al]; A[0].sh.rotation.set(E[0] + up * E[1] + s * .16 * bo2, 0, -.16); A[1].sh.rotation.set(E[2] + up * E[3] - s * .16 * bo2, 0, .14); A[0].el.rotation.x = E[4] + res * .05; A[1].el.rotation.x = E[5] - res * .05; }
+      else for (let i = 0; i < 2; i++) { const q = i ? s : -s; A[i].sh.rotation.set(-q * am * (.95 + run * .25) - cr * .3 + res * .012 * idl, 0, (i ? 1 : -1) * (.13 + res * .012 + run * .05 * m)); A[i].el.rotation.x = -.22 - run * .85 * m - Math.max(0, q) * .22 * m - cr * .45; }
       vi += ((gun ? 1 : 0) - vi) * Math.min(1, dt * (gun ? 22 : 7)); if (vi < .01) vi = 0;
       if (tir && !mt && !dead && !roll && !et && (tir[0] !== 'p' || vi)) { const [ty, av] = tir, S1 = A[1].sh.position, X = Math.sign(S1.x), tx = tor.rotation.x, k1 = 1 - vi, bo2 = Math.abs(c) * .018 * m, rc = at >= 0 ? Math.max(0, 1 - at * 3.5) : 0, si = Math.sin(tx), ct = Math.cos(tx);
         // visée : canon à l'horizontale malgré l'inclinaison du buste ; port : arme en travers, canon vers le sol
@@ -516,3 +518,5 @@ Object.assign(PROP, {
   stele: () => merge([M(2, B(1.3, .3, 1.3, 0x4a4442, 0, .15, 0)), M(2, B(.8, 3, .5, 0x5a5350, 0, 1.7, 0, 0, 0, .02)), B(.1, 2, .52, 0xff8a3a, 0, 1.7, 0), B(.5, .1, .52, 0xff8a3a, 0, 2.3, 0)], { ao: 1 }),
   relais: () => merge([M(2, B(1.7, .24, 1.7, 0x7a746a, 0, .12, 0)), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => M(3, C(.05, .08, 5, 6, 0x8a3a2a, x * .36, 2.6, z * .36, -z * .07, 0, x * .07))), ...[1, 2, 3, 4].flatMap((j) => { const s = .72 - j * .1; return [M(3, B(s * 1.5, .05, .05, 0xe0d8c4, 0, j, s * .7)), M(3, B(s * 1.5, .05, .05, 0xe0d8c4, 0, j, -s * .7)), M(3, B(.05, .05, s * 1.5, 0xe0d8c4, s * .7, j, 0)), M(3, B(.05, .05, s * 1.5, 0xe0d8c4, -s * .7, j, 0))]; }), M(3, C(.6, .1, .26, 20, 0xdfe5e6, .3, 4, .3, 1, 0, -.4)), M(3, C(.3, .3, .5, 16, 0x33393b, 0, 5.3, 0)), S(.24, 0xfff0c0, 0, 5.72, 0), M(3, B(.7, 1, .4, 0x3f6070, 0, .74, .8)), B(.4, .3, .03, 0x3fe0c0, 0, .95, 1.01)], { ao: 1 }),
 });
+
+export { vagues };
