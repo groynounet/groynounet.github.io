@@ -41,7 +41,7 @@ Object.assign(ZO, {
   f3: { n: 'Cendreval', s: 46, x: 35, y: 48, d: 'Le camp des Cendriers. Des serres au milieu de la cendre.', en: {}, marche: 25, cout: 12, clan: 'cen', risk: 0 },
 });
 Object.assign(IT, {
-  verdict: { n: 'Verdict', st: 1, dur: 240, slot: 'arme', dmg: 78, spd: .5, reach: 15, gun: 1, d: 'Le fusil de la Garde. Rapide pour ce qu’il fait mal.' },
+  verdict: { n: 'Verdict', st: 1, dur: 240, slot: 'arme', dmg: 70, spd: .52, reach: 14, gun: 1, d: 'Le fusil de la Garde. Rapide pour ce qu’il fait mal.' },
   moyeu: { n: 'Moyeu', st: 1, dur: 280, slot: 'arme', dmg: 138, spd: .95, reach: 2.4, zone: 1, d: 'Un essieu de camion au bout d’un manche. L’idée vient des Convoyeurs.' },
   faux: { n: 'Grande faux', st: 1, dur: 260, slot: 'arme', dmg: 84, spd: .62, reach: 2.9, zone: 1, sang: 1, vol: .05, d: 'La lame des Cendriers. Fait saigner et rend un peu de santé.' },
 });

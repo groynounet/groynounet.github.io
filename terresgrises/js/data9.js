@@ -9,8 +9,8 @@ export const VBO = ['gardien', 'matriarche', 'contre', 'rouille', 'incend', 'gen
 export const REGL = [['lame', 'À l’ancienne', 'Armes à feu interdites.'], ['bombes', 'Pluie de ferraille', 'Des obus tombent là où tu t’arrêtes.'], ['vite', 'Pressés', 'Tous courent un tiers plus vite.'], ['elite', 'Têtes d’affiche', 'Une élite de plus à chaque manche.'], ['verre', 'Porcelaine', 'Tu frappes deux fois plus fort. Eux aussi.'], ['soin', 'À jeun', 'Impossible de se soigner en mangeant.']];
 export const BON = [['dmg', 'Poing lourd', '20 % de dégâts en plus.'], ['def', 'Vieux cuir', '15 % de dégâts reçus en moins.'], ['vol', 'Sangsue', 'Rend 4 % des dégâts en santé.'], ['crit', 'Œil sûr', '12 % de chances de frapper double.'], ['spd', 'Main leste', 'Attaques 12 % plus rapides.'], ['soin', 'Second souffle', 'Santé rendue aux trois quarts, tout de suite.'], ['feu', 'Lame ardente', 'Un coup sur quatre enflamme.']];
 export const PALA = [[5, { cristal: 6, trousse: 2 }], [10, { cristal: 12, noyau: 1 }], [15, { rare: ['katana', 3] }], [20, { cristal: 25, coeurg: 2 }], [30, { rare: ['marteaut', 3] }]].filter(([, g]) => !g.rare || IT[g.rare[0]]);
-export const ETAL = [[6, { cristal: 5 }], [12, { trousse: 5 }], [18, { noyau: 1 }], [24, { coeurg: 1 }], [40, { trident: 1 }], [45, { hasard: 1 }]];
-IT.trident = { n: 'Trident de la Fosse', st: 1, dur: 260, slot: 'arme', dmg: 104, spd: .6, reach: 3.1, sang: 1, d: 'Une allonge rare. Fait saigner. On le gagne, on ne l’achète pas ailleurs.' };
+export const ETAL = [[6, { cristal: 5 }], [12, { trousse: 5 }], [18, { noyau: 1 }], [24, { coeurg: 1 }], [45, { trident: 1 }], [60, { hasard: 1 }]];
+IT.trident = { n: 'Trident de la Fosse', st: 1, dur: 260, slot: 'arme', dmg: 98, spd: .62, reach: 3.1, sang: 1, d: 'Une allonge rare. Fait saigner. On le gagne, on ne l’achète pas ailleurs.' };
 BT.socle = { n: 'Statue de boss', need: { moellon: 12, cristal: 2 }, lv: 8, pt: 1, k: 'st', hp: 220, deco: 1, libre: 1 };
 // ---------- collections : [nom, ce qu'on en dit]
 export const COLL = {
