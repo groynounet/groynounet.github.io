@@ -1,0 +1,3 @@
+Modèles 3D (personnages, animaux, véhicules, armes, arbres, bâtiments) : Quaternius, https://quaternius.com
+Licence CC0 1.0 (domaine public). Copie OpenUSD : github.com/chibifire-stages/quaternius-stage
+Couleurs, poses et assemblages modifiés pour Terres Grises. La moto est un modèle original.
