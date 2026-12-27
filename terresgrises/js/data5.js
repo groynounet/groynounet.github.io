@@ -1,5 +1,6 @@
 // Version 4.9 : établis à niveaux, chimie, munitions, explosifs, outils, machines, schémas cachés
 import { IT, PL, JOB, BT, ZO, LOOT, Q, EN, TROC } from './data.js';
+import { ENG } from './data2.js';
 import './data4.js';
 const L = (...a) => a;
 Object.assign(IT, {
@@ -46,13 +47,13 @@ export const UPS = {
 };
 const J = (st, id, need, s, l, o = {}) => (JOB[st] ||= []).push({ id, need, s, l, ...o });
 J('menuisier', 'contre', { planche: 4, goudron: 1 }, 18, 2); J('menuisier', 'contre', { planche: 8, ambre: 1 }, 30, 3, { q: 4 }); J('tailleur', 'brique', { moellon: 2, charbon: 1 }, 18, 2); J('tailleur', 'clou', { ferraille: 2 }, 8, 2, { q: 4 }); J('metier', 'corde', { fibre: 3 }, 8, 1); J('metier', 'toile', { tissu: 3, corde: 1 }, 20, 2); J('metier', 'kevlar', { toile: 2, alliage: 1 }, 40, 3);
-J('four', 'verre', { pierre: 4, charbon: 1 }, 18, 2); J('four', 'lingot', { minerai: 5, charbon: 2 }, 30, 3, { q: 4 }); J('forge', 'engren', { acier: 2 }, 20, 2); J('forge', 'cable', { ferraille: 4, tissu: 1 }, 16, 2, { q: 2 }); J('forge', 'lamet', { obsidienne: 3, acier: 2, cobalt: 1 }, 45, 3); J('forge', 'composant', { cable: 2, verre: 1, engren: 1 }, 35, 3, { q: 2 });
+J('four', 'verre', { pierre: 4, charbon: 1 }, 18, 2); J('four', 'lingot', { minerai: 5, charbon: 2 }, 30, 3, { q: 4 }); J('forge', 'engren', { acier: 2 }, 20, 2); J('forge', 'cable', { ferraille: 4, tissu: 1 }, 16, 2, { q: 2 }); J('forge', 'lamet', { obsidienne: 3, acier: 3 }, 45, 3); J('forge', 'composant', { cable: 2, verre: 1, engren: 1 }, 35, 3, { q: 2 });
 J('armurier', 'explo', { poudre: 5, goudron: 1 }, 20, 2); J('armurier', 'poudre', { charbon: 2, minerai: 2, acide: 1 }, 25, 3, { q: 8 }); J('herbo', 'trousse', { herbe: 3, alcool: 1, toile: 1 }, 25, 2, { q: 2 });
 J('chimie', 'acide', { champi: 2, vide: 1, charbon: 1 }, 25, 1); J('chimie', 'antid', { herbe: 4, eau: 1, champi: 2 }, 25, 1, { q: 2 }); J('chimie', 'svit', { baies: 6, alcool: 1, acide: 1 }, 40, 1); J('chimie', 'srage', { viande: 3, acide: 1, corail: 2 }, 40, 1, { sch: 1 }); J('chimie', 'morph', { alcool: 2, trousse: 1, herbe: 4 }, 45, 2); J('chimie', 'sfer', { minerai: 6, acide: 1, corail: 2 }, 40, 2, { sch: 1 }); J('chimie', 'schaud', { alcool: 2, charbon: 3, herbe: 3 }, 40, 1, { sch: 1 }); J('chimie', 'sombre', { champi: 5, alcool: 1, charbon: 2 }, 40, 1, { sch: 1 }); J('chimie', 'sregen', { noyau: 1, trousse: 2, ambre: 2 }, 90, 3, { sch: 1, q: 3 }); J('chimie', 'cristal', { obsidienne: 2, acide: 1, givrite: 1 }, 60, 3); J('chimie', 'puce', { composant: 4, acide: 1, cristal: 1 }, 60, 3);
 J('feu', 'brochet', { viandec: 2, champi: 2, bois: 2 }, 25, 2); J('feu', 'curry', { viande: 2, coco: 2, herbe: 2 }, 35, 2, { sch: 1 }); J('feu', 'tajine', { viande: 3, datte: 4, eau: 1 }, 40, 2, { sch: 1 }); J('feu', 'tourte', { viandec: 2, pain: 1, patate: 3 }, 45, 2, { sch: 1 }); J('feu', 'bouilla', { omble: 3, eau: 1, ambre: 1, herbe: 2 }, 50, 3, { sch: 1 }); J('feu', 'festin', { viandec: 4, pain: 2, patate: 4, baies: 6, perle: 1 }, 90, 3, { sch: 1, q: 2 });
 J('potager', 'fibre', { graine: 1 }, 40, 2, { q: 6 }); J('potager', 'champi', { graine: 2 }, 50, 3, { q: 6 });
 // ---------- des usages pour les matières qui dormaient au coffre
-{ const p = (id) => PL.find((q) => q.id === id)?.need; Object.assign(p('katana') || {}, { lamet: 3 }); if (p('sabre')) p('sabre').lamet = 1; if (p('coutelas')) p('coutelas').lamet = 1; if (p('hachepol')) p('hachepol').cobalt = 6; if (p('fusilpol')) p('fusilpol').lamet = 2; if (p('impulsion')) p('impulsion').cable = 8; if (p('sac3')) p('sac3').toile = 6; if (p('gilet3')) p('gilet3').toile = 2; if (p('casque5')) p('casque5').verre = 4; }
+{ const p = (id) => PL.find((q) => q.id === id)?.need; Object.assign(p('katana') || {}, { lamet: 3 }); if (p('coutelas')) p('coutelas').lamet = 1; if (p('hachepol')) p('hachepol').cobalt = 6; if (p('fusilpol')) p('fusilpol').lamet = 2; if (p('impulsion')) p('impulsion').cable = 8; if (p('sac3')) p('sac3').toile = 6; if (p('gilet3')) p('gilet3').toile = 2; if (p('casque5')) p('casque5').verre = 4; }
 for (const k of ['caisse2', 'camp', 'mili']) LOOT[k]?.push(L('cable', .15, 1, 2), L('engren', .1, 1, 1)); LOOT.sud?.push(L('verre', .2, 1, 3), L('alcool', .15, 1, 1)); LOOT.labo?.push(L('acide', .4, 1, 3), L('verre', .4, 1, 4)); LOOT.l1?.push(L('acide', .3, 1, 2), L('svit', .1, 1, 1)); LOOT.l2?.push(L('acide', .4, 1, 3), L('morph', .15, 1, 1)); LOOT.zero?.push(L('mperf', .15, 1, 1), L('grenade', .3, 1, 3)); LOOT.echo.push(L('mperf', .3, 1, 2), L('grenade', .4, 1, 3), L('morph', .15, 1, 1)); LOOT.boreal.push(L('morph', .2, 1, 2), L('verre', .5, 2, 6)); LOOT.rb2.push(L('grenade', .4, 1, 3), L('explo', .3, 1, 3)); LOOT.rb3.push(L('grenade', .6, 2, 4), L('explo', .5, 2, 5)); LOOT.comm2.push(L('fumi', .3, 1, 2)); LOOT.comm3.push(L('fumi', .4, 1, 3), L('grenade', .5, 1, 3));
 /** effets des stimulants et des plats */
 export const BUF = { rage: ['Rage', 0xd8432c], vit: ['Vitesse', 0xe0b23c], fer: ['Résistance', 0x8c9aa2], chaud: ['Chaleur', 0xe0803c], ombre: ['Discret', 0x6a7a94], regen: ['Régénération', 0x7fae4a], recolte: ['Récolte ×2', 0x9f8a4a], festin: ['Festin', 0xc89a3a] };
@@ -80,3 +81,15 @@ Object.assign(BT, {
 });
 /** ce que rend le recycleur pour les objets qu'aucun plan ne fabrique */
 export const DEM = { roue: { ferraille: 4, cuir: 1 }, guidon: { lingot: 3, ferraille: 3 }, moteur: { engren: 3, acier: 4 }, reservoir: { lingot: 4, goudron: 1 }, pneu: { goudron: 2, charbon: 2 }, treuil: { acier: 4, engren: 1, cable: 1 }, transmission: { engren: 6, acier: 4 }, helice: { acier: 6, engren: 2 }, gouvernail: { contre: 3, lingot: 3 }, voile: { toile: 3 }, pale: { alliage: 4 }, turbine: { alliage: 8, engren: 4 }, avionique: { puce: 3, cable: 3 }, verriere: { verre: 10, alliage: 2 }, chaudiere: { acier: 12, brique: 6 }, piston: { acier: 5, engren: 1 }, bielle: { acier: 6 }, essieu: { acier: 8, engren: 1 }, sifflet: { lingot: 6, cristal: 2 }, badge: { composant: 2, cristal: 1 }, insigne: { cristal: 1 }, cartb: { composant: 1, cristal: 1 }, cartr: { composant: 2, cristal: 2 }, cle: { alliage: 4, noyau: 1 }, fusible: { givrite: 6, puce: 2 }, tresor: { cristal: 4 }, noyau: { cristal: 8, cable: 2 }, coeurg: { givrite: 10, cristal: 6 } };
+
+// ================= 5.1 : équilibrage, mesuré région par région =================
+/** un plan coûte moins de points : avant, le niveau 36 n'en ouvrait qu'un quart */
+for (const l of [PL, Object.values(BT)]) for (const p of l) if (p.pt > 1) p.pt = Math.ceil(p.pt * .6);
+export const ptNiv = (l) => 3 + Math.floor(l / 6);
+IT.minigun.dmg = 17; IT.canong.dmg = 22;
+for (const [k, f] of Object.entries({ roicrabe: 2.1, veilleur: 2, rouille: 2, magma: 1.9, contre: 1.3, reine: 2, serpentroi: 1.9, incend: 1.9, general: 1.9, souverain: 1.7, griffe: 1.35, jarl: 1.4, harponn: 1.35, frimas: 1.35, ensable: 1.35, serpent: 1.4, araigne: 1.35, soldat: 1.3, garde2: 1.3, noye: 1.3, crabe: 1.3, pirate: 1.25, tireur: 1.25 })) EN[k].hp = Math.round(EN[k].hp * f / 5) * 5;
+{ const n = (id, o) => Object.assign(PL.find((p) => p.id === id).need, o); n('casque4', { obsidienne: 14, acier: 4 }); n('gilet4', { obsidienne: 28, acier: 8 }); n('pantalon4', { obsidienne: 18, acier: 5 }); n('bottes4', { obsidienne: 12, acier: 3 }); }
+Object.assign(ENG.helico.ch, { acier: 36, lingot: 30, composant: 18 }); Object.assign(ENG.train.ch, { acier: 45, alliage: 16, lingot: 30, clou: 45 });
+/** difficulté au choix : santé des ennemis, dégâts reçus, butin */
+export const DIF = [['Tranquille', .75, .65, 0], ['Normale', 1, 1, 0], ['Rude', 1.35, 1.35, .12], ['Impitoyable', 1.8, 1.75, .25]];
+for (const [k, l] of [['grenadeg', 32], ['mgiv', 32], ['mvamp', 32], ['mcanon', 20]]) PL.find((p) => p.id === k).lv = l; BT.vitrine.lv = 26; BT.sirene.lv = 33;
