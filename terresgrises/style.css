@@ -53,3 +53,7 @@ button:focus-visible{outline:2px solid var(--em);outline-offset:2px}button.go{ba
 #obj{background:rgba(24,27,18,.5)}#info{left:calc(236px + var(--l));font-size:15px}#vig{background:radial-gradient(ellipse at center,transparent 62%,rgba(10,14,6,.34))}
 @media(max-width:740px){#nav{left:calc(150px + var(--l));gap:5px}#hud #nav button.ic{width:44px;height:44px}}
 #blv{left:50%;bottom:calc(76px + var(--b));transform:translateX(-50%);width:170px;height:15px;border-radius:3px;overflow:hidden;background:rgba(0,0,0,.45);pointer-events:none}#blv i{display:block;height:100%;background:#7f8a52}#blv span{position:absolute;left:7px;top:0;font:600 12.5px/15px var(--hd);text-shadow:0 1px 2px #000}
+
+#hud #nav button.go{position:absolute;left:0;bottom:calc(100% + 12px);padding:7px 16px;font-size:16px;border-radius:17px}
+#ti .ver{position:absolute;right:calc(26px + var(--r));bottom:calc(20px + var(--b));font-size:15px;padding:9px 14px;background:rgba(24,20,14,.55);border-color:rgba(255,255,255,.3)}#pan{z-index:8}
+#nav{left:calc(152px + var(--l));gap:5px}@media(max-width:740px){#nav{left:calc(146px + var(--l));gap:3px}}
