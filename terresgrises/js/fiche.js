@@ -1,7 +1,7 @@
 // Fiches des objets : ce que c'est, où en trouver, à quoi ça sert
 import { IT, PL, BT, JOB } from './data.js';
 import { ENG } from './data2.js';
-import './data4.js';
+import './data5.js';
 const T = {
   bois: 'Matériau de base. Arbres à la hachette, branches au sol.', pierre: 'Matériau de base. Rochers à la pioche, cailloux au sol.', fibre: 'Chanvre sauvage, à ramasser dans les bois et les marais.', minerai: 'Filons orangés de la Carrière, à la pioche. Se fond au four.',
   planche: 'Bois débité à l’établi.', moellon: 'Pierre taillée à la taille de pierre.', lingot: 'Minerai de fer fondu au four.', charbon: 'Bois brûlé au four.', tissu: 'Fibre passée au métier à tisser. On en trouve aussi sur les cendreux.', corde: 'Quatre fibres tressées.', cuir: 'Sur les cerfs, les loups et les gros infectés.',
@@ -17,8 +17,8 @@ for (const k in T) if (IT[k] && !IT[k].d) IT[k].d = T[k];
 const U = {}, aj = (id, n) => { const l = U[id] ||= []; if (!l.includes(n)) l.push(n); };
 for (const p of PL) for (const i in p.need) aj(i, IT[p.id].n); for (const j in JOB) for (const q of JOB[j]) for (const i in q.need) aj(i, IT[q.id].n);
 for (const b in BT) { for (const i in BT[b].need) aj(i, BT[b].n); for (const u of Array.isArray(BT[b].up) ? BT[b].up : []) for (const i in u) aj(i, 'améliorer ' + BT[b].n.toLowerCase()); } for (const e in ENG) for (const q of [ENG[e].ch, ENG[e].p]) for (const i in q) aj(i, ENG[e].n);
-export const genre = (id) => { const i = IT[id]; return i.slot === 'arme' ? (i.gun ? 'Arme à distance' : 'Arme de mêlée') : { tete: 'Tête', torse: 'Torse', jambes: 'Jambes', pieds: 'Pieds', sac: 'Dos' }[i.slot] || (i.mod ? 'Pièce d’arme' : i.eat ? (i.eat.h > 9 && !i.eat.f ? 'Soin' : 'Vivres') : i.jet ? 'À lancer' : /hachette|pioche/.test(id) ? 'Outil' : 'Matériau'); };
+export const genre = (id) => { const i = IT[id]; if (i.mun) return 'Munitions'; if (i.eat?.b && !(i.eat.f > 9)) return 'Stimulant'; return i.tool ? 'Outil' : i.slot === 'arme' ? (i.gun ? 'Arme à distance' : 'Arme de mêlée') : { tete: 'Tête', torse: 'Torse', jambes: 'Jambes', pieds: 'Pieds', sac: 'Dos' }[i.slot] || (i.mod ? 'Pièce d’arme' : i.eat ? (i.eat.h > 9 && !i.eat.f ? 'Soin' : 'Vivres') : i.jet ? 'À lancer' : i.tool ? 'Outil' : 'Matériau'); };
 export const sert = (id, n = 3) => { const l = U[id]; if (!l) return ''; return `Sert à : ${l.slice(0, n).join(', ')}${l.length > n ? ` et ${l.length - n} autre${l.length - n > 1 ? 's' : ''}` : ''}.`; };
-const R = (id) => { const i = IT[id]; return i.slot === 'arme' ? 0 : i.slot ? 1 : i.eat ? 2 : i.jet ? 3 : i.mod ? 4 : 5; }, ord = Object.fromEntries(Object.keys(IT).map((k, i) => [k, i]));
+const R = (id) => { const i = IT[id]; return i.tool ? 'Outil' : i.slot === 'arme' ? 0 : i.slot ? 1 : i.eat ? 2 : i.jet ? 3 : i.mod ? 4 : 5; }, ord = Object.fromEntries(Object.keys(IT).map((k, i) => [k, i]));
 /** les trois façons de trier : par type, par nom, par quantité */
 export const TRI = { type: (a, b) => R(a.id) - R(b.id) || ord[a.id] - ord[b.id] || (b.r || 0) - (a.r || 0), nom: (a, b) => IT[a.id].n.localeCompare(IT[b.id].n, 'fr') || (b.r || 0) - (a.r || 0), nb: (a, b) => (b.n || 1) - (a.n || 1) || ord[a.id] - ord[b.id] };
