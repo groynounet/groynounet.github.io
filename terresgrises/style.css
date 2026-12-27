@@ -72,3 +72,8 @@ button:focus-visible{outline:2px solid var(--em);outline-offset:2px}button.go{ba
 .rep{position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,#6a2a20 0 30%,#3a342c 30% 100%);margin:7px 0;overflow:hidden}.rep i{position:absolute;top:0;bottom:0;background:var(--c)}.rep::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:#e8e0d0}
 .pc.cl{border-left:4px solid var(--c);flex-wrap:wrap}.pc.cl b:first-child{color:var(--c)}.pc.cl .btns{flex-wrap:wrap;margin:0}
 .pc.cl>div:first-child{flex:1 1 100%}
+.dial>div{align-content:start}
+.bonf{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.bonf button{flex:1 1 170px;max-width:230px;display:grid;gap:4px;padding:14px;text-align:left}.bonf small{font-weight:500;font-size:14px;line-height:1.3}
+.cim{width:130px;height:130px;object-fit:contain;margin:0 auto;display:block}
+.coll{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 16px}.coll button{display:grid;justify-items:center;gap:2px;padding:8px 4px;font-size:13px;line-height:1.2}.coll img{width:58px;height:58px;object-fit:contain}.coll .vid img{filter:brightness(0);opacity:.35}.coll .vid{opacity:.7}
+.col h3 small{font-weight:500;color:var(--dim);font-size:14px;margin-left:6px}
