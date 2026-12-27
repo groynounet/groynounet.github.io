@@ -241,7 +241,7 @@ Q.push({ t: 'Conduis ta moto dans une zone', h: 'Le bouton Moto apparaît dans l
 for (const k in IT) if (!IT[k].dur && !IT[k].slot) IT[k].st = Infinity;
 // quatre niveaux : bois, pierre, métal, acier
 export const NIV = ['bois', 'pierre', 'métal', 'acier'];
-ZO.base.s = 62; BT.sol.up = [{ planche: 2, moellon: 2 }, { lingot: 2, clou: 2 }, { acier: 2, lingot: 1 }]; BT.mur.up = [{ moellon: 4, planche: 1 }, { lingot: 4, clou: 4 }, { acier: 4, ressort: 1 }]; BT.porte.up = [{ planche: 4, lingot: 1 }, { lingot: 5, clou: 4 }, { acier: 5, ressort: 1 }];
+ZO.base.s = 86; BT.sol.up = [{ planche: 2, moellon: 2 }, { lingot: 2, clou: 2 }, { acier: 2, lingot: 1 }]; BT.mur.up = [{ moellon: 4, planche: 1 }, { lingot: 4, clou: 4 }, { acier: 4, ressort: 1 }]; BT.porte.up = [{ planche: 4, lingot: 1 }, { lingot: 5, clou: 4 }, { acier: 5, ressort: 1 }];
 BT.mur.hp = [60, 220, 520, 1200]; BT.porte.hp = [50, 180, 440, 1000];
 export const REP = [{ bois: 1 }, { moellon: 1 }, { lingot: 1 }, { acier: 1 }];
 // ================= Version 3.1 : camion blindé et région interdite =================
@@ -254,3 +254,4 @@ Object.assign(ZO, {
   zero: { n: 'Zone Zéro', bi: 'zero', s: 104, x: 55, y: 35, risk: 3, bl: 1, gr: 1, spore: 1, d: 'Là où tout a commencé. L’air tue hors du camion : masque à gaz obligatoire. Le Titan y dort.', en: { cendreux: 18, coureur: 14, cracheur: 10, hurleur: 3, colosse: 5, titan: 1 }, pos: { titan: [0, -8] }, marche: 60, cout: 100 },
 });
 Q.push({ t: 'Fais démarrer le camion blindé', h: 'Huit sortes de pièces rares. Touche le châssis pour voir ce qui manque.', k: 'blinde', n: 1 }, { t: 'Abats l’Ancien', h: 'Au fond de la Tourbière, ouverte par le camion.', k: 'k_ancien', n: 1 }, { t: 'Force l’armurerie de la Ville morte', h: 'Lance le camion contre les épaves qui barrent la rue.', k: 'perce', n: 3 }, { t: 'Abats le Titan', h: 'Zone Zéro. Reste près du camion et garde ton masque.', k: 'k_titan', n: 1 });
+
