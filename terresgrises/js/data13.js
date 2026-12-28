@@ -16,3 +16,5 @@ Q.forEach((q, i) => { q.l = LQ[i] || 20; q.ch = dans(i, [0, 19]) ? 0 : dans(i, [
 /** objectifs que ton niveau a dépassés : on ne les affiche plus en jeu, ils restent dans le journal */
 export const passe = (q, lv) => q.l < 30 && lv >= q.l + 7;
 export function suivant(S) { let b = -1; Q.forEach((q, i) => { if (S.qf[i] || passe(q, S.lv)) return; if (b < 0 || q.l < Q[b].l || (q.l === Q[b].l && Q[b].ch === 7 && q.ch !== 7)) b = i; }); return b; }
+/** 7.3 : les enchaînements frappent plus fort, les boss avancés tiennent un peu plus */
+for (const k in EN) if (EN[k].boss && EN[k].hp >= 5000) EN[k].hp = Math.round(EN[k].hp * 1.1 / 100) * 100;
