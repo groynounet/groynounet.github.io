@@ -1,7 +1,7 @@
 // Fiches des objets : ce que c'est, où en trouver, à quoi ça sert
 import { IT, PL, BT, JOB } from './data.js';
 import { ENG } from './data2.js';
-import './data13.js';
+import './data14.js';
 const T = {
   bois: 'Matériau de base. Arbres à la hachette, branches au sol.', pierre: 'Matériau de base. Rochers à la pioche, cailloux au sol.', fibre: 'Chanvre sauvage, à ramasser dans les bois et les marais.', minerai: 'Filons orangés de la Carrière, à la pioche. Se fond au four.',
   planche: 'Bois débité à l’établi.', moellon: 'Pierre taillée à la taille de pierre.', lingot: 'Minerai de fer fondu au four.', charbon: 'Bois brûlé au four.', tissu: 'Fibre passée au métier à tisser. On en trouve aussi sur les cendreux.', corde: 'Quatre fibres tressées.', cuir: 'Sur les cerfs, les loups et les gros infectés.',

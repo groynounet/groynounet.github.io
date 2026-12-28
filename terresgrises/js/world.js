@@ -2,7 +2,7 @@ import { NUAGE, V as RV, occupation, prairie, vagues } from './rendu.js';
 import { U, NAT, T, rng, fbm, noise, merge, I, MAT, PROP, chestnut, pine, deadTree, stump, rock, branch, pebble, berry, tuft, fern, hemp, litter, grit, mur, plancher, B, M } from './gfx.js';
 import { ZO } from './data.js';
 import { BASE } from './data3.js';
-import './data13.js';
+import './data14.js';
 export const NT = {
   carbone: { n: 'Débris de carbone', tool: 'pioche', hits: 5, each: 2, it: 'carbone', q: 1, r: .7 }, neont: { n: 'Enseigne tombée', it: 'neon', q: 2, r: 0 }, arbre: { n: 'Châtaignier', tool: 'hache', hits: 6, each: 2, it: 'bois', q: 1, r: .38 }, pin: { n: 'Pin', tool: 'hache', hits: 6, each: 2, it: 'bois', q: 1, r: .34 }, roche: { n: 'Rocher', tool: 'pioche', hits: 6, each: 2, it: 'pierre', q: 1, r: .8 }, fer: { n: 'Filon de fer', tool: 'pioche', hits: 6, each: 2, it: 'minerai', q: 1, r: .8 },
   barric: { n: 'Porte barricadée', tool: 'hache', hits: 8, each: 4, it: 'planche', q: 1, r: .95 }, herbe: { n: 'Herbe médicinale', it: 'herbe', q: 2, r: 0 }, champi: { n: 'Cèpes', it: 'champi', q: 2, r: 0 },
