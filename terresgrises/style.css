@@ -105,3 +105,4 @@ body>#toasts{z-index:30}body:has(#pan:not([hidden]))>#toasts{top:calc(8px + var(
 #pan:has(.scn){background:linear-gradient(0deg,rgba(18,16,12,.94) 0,rgba(18,16,12,.86) 34%,rgba(18,16,12,0) 72%)}.dial.scn{margin:auto auto 0}.scn>img{width:128px;height:128px}
 
 #bmur{position:absolute;right:calc(14px + var(--r));bottom:calc(100% + 10px);min-height:46px;padding:6px 16px;background:rgba(22,20,16,.88)}#bmur[aria-pressed=true]{background:var(--tx);color:#1d1b17}
+.mc[aria-pressed=true] small{color:#4f493c}
