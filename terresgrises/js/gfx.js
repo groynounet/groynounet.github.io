@@ -651,3 +651,6 @@ const towN = (w, d, h, c, sd, k) => { const p = [M(2, B(w, h, d, c, 0, h / 2, 0)
 Object.assign(PROP, { towa: () => towN(5.6, 6.6, 10, 0x5a6270, 3, 0x46e8f8), towb: () => towN(5.6, 5.6, 8.2, 0x6e665e, 17, 0xf06ab0), towc: () => towN(9.8, 5.8, 6.4, 0x4e5866, 41, 0xf0c050) });
 
 Object.assign(PROP, { bordq: () => merge([B(6, .05, .34, 0xe0b840, 0, .03, -3.1), B(6, .05, .34, 0xe0b840, 0, .03, 3.1), M(2, B(6, .04, 5.6, 0x33363a, 0, .012, 0))]) });
+
+Object.assign(PROP, { totemb: () => merge([M(3, C(.34, .46, .3, 8, 0x3a4048, 0, .15, 0)), M(3, C(.09, .13, 1.7, 8, 0x5a6266, 0, 1, 0)), S(.24, 0x6ae08a, 0, 2, 0), ...[0, 1, 2].map((i) => M(3, B(.06, .6, .06, 0x5a6266, S1(i * 2.09) * .28, 1.9, C1(i * 2.09) * .28)))]) });
+function S1(a) { return Math.sin(a); } function C1(a) { return Math.cos(a); }
