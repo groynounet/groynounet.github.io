@@ -48,8 +48,8 @@ export const EN = {
 };
 export const ZO = {
   base: { n: 'La Ferme', s: 46, x: 47, y: 58, d: 'Ton refuge.' },
-  bois: { n: 'Bois des Châtaigniers', s: 64, x: 23, y: 36, risk: 1, d: 'Zone calme. Bois, fibres, baies et cerfs. Quelques cendreux.', en: { cendreux: 8, cerf: 4 }, marche: 20, cout: 10 },
-  carriere: { n: 'Carrière de Granit', s: 64, x: 77, y: 31, risk: 2, d: 'Zone dangereuse. Minerai de fer et bonnes caisses. Loups, coureurs et un colosse.', en: { cendreux: 6, coureur: 5, loup: 3, colosse: 1 }, marche: 30, cout: 15 },
+  bois: { n: 'Bois des Châtaigniers', s: 64, x: 23, y: 36, risk: 1, d: 'Zone calme. Bois, fibres, baies et cerfs. Au nord du ruisseau dort un châtaignier creux.', en: { cendreux: 8, cerf: 4 }, marche: 20, cout: 10 },
+  carriere: { n: 'Carrière de Granit', s: 64, x: 77, y: 31, risk: 2, d: 'Zone dangereuse. Minerai de fer, loups et un colosse. L’excavatrice du fond peut encore tourner.', en: { cendreux: 6, coureur: 5, loup: 3, colosse: 1 }, marche: 30, cout: 15 },
 };
 export const LOOT = {
   van: [['conserve', 1, 1, 2], ['eau', 1, 1, 2], ['tissu', 1, 2, 4], ['corde', .8, 1, 2], ['bandage', .7, 1, 2], ['graine', .7, 1, 3], ['bonnet', .3, 1, 1]],
@@ -105,10 +105,10 @@ Object.assign(EN, {
 EN.colosse.loot.push(L('reservoir', .15, 1, 1), L('roue', .15, 1, 1));
 Object.assign(ZO.base, { x: 44, y: 62 }); Object.assign(ZO.bois, { x: 17, y: 40 }); Object.assign(ZO.carriere, { x: 70, y: 40 });
 Object.assign(ZO, {
-  marais: { n: 'Étang Noir', bi: 'marais', s: 60, x: 14, y: 84, risk: 2, d: 'Herbes, cèpes et cracheurs. On y entend un chien.', en: { cendreux: 6, cracheur: 4, coureur: 2, cerf: 2 }, marche: 26, cout: 14 },
+  marais: { n: 'Étang Noir', bi: 'marais', s: 60, x: 14, y: 84, risk: 2, d: 'Herbes, cèpes et cracheurs. Un clocher sort de l’eau, sa cloche tient toujours.', en: { cendreux: 6, cracheur: 4, coureur: 2, cerf: 2 }, marche: 26, cout: 14 },
   hameau: { n: 'Hameau des Cendres', bi: 'hameau', s: 66, x: 80, y: 82, risk: 3, d: 'Maisons à fouiller, pièces de moto et morceaux de code. Très infesté.', en: { cendreux: 11, coureur: 6, cracheur: 3, hurleur: 2, colosse: 1 }, pos: { colosse: [0, -8] }, marche: 36, cout: 20 },
   souterrain: { n: 'Le Souterrain', bi: 'carriere', s: 34, x: 44, y: 17, risk: 3, d: 'Une trappe blindée, un clavier, trois niveaux.', en: { cendreux: 4 }, marche: 28, cout: 15 },
-  barrage: { n: 'Barrage des Combes', bi: 'barrage', s: 60, x: 89, y: 15, risk: 3, d: 'Trop loin à pied : il faut la moto. C’est de là que vient la cendre.', en: { cendreux: 6, coureur: 6, cracheur: 4, hurleur: 1, colosse: 2, brasier: 1 }, pos: { brasier: [0, -13], colosse: [9, 0] }, moto: 1, marche: 60, cout: 100 },
+  barrage: { n: 'Barrage des Combes', bi: 'barrage', s: 60, x: 89, y: 15, risk: 3, d: 'Trop loin à pied : il faut la moto. C’est de là que vient la cendre. Ouvre les vannes et la rivière se vide.', en: { cendreux: 6, coureur: 6, cracheur: 4, hurleur: 1, colosse: 2, brasier: 1 }, pos: { brasier: [0, -13], colosse: [9, 0] }, moto: 1, marche: 60, cout: 100 },
   b1: { n: 'Souterrain, niveau 1', bi: 'bunker', s: 36, hid: 1, en: { cendreux: 9, coureur: 4 } }, b2: { n: 'Souterrain, niveau 2', bi: 'bunker', s: 36, hid: 1, en: { coureur: 6, cracheur: 4, hurleur: 1 } }, b3: { n: 'Souterrain, niveau 3', bi: 'bunker', s: 36, hid: 1, en: { cracheur: 3, coureur: 4, gardien: 1 }, pos: { gardien: [12, -11] } },
   convoi: { n: 'Convoi accidenté', bi: 'base', s: 42, x: 62, y: 63, ev: 1, risk: 2, d: 'Un camion renversé. Ferraille, essence, pièces de moto.', en: { cendreux: 6, coureur: 3 }, marche: 18, cout: 8 }, largage: { n: 'Largage', bi: 'bois', s: 42, x: 30, y: 17, ev: 1, risk: 2, d: 'Un parachute est tombé. Tout le monde l’a vu.', en: { cendreux: 5, coureur: 3, cracheur: 1 }, marche: 18, cout: 8 },
   refuge: { n: 'Refuge de pillards', bi: 'base', s: 42, x: 30, y: 84, ev: 1, risk: 3, d: 'Une base ennemie à piller. Porte barricadée : prends une hachette.', en: { pillard: 5 }, pos: { pillard: 0 }, marche: 20, cout: 10 }, marchand: { n: 'Marchand ambulant', bi: 'bois', s: 30, x: 62, y: 86, ev: 1, risk: 0, d: 'Il troque. Zone sûre.', en: {}, marche: 14, cout: 6 },
