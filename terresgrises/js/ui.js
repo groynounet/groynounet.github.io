@@ -1,6 +1,6 @@
 import { IT, SLOTS, PL, BT, JOB, ZO, EN, Q, xpFor, TAL, NOTES, CONTR, TROC, MOTO, BLIN, BUP, RAR, ROBES, TRAITS, CADO, SAISON, PALIER, PNJ, TACHE, TEN, ELI, INF } from './data.js';
 import { fbm, rng, portrait } from './gfx.js';
-const VER = '6.3';
+const VER = '6.4';
 import { bonCode } from './admin.js';
 import { genre, sert } from './fiche.js';
 import { ENG, REG, regi, TB } from './data2.js';
