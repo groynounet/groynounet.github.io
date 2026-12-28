@@ -3,7 +3,9 @@ import { T, rng, noise, merge, B, C, I, M, MAT, U, PROP } from './gfx.js';
 const FH = 2.6, H = Math.hypot, cl = (v, a, b) => Math.min(b, Math.max(a, v)), C1 = [[0, 0, .5]];
 // ---------- outils
 const courbe = (p, n = 7) => { const o = [], q = (i) => p[cl(i, 0, p.length - 1)]; for (let i = 0; i < p.length - 1; i++) for (let k = 0; k < n; k++) { const t = k / n, f = (j) => { const [a, b, c, d] = [q(i - 1)[j], q(i)[j], q(i + 1)[j], q(i + 2)[j]]; return .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); }; o.push([f(0), f(1)]); } o.push(p.at(-1)); return o; };
-const dseg = (p, x, z) => { let m = 1e9; for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [c, d] = p[i], u = c - a, v = d - b, t = cl(((x - a) * u + (z - b) * v) / (u * u + v * v || 1), 0, 1); m = Math.min(m, H(x - a - u * t, z - b - v * t)); } return m; };
+const dseg = (p, x, z) => { let m = 1e9; for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [c, d] = p[i], u = c - a, v = d - b, d2 = ((x - a) * u + (z - b) * v) / (u * u + v * v || 1), t = d2 < 0 ? 0 : d2 > 1 ? 1 : d2, e = x - a - u * t, f = z - b - v * t, q = e * e + f * f; if (q < m) m = q; } return Math.sqrt(m); };
+/** même distance, mais approchée par en dessous quand on est loin : bien plus rapide de proche en proche */
+const pres = (p) => { let a = 0, b = 0, d = 0; return (x, z) => { const m = d - H(x - a, z - b); if (m > 8) return m; a = x; b = z; return d = dseg(p, x, z); }; };
 /** champ de distance à l'eau, lu sur une grille d'un mètre */
 function champ(f, e) { const n = Math.ceil(e * 2) + 2, d = new Float32Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) d[j * n + i] = f(i - e, j - e); return (x, z) => { const a = cl(x + e, 0, n - 1.001), b = cl(z + e, 0, n - 1.001), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * n + i; return (d[k] * (1 - u) + d[k + 1] * u) * (1 - v) + (d[k + n] * (1 - u) + d[k + n + 1] * u) * v; }; }
 // ---------- modèles
@@ -34,7 +36,7 @@ const tourne = (p, x, z, a) => { const c = Math.cos(a), s = Math.sin(a), g = mer
 export const NATZ = ['bois', 'carriere', 'marais', 'barrage'];
 export function nature(id, L, o, r, half) {
   const dec = L.dec = [], geos = [], ponts = [], E = half + 30, dep = L.path, eaux = [], sent = []; L.finM = 1; L.casc = []; L.nat = { k: id };
-  const res = (x, z, q) => L.pr0.push([x, z, q]), riv = (p, w) => { const c = courbe(p); eaux.push((x, z) => w / 2 * (1 + (noise(x * .13 + 7, z * .13) - .5) * .5) - dseg(c, x, z)); c.forEach(([x, z], i) => { if (i % 2 === 0 && Math.abs(x) < half + 4 && Math.abs(z) < half + 4) res(x, z, w / 2 + 1.4); }); return c; };
+  const res = (x, z, q) => L.pr0.push([x, z, q]), riv = (p, w) => { const c = courbe(p), ds = pres(c); eaux.push((x, z) => w / 2 * (1 + (noise(x * .13 + 7, z * .13) - .5) * .5) - ds(x, z)); c.forEach(([x, z], i) => { if (i % 2 === 0 && Math.abs(x) < half + 4 && Math.abs(z) < half + 4) res(x, z, w / 2 + 1.4); }); return c; };
   const lac = (x, z, R0, ex = 1) => { eaux.push((a, b) => { const g = Math.atan2(b - z, a - x); return R0 * (1 + Math.sin(g * 3 + x) * .07 + Math.sin(g * 5 + z) * .05) - H((a - x) / ex, b - z); }); res(x, z, R0 * Math.max(1, ex) + 1.5); };
   const iles = [], ile = (x, z, R0) => iles.push([x, z, R0]);
   /** butte rocheuse : couronne de falaises, dessus d'herbe et d'arbres */
@@ -75,7 +77,7 @@ export function nature(id, L, o, r, half) {
     poi('La salle des vannes', 40, -30, 5.5); o.pr('vannes', 40, -32, 0, []); L.rects.push({ x0: 37.4, x1: 42.6, z0: -33.8, z1: -32.6, inv: 1 }, { x0: 37.4, x1: 37.9, z0: -33.8, z1: -30.5, inv: 1 }, { x0: 42.1, x1: 42.6, z0: -33.8, z1: -30.5, inv: 1 }); L.uses.push([40, -31.6, 'Ouvrir les vannes', 'nt']); o.pr('caissem', 43.6, -28, .3, C1, 'barrage'); L.en.push(['pillard', 38, -27, {}], ['pillard', 41, -26.4, { el: 1 }], ['cracheur', 36, -22, {}]); L.nat.lit = [[24.5, -13], [-3, 11.4]]; L.props.push(['bargeb', 9.5, 3.4, 2.4, []]); sentier([0, -8], [12, -18], [21, -21]); sentier([33, -16], [38, -20], [40, -28]); for (const [x, z, q, h] of [[38, 6, 6, 4], [-36, 6, 6.5, 4.4], [30, 30, 7, 4.4], [-38, 38, 4.5, 3], [-32, -32, 4, 3]]) butte(x * s, z, q, h, 2); }
   // berges : roseaux, galets et terre humide
   const bord = id === 'carriere' ? .25 : id === 'barrage' ? .5 : 1; for (let i = 0, n = 0; i < 9000 && n < 420 * bord; i++) { const x = (r() * 2 - 1) * (half + 6), z = (r() * 2 - 1) * (half + 6), v = L.mer(x, z); if (v < -1.4 || v > .5 || (id === 'barrage' && z < -38) || ponts.some((q) => H(q.x - x, q.z - z) < q.l + 1)) continue; n++; if (r() < .72) dec.push(['roseau', x, z, .75 + r() * .6, r() * 6.28, { tint: .8 + r() * .4 }]); else dec.push(['roche' + (n % 3), x, z, .16 + r() * .34, r() * 6, { y: -.04, tint: .75 + r() * .3 }]); }
-  L.path = (x, z) => { let d = Math.min(dep(x, z), -L.mer(x, z) - .9); for (const q of sent) d = Math.min(d, dseg(q, x, z) - 1.2); return d; };
+  const sd = sent.map(pres), sen = sd.length ? champ((x, z) => { let d = 1e9; for (const q of sd) d = Math.min(d, q(x, z) - 1.2); return d; }, E) : null; L.path = (x, z) => { const d = Math.min(dep(x, z), -L.mer(x, z) - .9); return sen ? Math.min(d, sen(x, z)) : d; };
   L.pont = (x, z) => ponts.some((q) => { const a = x - q.x, b = z - q.z; return Math.abs(a * q.s + b * q.c) < q.l && Math.abs(a * q.c - b * q.s) < q.w; }); L.ponts = ponts;
   if (L.grad) geos.push(gradins(half, r)); L.geos = geos; L.mc = id === 'carriere' ? 3 : 2;
 }
