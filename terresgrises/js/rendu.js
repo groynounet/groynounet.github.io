@@ -1,5 +1,5 @@
 // Version 5.4 : étalonnage, herbe vivante, ombres de contact, fumée, matière des personnages
-import * as T from '../lib/three.module.min.js';
+import * as T from '../lib/three.os.min.js';
 export const V = { nu: { value: 1 }, pas: { value: [...Array(7)].map(() => new T.Vector3(0, -99, 0)) } };
 // ---------- étalonnage des couleurs : ombres froides, lumières chaudes, verts retenus
 const SC = T.ShaderChunk, ac = SC.tonemapping_pars_fragment, i0 = ac.indexOf('vec3 ACESFilmicToneMapping'), i1 = ac.indexOf('return saturate( color );', i0);

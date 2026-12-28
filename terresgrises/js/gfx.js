@@ -1,5 +1,5 @@
 import { habille, vagues } from './rendu.js';
-import * as T from '../lib/three.module.min.js';
+import * as T from '../lib/three.os.min.js';
 import { charge, geo as mgeo, joints, brut, a as aM } from './mod.js';
 export { charge };
 export { T };
