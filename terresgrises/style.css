@@ -84,3 +84,6 @@ button:focus-visible{outline:2px solid var(--em);outline-offset:2px}button.go{ba
 body>#toasts{z-index:30}body:has(#pan:not([hidden]))>#toasts{top:calc(8px + var(--t));width:min(460px,56vw)}body:has(#pan:not([hidden]))>#toasts p{background:#ece5d3;color:#1d1b17;font-size:15px;padding:7px 14px}
 #map .gue{color:#ffb38a}.bcam button small{display:block;font-size:12.5px;font-weight:500}
 #map .z.ev{z-index:3}
+#mapv{flex:1;min-height:0;overflow:auto;border-radius:5px;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scrollbar-width:none;background:#cbbf9c}#mapv::-webkit-scrollbar{display:none}#mapv #map{width:112%;height:112%;min-height:215px}#mapv #map.rg1{width:158%;height:150%;min-height:330px}
+.puces{display:flex;gap:7px;overflow-x:auto;flex:none;margin-bottom:7px;scrollbar-width:none}.puces::-webkit-scrollbar{display:none}.puces button{flex:none;min-height:34px;padding:4px 12px;font-size:14px;background:#5a2d17;border-color:#8a4a26;color:#f3ead2;font-weight:500}.puces b{color:#ffc9a0;margin-right:3px}
+.hc button{white-space:nowrap;padding:6px 11px;font-size:15px}.hc{gap:7px!important}
