@@ -1,6 +1,7 @@
 // Version 5.6 : la Fosse, les collections, les statues
 import { ZO, EN, Q, IT, BT } from './data.js';
 import './data8.js';
+import { DEM } from './data5.js';
 ZO.a1 = { n: 'La Fosse', s: 46, x: 57, y: 70, risk: 0, marche: 25, cout: 12, en: {}, clan: 0, d: 'Un trou, des gradins, des paris. Tu entres vivant, tu ressors toujours : c’est la règle de la maison.' };
 export const MAITRE = { n: 'Tonton Rale', look: { m: ['punk', 'costume', 'costume', 'punk'], shirt: 0x5a1f2a, pants: 0x1f1c20 } };
 export const VAG = [[1, ['cendreux', 'cendreux', 'coureur']], [4, ['cendreux', 'coureur', 'cracheur', 'loup']], [7, ['coureur', 'pillard', 'agent', 'colosse']], [10, ['agent', 'noye', 'ensable', 'antiem']], [14, ['ensable', 'soldat', 'garde2', 'araigne']], [18, ['garde2', 'engivre', 'polairs', 'colosse']], [23, ['engivre', 'bloc', 'polairs', 'soldat']]].map(([n, l]) => [n, l.filter((k) => EN[k])]);
@@ -24,3 +25,4 @@ export const COLL = {
 export const COLK = Object.keys(COLL), COLI = COLK.flatMap((k) => COLL[k].o.map((_, i) => `c_${k}${i}`));
 export const BOSS = Object.keys(EN).filter((k) => EN[k].boss);
 Q.push({ t: 'Tiens 5 manches dans la Fosse', h: 'La Fosse est au sud-est de la ferme. On n’y perd rien.', k: 'fosse5', n: 1 }, { t: 'Trouve 3 objets de collection', h: 'Dans les caisses, et sur les élites.', k: 'coll', n: 3 }, { t: 'Élève une statue de boss', h: 'Bâtir, Décor.', k: 'b_socle', n: 1 });
+Object.assign(DEM, { verdict: { acier: 8, kevlar: 3, cristal: 4 }, moyeu: { acier: 10, engren: 4, cristal: 4 }, faux: { acier: 6, cuir: 6, cristal: 4 }, trident: { acier: 10, titane: 3, cristal: 6 } });

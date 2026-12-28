@@ -24,3 +24,6 @@ Object.assign(BT, {
 JOB.ruche = [{ id: 'miel', need: { herbe: 2 }, s: 60 }];
 export const CHARME = [[12, 'Accueillante', 'Ta santé remonte trois fois plus vite à la ferme.'], [28, 'Chaleureuse', '5 % d’expérience en plus, partout.'], [48, 'Un vrai foyer', 'Tes survivants rapportent un quart de plus.']];
 Q.push({ t: 'Adopte un animal', h: 'Bâtis une pâture, puis touche-la.', k: 'animal', n: 1 }, { t: 'Découvre 3 recettes', h: 'Dans la Cuisine : trois ingrédients, n’importe lesquels.', k: 'recette', n: 3 }, { t: 'Rends la ferme accueillante', h: 'La décoration donne du charme. Menu, Ma ferme.', k: 'charme', n: 1 });
+import { ZO } from './data.js';
+// 5.9 : les événements ne se cachent plus derrière les camps
+for (const [k, x, y] of [['largage', 38, 29], ['refuge', 75, 50], ['convoi', 72, 66], ['marchand', 55, 47]]) if (ZO[k]) Object.assign(ZO[k], { x, y });
