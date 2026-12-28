@@ -93,3 +93,5 @@ body>#toasts{z-index:30}body:has(#pan:not([hidden]))>#toasts{top:calc(8px + var(
 .mz .det{position:absolute;left:0;right:0;bottom:calc(8px + var(--b));margin:0 auto;max-width:640px;z-index:6;background:rgba(28,25,20,.97);box-shadow:0 4px 18px rgba(0,0,0,.5)}.mz .det.ht{bottom:auto;top:6px}.mz .det[hidden]{display:none}.mz:has(.puces) .det.ht{top:47px}.loupe{position:absolute;right:0;top:6px;z-index:4;min-height:34px;padding:4px 12px;font-size:14px}.mz:has(.det.ht) .loupe{display:none}
 .mz .puces+#mapv~.loupe{top:0}
 .mz .puces{padding-right:112px}
+
+.jq>span{color:var(--dim);font:600 15px var(--hd);white-space:nowrap}.jq.fait{opacity:.5}.jq>div{flex:1;min-width:0}.jb{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:6px;overflow:hidden}.jb u{display:block;height:100%;background:var(--em)}.jch small{opacity:.65;margin-left:4px}

@@ -66,7 +66,7 @@ export const Q = [
   { t: 'Installe un coffre', h: 'Apprends le plan avec tes points, puis pose-le sur un sol.', k: 'b_coffre', n: 1 }, { t: 'Installe un établi', h: 'Il transforme le bois en planches.', k: 'b_menuisier', n: 1 },
   { t: 'Explore la Carrière de Granit', h: 'Emporte une bonne arme, des soins et une pioche.', k: 'v_carriere', n: 1 }, { t: 'Fonds un lingot de fer', h: 'Il faut un four et du minerai de la carrière.', k: 'm_lingot', n: 1 }, { t: 'Repousse une horde', h: 'Renforce tes murs en pierre avant son arrivée.', k: 'horde', n: 1 },
 ];
-export const xpFor = (l) => Math.round(38 * Math.pow(l, 1.32));
+export const xpFor = (l) => Math.round(48 * Math.pow(l, 1.4) * (1 + Math.max(0, l - 33) * .22));
 
 // ================= Version 1 : contenu étendu =================
 Object.assign(IT, {
