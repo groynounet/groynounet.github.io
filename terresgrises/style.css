@@ -84,6 +84,12 @@ button:focus-visible{outline:2px solid var(--em);outline-offset:2px}button.go{ba
 body>#toasts{z-index:30}body:has(#pan:not([hidden]))>#toasts{top:calc(8px + var(--t));width:min(460px,56vw)}body:has(#pan:not([hidden]))>#toasts p{background:#ece5d3;color:#1d1b17;font-size:15px;padding:7px 14px}
 #map .gue{color:#ffb38a}.bcam button small{display:block;font-size:12.5px;font-weight:500}
 #map .z.ev{z-index:3}
-#mapv{flex:1;min-height:0;overflow:auto;border-radius:5px;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scrollbar-width:none;background:#cbbf9c}#mapv::-webkit-scrollbar{display:none}#mapv #map{width:112%;height:112%;min-height:215px}#mapv #map.rg1{width:158%;height:150%;min-height:330px}
+#mapv{flex:1;min-height:0;overflow:auto;border-radius:5px;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scrollbar-width:none;background:#cbbf9c}#mapv::-webkit-scrollbar{display:none}#mapv #map{width:100%;height:100%;box-sizing:border-box;padding:0 calc(10px + var(--r)) calc(6px + var(--b)) calc(10px + var(--l));border-radius:0}#mapv.gd #map{width:125%;height:150%}#mapv.gd #map.rg1{width:150%;height:170%}
 .puces{display:flex;gap:7px;overflow-x:auto;flex:none;margin-bottom:7px;scrollbar-width:none}.puces::-webkit-scrollbar{display:none}.puces button{flex:none;min-height:34px;padding:4px 12px;font-size:14px;background:#5a2d17;border-color:#8a4a26;color:#f3ead2;font-weight:500}.puces b{color:#ffc9a0;margin-right:3px}
 .hc button{white-space:nowrap;padding:6px 11px;font-size:15px}.hc{gap:7px!important}
+
+/* carte entière à l'écran */
+.mz{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}#pan:has(#mapv){padding-bottom:0}.mz #mapv{margin:0 calc(-16px - var(--r)) 0 calc(-16px - var(--l));border-radius:0}#mapv:not(.gd) .z{font-size:13px;min-height:25px;padding:2px 7px;line-height:1.1}#mapv:not(.gd) .z small{font-size:11px}#mapv:not(.gd) .z::before{inset:-5px -3px}#map .chez{background:#e8dcc0;color:#23201a;font-weight:700;z-index:3}
+.mz .det{position:absolute;left:0;right:0;bottom:calc(8px + var(--b));margin:0 auto;max-width:640px;z-index:6;background:rgba(28,25,20,.97);box-shadow:0 4px 18px rgba(0,0,0,.5)}.mz .det.ht{bottom:auto;top:6px}.mz .det[hidden]{display:none}.mz:has(.puces) .det.ht{top:47px}.loupe{position:absolute;right:0;top:6px;z-index:4;min-height:34px;padding:4px 12px;font-size:14px}.mz:has(.det.ht) .loupe{display:none}
+.mz .puces+#mapv~.loupe{top:0}
+.mz .puces{padding-right:112px}
