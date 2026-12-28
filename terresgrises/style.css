@@ -97,3 +97,5 @@ body>#toasts{z-index:30}body:has(#pan:not([hidden]))>#toasts{top:calc(8px + var(
 .jq>span{color:var(--dim);font:600 15px var(--hd);white-space:nowrap}.jq.fait{opacity:.5}.jq>div{flex:1;min-width:0}.jb{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:6px;overflow:hidden}.jb u{display:block;height:100%;background:var(--em)}.jch small{opacity:.65;margin-left:4px}
 
 .cau{align-items:flex-start}.cau>div{flex:1}.cau em{font-style:normal;color:#c9a0ff;font-weight:600}.cau .pt img{width:26px;height:26px;vertical-align:middle}.caup{display:flex;align-items:center;gap:7px;margin-top:8px}.caup span{flex:1;text-align:center;font:600 16px var(--hd)}.caup button{min-width:44px}
+
+#fps{position:fixed;left:50%;bottom:calc(4px + var(--b));transform:translateX(-50%);z-index:40;background:rgba(20,18,14,.8);color:#e8dcc0;font:600 14px var(--hd);padding:3px 10px;border-radius:4px;pointer-events:none}
