@@ -4,7 +4,7 @@ const N = 144, COL = 20, L = 'bois pierre fibre minerai planche moellon lingot c
 /** renvoie { nom : image } ; une icône absente de la planche est dessinée sur place */
 export async function planche(ids) {
   const o = {}; try {
-    const im = new Image(); im.src = new URL('../assets/icones.webp?v=96', import.meta.url); await im.decode(); const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d', { willReadFrequently: true });
+    const im = new Image(); im.src = new URL('../assets/icones.webp?v=97', import.meta.url); await im.decode(); const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d', { willReadFrequently: true });
     for (let i = 0; i < L.length; i++) { g.clearRect(0, 0, N, N); g.drawImage(im, i % COL * N, (i / COL | 0) * N, N, N, 0, 0, N, N); o[L[i]] = cv.toDataURL('image/png'); }
   } catch { /* planche indisponible : tout est dessiné */ }
   const M = ids.filter((k) => !o[k]); return M.length ? Object.assign(o, icons(M)) : o;
